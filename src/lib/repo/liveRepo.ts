@@ -1,0 +1,569 @@
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { buildSampleInputs } from "@/fixtures/sampleSoundmarks";
+import type {
+  AppMode, Collection, CreatePlaylistRequest, CreatePlaylistResult, DropContext, Emotion, MemoryPlaylist, NearbyQuery,
+  NewSoundmarkInput, PickupRequest, PickupResult, PlaylistCriteria, PresetId, PublicDrop, PublishDropRequest,
+  RecognitionStatus, ReportReason, Soundmark, SoundmarkPatch, UsageState,
+} from "@/lib/domain/types";
+import { uuid } from "./demoRepo";
+import { isSampleDropId, sampleDrop, sampleNearby } from "./sampleField";
+import { PUBLIC_EVENTS, RepoError, type AccountInfo, type EventName, type Repository, type ResearchEvent } from "./types";
+
+/**
+ * Live repository: Supabase Postgres + Storage with guest-first anonymous auth.
+ *  - Browsing public Drops (nearby_drops / get_drop) works without any session.
+ *  - An anonymous session is created only when something must be persisted (ensureSession).
+ *  - Ownership is enforced by RLS on auth.uid(); shared operations go through security-definer RPCs.
+ */
+
+interface SoundmarkRow {
+  id: string;
+  collection: Collection;
+  capture_source: Soundmark["captureSource"];
+  corrected_from_recognition: boolean;
+  title: string | null;
+  artist: string | null;
+  album: string | null;
+  release_date: string | null;
+  artwork_url: string | null;
+  song_link: string | null;
+  spotify_url: string | null;
+  apple_music_url: string | null;
+  spotify_id: string | null;
+  apple_music_id: string | null;
+  isrc: string | null;
+  identification_status: "identified" | "unidentified";
+  identified_at: string | null;
+  memory_title: string | null;
+  photo_path: string | null;
+  captured_at: string;
+  timezone: string;
+  lat: number | null;
+  lng: number | null;
+  accuracy_m: number | null;
+  location_source: "device" | "manual_pin" | null;
+  place_label: string | null;
+  emotion: Emotion | null;
+  note: string | null;
+  pickup_id: string | null;
+  source_drop_id: string | null;
+  source_ref: string | null;
+  source_drop_title: string | null;
+  source_place_name: string | null;
+  source_place_lat: number | null;
+  source_place_lng: number | null;
+  source_alias: string | null;
+  source_context: DropContext | null;
+  source_dropped_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+interface PlaylistRow {
+  id: string;
+  collection: Collection;
+  title: string;
+  preset: PresetId;
+  criteria: PlaylistCriteria;
+  soundmark_ids: string[];
+  request_id: string;
+  tier: "free" | "premium_demo";
+  created_at: string;
+}
+
+const SM_COLUMNS =
+  "id,collection,capture_source,corrected_from_recognition,title,artist,album,release_date,artwork_url,song_link," +
+  "spotify_url,apple_music_url,spotify_id,apple_music_id,isrc,identification_status,identified_at,memory_title,photo_path," +
+  "captured_at,timezone,lat,lng,accuracy_m,location_source,place_label,emotion,note,pickup_id,source_drop_id,source_ref," +
+  "source_drop_title,source_place_name,source_place_lat,source_place_lng,source_alias,source_context,source_dropped_at,created_at,updated_at";
+
+function toSoundmark(r: SoundmarkRow): Soundmark {
+  const identified = r.identification_status !== "unidentified" && r.title && r.artist;
+  const hasSource = r.pickup_id || r.source_drop_id || r.source_ref;
+  return {
+    id: r.id,
+    collection: r.collection,
+    captureSource: r.capture_source,
+    correctedFromRecognition: r.corrected_from_recognition,
+    track: identified
+      ? {
+          title: r.title!, artist: r.artist!, album: r.album, releaseDate: r.release_date, artworkUrl: r.artwork_url,
+          songLink: r.song_link, spotifyUrl: r.spotify_url, appleMusicUrl: r.apple_music_url, spotifyId: r.spotify_id,
+          appleMusicId: r.apple_music_id, isrc: r.isrc,
+        }
+      : null,
+    memoryTitle: r.memory_title,
+    capturedAt: new Date(r.captured_at).toISOString(),
+    timezone: r.timezone,
+    location:
+      r.lat != null && r.lng != null && r.location_source
+        ? { lat: r.lat, lng: r.lng, accuracy: r.accuracy_m, source: r.location_source }
+        : null,
+    placeLabel: r.place_label,
+    emotion: r.emotion,
+    note: r.note,
+    photoPath: r.photo_path,
+    pickup: hasSource
+      ? {
+          pickupId: r.pickup_id, dropId: r.source_drop_id, sampleRef: r.source_ref, dropTitle: r.source_drop_title,
+          placeName: r.source_place_name, placeLat: r.source_place_lat, placeLng: r.source_place_lng, alias: r.source_alias, context: r.source_context, droppedAt: r.source_dropped_at,
+        }
+      : null,
+    identifiedAt: r.identified_at,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}
+
+function toPlaylist(r: PlaylistRow): MemoryPlaylist {
+  return {
+    id: r.id, collection: r.collection, title: r.title, preset: r.preset, criteria: r.criteria,
+    soundmarkIds: r.soundmark_ids, requestId: r.request_id, tier: r.tier, createdAt: r.created_at,
+  };
+}
+
+interface DropJson extends Omit<PublicDrop, "origin"> {
+  distanceM?: number;
+}
+
+function toDrop(j: DropJson): PublicDrop {
+  return { ...j, place: { ...j.place, kind: j.place.kind as PublicDrop["place"]["kind"] }, items: j.items ?? [], origin: "community" };
+}
+
+function patchToRow(p: SoundmarkPatch): Record<string, unknown> {
+  const row: Record<string, unknown> = { updated_at: new Date().toISOString() };
+  if ("emotion" in p) row.emotion = p.emotion ?? null;
+  if ("note" in p) row.note = p.note ?? null;
+  if ("placeLabel" in p) row.place_label = p.placeLabel ?? null;
+  if ("memoryTitle" in p) row.memory_title = p.memoryTitle?.trim() || null;
+  if ("photoPath" in p) row.photo_path = p.photoPath ?? null;
+  if ("location" in p) {
+    row.lat = p.location?.lat ?? null;
+    row.lng = p.location?.lng ?? null;
+    row.accuracy_m = p.location?.accuracy ?? null;
+    row.location_source = p.location?.source ?? null;
+  }
+  return row;
+}
+
+const FRIENDLY: [RegExp, string, string][] = [
+  [/not_authenticated|JWT/i, "not_authenticated", "Your guest session expired. Reload the page to continue."],
+  [/playlist_needs_3_to_5_songs/, "invalid", "A Playlist Drop needs 3–5 songs."],
+  [/moment_has_one_song/, "invalid", "A Moment Drop has at most one song."],
+  [/drop_rate_limited/, "rate_limited", "You've reached today's Drop limit for the beta. Try again tomorrow."],
+  [/pickup_rate_limited/, "rate_limited", "You've reached today's pickup limit for the beta. Try again tomorrow."],
+  [/drop_unavailable/, "drop_unavailable", "This Drop is no longer available."],
+  [/choose_at_least_one_song/, "invalid", "Choose at least one song."],
+  [/invalid_positions/, "invalid", "Some selected songs are not part of this Drop. Reload and try again."],
+  [/place_name_required|place_coordinates_required|unknown_catalog_place/, "invalid", "Choose a public place for this Drop."],
+  [/invalid_source_soundmark/, "invalid", "This memory can't be shared from this account."],
+  [/pickup_track_is_from_drop/, "invalid", "Picked-up songs keep the song from the original Drop."],
+  [/invalid_soundmarks/, "invalid_soundmarks", "Some selected memories are no longer available. Refresh and try again."],
+  [/playlist_cannot_be_empty/, "invalid", "A playlist needs at least one memory."],
+  [/not_found/, "not_found", "This item no longer exists."],
+];
+
+function fail(fallbackCode: string, fallback: string, cause?: { message?: string } | null): never {
+  const msg = cause?.message ?? "";
+  for (const [re, code, text] of FRIENDLY) if (re.test(msg)) throw new RepoError(code, text);
+  throw new RepoError(fallbackCode, fallback);
+}
+
+export function liveConfigFromEnv() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
+  return { url, key, configured: /^https:\/\//.test(url) && key.length > 20 };
+}
+
+const MEMORY_BUCKET = "memory-photos";
+const DROP_BUCKET = "drop-photos";
+
+export class LiveRepository implements Repository {
+  readonly mode: AppMode = "live";
+  private sb: SupabaseClient;
+  private sessionPromise: Promise<{ userId: string }> | null = null;
+  private signedCache = new Map<string, { url: string; exp: number }>();
+
+  constructor(url: string, key: string) {
+    this.sb = createClient(url, key, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "soundscape-auth" },
+    });
+  }
+
+  /* ---------- identity ---------- */
+
+  async hasSession() {
+    const { data } = await this.sb.auth.getSession();
+    return !!data.session?.user;
+  }
+
+  ensureSession(): Promise<{ userId: string }> {
+    if (!this.sessionPromise) {
+      this.sessionPromise = (async () => {
+        const { data } = await this.sb.auth.getSession();
+        if (data.session?.user) return { userId: data.session.user.id };
+        const { data: signed, error } = await this.sb.auth.signInAnonymously();
+        if (error || !signed.user) {
+          const msg = error?.message ?? "";
+          if (/anonymous/i.test(msg) && /disabled/i.test(msg)) {
+            throw new RepoError("anon_disabled", "Guest sign-in is turned off for this Supabase project. Enable anonymous sign-ins under Authentication → Sign In / Providers.");
+          }
+          if (/rate limit/i.test(msg)) throw new RepoError("rate_limited", "Too many new guest sessions from this network. Try again in a little while.");
+          throw new RepoError("auth_failed", `Couldn't start a guest session${msg ? `: ${msg}` : "."}`);
+        }
+        return { userId: signed.user.id };
+      })().catch((e) => {
+        this.sessionPromise = null;
+        throw e;
+      });
+    }
+    return this.sessionPromise;
+  }
+
+  async account(): Promise<AccountInfo> {
+    const { data } = await this.sb.auth.getSession();
+    const u = data.session?.user;
+    if (!u) return { userId: null, isAnonymous: true, email: null, canLink: true };
+    return { userId: u.id, isAnonymous: Boolean((u as { is_anonymous?: boolean }).is_anonymous), email: u.email ?? u.new_email ?? null, canLink: true };
+  }
+
+  async linkEmail(email: string, redirectTo: string) {
+    await this.ensureSession();
+    const { error } = await this.sb.auth.updateUser({ email }, { emailRedirectTo: redirectTo });
+    if (error) {
+      if (/already/i.test(error.message)) throw new RepoError("email_taken", "That email already has a Soundscape account. Use “Sign in on this device” instead (guest data on this device stays separate).");
+      throw new RepoError("link_failed", `Couldn't start account linking: ${error.message}`);
+    }
+  }
+
+  async signInWithEmail(email: string, redirectTo: string) {
+    const { error } = await this.sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: redirectTo } });
+    if (error) throw new RepoError("signin_failed", `Couldn't send the sign-in link: ${error.message}`);
+  }
+
+  async signOut() {
+    await this.sb.auth.signOut();
+    this.sessionPromise = null;
+  }
+
+  async getAccessToken() {
+    const { data } = await this.sb.auth.getSession();
+    return data.session?.access_token ?? null;
+  }
+
+  /* ---------- memories ---------- */
+
+  private sampleFixtures() {
+    return buildSampleInputs(new Date()).map((f) => ({
+      client_request_id: f.clientRequestId, title: f.track?.title, artist: f.track?.artist, album: f.track?.album,
+      captured_at: f.capturedAt, timezone: f.timezone, lat: f.location?.lat ?? null, lng: f.location?.lng ?? null,
+      accuracy_m: f.location?.accuracy ?? null, location_source: f.location?.source ?? null,
+      place_label: f.placeLabel, emotion: f.emotion, note: f.note,
+    }));
+  }
+
+  async ensureSampleSeeded() {
+    await this.ensureSession();
+    const { error } = await this.sb.rpc("seed_sample_collection", { p_fixtures: this.sampleFixtures() });
+    if (error) fail("seed_failed", "Could not prepare the sample collection.", error);
+  }
+
+  async listSoundmarks(c: Collection) {
+    if (!(await this.hasSession())) return [];
+    const { data, error } = await this.sb
+      .from("soundmarks").select(SM_COLUMNS).eq("collection", c).order("captured_at", { ascending: false }).limit(2000);
+    if (error) fail("load_failed", "Could not load your memories. Check your connection and try again.", error);
+    return (data as unknown as SoundmarkRow[]).map(toSoundmark);
+  }
+
+  async createSoundmark(input: NewSoundmarkInput, appMode: AppMode) {
+    await this.ensureSession();
+    const t = input.track;
+    const row = {
+      client_request_id: input.clientRequestId,
+      collection: input.collection,
+      capture_source: input.captureSource,
+      corrected_from_recognition: input.correctedFromRecognition,
+      app_mode: appMode,
+      title: t?.title ?? null,
+      artist: t?.artist ?? null,
+      album: t?.album ?? null,
+      release_date: t?.releaseDate ?? null,
+      artwork_url: t?.artworkUrl ?? null,
+      song_link: t?.songLink ?? null,
+      spotify_url: t?.spotifyUrl ?? null,
+      apple_music_url: t?.appleMusicUrl ?? null,
+      spotify_id: t?.spotifyId ?? null,
+      apple_music_id: t?.appleMusicId ?? null,
+      isrc: t?.isrc ?? null,
+      identification_status: t ? "identified" : "unidentified",
+      memory_title: input.memoryTitle?.trim() || null,
+      captured_at: input.capturedAt,
+      timezone: input.timezone,
+      lat: input.location?.lat ?? null,
+      lng: input.location?.lng ?? null,
+      accuracy_m: input.location?.accuracy ?? null,
+      location_source: input.location?.source ?? null,
+      place_label: input.placeLabel,
+      emotion: input.emotion,
+      note: input.note,
+      source_ref: input.pickup?.sampleRef ?? null,
+      source_drop_title: input.pickup?.dropTitle ?? null,
+      source_place_name: input.pickup?.placeName ?? null,
+      source_place_lat: input.pickup?.placeLat ?? null,
+      source_place_lng: input.pickup?.placeLng ?? null,
+      source_alias: input.pickup?.alias ?? null,
+      source_context: input.pickup?.context ?? null,
+      source_dropped_at: input.pickup?.droppedAt ?? null,
+    };
+    const { data, error } = await this.sb.from("soundmarks").insert(row).select(SM_COLUMNS).single();
+    if (error) {
+      if (error.code === "23505") {
+        // Same save already persisted (retry after a dropped response).
+        const { data: existing, error: e2 } = await this.sb
+          .from("soundmarks").select(SM_COLUMNS).eq("client_request_id", input.clientRequestId).single();
+        if (!e2 && existing) return toSoundmark(existing as unknown as SoundmarkRow);
+      }
+      fail("save_failed", "The Soundmark was not saved. Check your connection and try again — your form is kept.", error);
+    }
+    return toSoundmark(data as unknown as SoundmarkRow);
+  }
+
+  async updateSoundmark(id: string, patch: SoundmarkPatch) {
+    await this.ensureSession();
+    const { data, error } = await this.sb.from("soundmarks").update(patchToRow(patch)).eq("id", id).select(SM_COLUMNS).single();
+    if (error) fail("update_failed", "Your changes were not saved. Try again.", error);
+    return toSoundmark(data as unknown as SoundmarkRow);
+  }
+
+  async setSoundmarkTrack(id: string, title: string, artist: string) {
+    await this.ensureSession();
+    const { error } = await this.sb.rpc("set_soundmark_track", { p_id: id, p_title: title, p_artist: artist, p_album: null });
+    if (error) fail("update_failed", "The song wasn't saved. Try again.", error);
+    const { data, error: e2 } = await this.sb.from("soundmarks").select(SM_COLUMNS).eq("id", id).single();
+    if (e2) fail("load_failed", "Saved, but the memory couldn't be reloaded.", e2);
+    return toSoundmark(data as unknown as SoundmarkRow);
+  }
+
+  async deleteSoundmark(id: string) {
+    await this.ensureSession();
+    const { data } = await this.sb.from("soundmarks").select("photo_path").eq("id", id).maybeSingle();
+    const { error } = await this.sb.from("soundmarks").delete().eq("id", id);
+    if (error) fail("delete_failed", "The memory was not deleted. Try again.", error);
+    const path = (data as { photo_path: string | null } | null)?.photo_path;
+    if (path) await this.sb.storage.from(MEMORY_BUCKET).remove([path]);
+  }
+
+  /* ---------- photos ---------- */
+
+  async uploadMemoryPhoto(soundmarkId: string, photo: Blob) {
+    const { userId } = await this.ensureSession();
+    const path = `${userId}/${soundmarkId}/${uuid()}.jpg`;
+    const { error } = await this.sb.storage.from(MEMORY_BUCKET).upload(path, photo, { contentType: "image/jpeg", upsert: false });
+    if (error) {
+      const hint = /bucket/i.test(error.message) ? " (the memory-photos bucket isn't set up — run migration 0003)" : "";
+      throw new RepoError("photo_failed", `The photo didn't upload${hint}. Your memory is saved; add the photo again later.`);
+    }
+    return path;
+  }
+
+  async deleteMemoryPhoto(path: string) {
+    await this.sb.storage.from(MEMORY_BUCKET).remove([path]);
+    this.signedCache.delete(path);
+  }
+
+  async resolvePhoto(path: string) {
+    const hit = this.signedCache.get(path);
+    if (hit && hit.exp > Date.now() + 60_000) return hit.url;
+    const { data, error } = await this.sb.storage.from(MEMORY_BUCKET).createSignedUrl(path, 3600);
+    if (error || !data) return null;
+    this.signedCache.set(path, { url: data.signedUrl, exp: Date.now() + 3_600_000 });
+    return data.signedUrl;
+  }
+
+  async resolveDropPhoto(path: string) {
+    return this.sb.storage.from(DROP_BUCKET).getPublicUrl(path).data.publicUrl ?? null;
+  }
+
+  /* ---------- shared Sound Field ---------- */
+
+  async nearbyDrops(q: NearbyQuery) {
+    if (q.origin === "sample") return sampleNearby(q);
+    const { data, error } = await this.sb.rpc("nearby_drops", {
+      p_lat: q.lat, p_lng: q.lng, p_radius_m: q.radiusM, p_since: q.since, p_emotion: q.emotion, p_kind: q.kind, p_limit: 150,
+    });
+    if (error) fail("load_failed", "Couldn't load nearby Drops. Check your connection and try again.", error);
+    return ((data as DropJson[] | null) ?? []).map(toDrop);
+  }
+
+  async getDrop(id: string) {
+    if (isSampleDropId(id)) return sampleDrop(id);
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+    const { data, error } = await this.sb.rpc("get_drop", { p_id: id });
+    if (error) fail("load_failed", "Couldn't load this Drop.", error);
+    return data ? toDrop(data as DropJson) : null;
+  }
+
+  async myDrops() {
+    if (!(await this.hasSession())) return [];
+    const { data, error } = await this.sb.rpc("my_drops");
+    if (error) fail("load_failed", "Couldn't load your Drops.", error);
+    return ((data as DropJson[] | null) ?? []).map(toDrop);
+  }
+
+  async publishDrop(req: PublishDropRequest) {
+    const { userId } = await this.ensureSession();
+    let photoPath: string | null = null;
+    if (req.photo) {
+      photoPath = `${userId}/${req.requestId}.jpg`;
+      const { error } = await this.sb.storage.from(DROP_BUCKET).upload(photoPath, req.photo, { contentType: "image/jpeg", upsert: true });
+      if (error) throw new RepoError("photo_failed", "The public photo didn't upload. Publish without it or try again.");
+    }
+    const { data, error } = await this.sb.rpc("publish_drop", {
+      p_request_id: req.requestId, p_kind: req.kind, p_title: req.title, p_context: req.context, p_message: req.message,
+      p_emotion: req.emotion, p_alias: req.alias, p_catalog_key: req.place.catalogKey,
+      p_place_name: req.place.catalogKey ? null : req.place.name, p_place_lat: req.place.catalogKey ? null : req.place.lat,
+      p_place_lng: req.place.catalogKey ? null : req.place.lng, p_items: req.items, p_source_soundmark_id: req.sourceSoundmarkId,
+      p_photo_path: photoPath,
+    });
+    if (error) {
+      if (photoPath) await this.sb.storage.from(DROP_BUCKET).remove([photoPath]);
+      fail("publish_failed", "The Drop was not published. Your memory is still saved privately — try again.", error);
+    }
+    const r = data as { status: "created" | "existing"; drop: DropJson };
+    return { status: r.status, drop: toDrop(r.drop) };
+  }
+
+  async withdrawDrop(id: string) {
+    await this.ensureSession();
+    const { data, error } = await this.sb.rpc("withdraw_drop", { p_id: id });
+    if (error) fail("withdraw_failed", "The Drop was not withdrawn. Try again.", error);
+    const path = (data as { photoPath: string | null }).photoPath;
+    if (path) await this.sb.storage.from(DROP_BUCKET).remove([path]);
+  }
+
+  async reportDrop(id: string, reason: ReportReason, details: string | null) {
+    await this.ensureSession();
+    const { error } = await this.sb.rpc("report_drop", { p_id: id, p_reason: reason, p_details: details });
+    if (error) fail("report_failed", "The report wasn't sent. Try again.", error);
+  }
+
+  async pickUpDrop(req: PickupRequest): Promise<PickupResult> {
+    await this.ensureSession();
+    if (req.drop.origin === "sample") return this.pickUpSample(req);
+    const { data, error } = await this.sb.rpc("pick_up_drop", {
+      p_request_id: req.requestId, p_drop_id: req.drop.id, p_positions: req.positions, p_emotion: req.emotion,
+      p_reflection: req.reflection,
+    });
+    if (error) fail("pickup_failed", "The pickup didn't complete and nothing was saved. Try again.", error);
+    const r = data as { status: "created" | "existing"; soundmarkIds: string[] };
+    return { status: r.status, soundmarkIds: r.soundmarkIds, collection: "personal" };
+  }
+
+  /** Fictional sample Drops are collected into the Sample collection only. */
+  private async pickUpSample(req: PickupRequest): Promise<PickupResult> {
+    const d = req.drop;
+    const source = {
+      pickupId: null, dropId: null, sampleRef: d.id, dropTitle: d.title, placeName: d.place.name, placeLat: d.place.lat, placeLng: d.place.lng, alias: d.alias,
+      context: d.context, droppedAt: d.createdAt,
+    };
+    const items = d.items.length ? d.items.filter((i) => req.positions.includes(i.position)) : [null];
+    const ids: string[] = [];
+    for (const [n, i] of items.entries()) {
+      const m = await this.createSoundmark(
+        {
+          clientRequestId: `${req.requestId}-${n}`, collection: "sample", captureSource: "sample", correctedFromRecognition: false,
+          track: i ? { ...i } : null, memoryTitle: i ? null : d.title, capturedAt: new Date().toISOString(), timezone: "Asia/Seoul",
+          location: null, placeLabel: null, emotion: req.emotion, note: req.reflection?.trim() || null, pickup: source,
+        },
+        "live",
+      );
+      ids.push(m.id);
+    }
+    return { status: "created", soundmarkIds: ids, collection: "sample" };
+  }
+
+  /* ---------- playlists ---------- */
+
+  async listPlaylists(c: Collection) {
+    if (!(await this.hasSession())) return [];
+    const { data, error } = await this.sb.from("memory_playlists").select("*").eq("collection", c).order("created_at", { ascending: false });
+    if (error) fail("load_failed", "Could not load playlists.", error);
+    return (data as PlaylistRow[]).map(toPlaylist);
+  }
+
+  async createPlaylist(req: CreatePlaylistRequest): Promise<CreatePlaylistResult> {
+    await this.ensureSession();
+    const { data, error } = await this.sb.rpc("create_memory_playlist", {
+      p_request_id: req.requestId, p_collection: req.collection, p_title: req.title, p_preset: req.preset,
+      p_criteria: req.criteria, p_soundmark_ids: req.soundmarkIds,
+    });
+    if (error) fail("create_failed", "The playlist was not created. Try again.", error);
+    const r = data as { status: string; playlist?: PlaylistRow; usage?: UsageState };
+    if (r.status === "empty") return { status: "empty" };
+    return { status: r.status as "created" | "existing", playlist: toPlaylist(r.playlist!), usage: r.usage! };
+  }
+
+  async updatePlaylist(id: string, title: string, soundmarkIds: string[]) {
+    await this.ensureSession();
+    const { data, error } = await this.sb.rpc("update_memory_playlist", { p_id: id, p_title: title, p_soundmark_ids: soundmarkIds });
+    if (error) fail("update_failed", "The playlist wasn't updated. Try again.", error);
+    return toPlaylist(data as PlaylistRow);
+  }
+
+  async deletePlaylist(id: string) {
+    await this.ensureSession();
+    const { error } = await this.sb.from("memory_playlists").delete().eq("id", id);
+    if (error) fail("delete_failed", "The playlist was not deleted. Try again.", error);
+  }
+
+  async getUsage(c: Collection): Promise<UsageState> {
+    if (!(await this.hasSession())) return { collection: c, monthKey: "", count: 0 };
+    const { data, error } = await this.sb.rpc("get_usage", { p_collection: c });
+    if (error) fail("load_failed", "Could not load usage.", error);
+    const u = data as { collection: Collection; monthKey: string; count: number };
+    return { collection: u.collection, monthKey: u.monthKey, count: u.count };
+  }
+
+  async recognitionStatus(): Promise<RecognitionStatus | null> {
+    if (!(await this.hasSession())) return null;
+    const { data, error } = await this.sb.rpc("recognition_status");
+    if (error) return null;
+    return data as RecognitionStatus;
+  }
+
+  /* ---------- research ---------- */
+
+  async resetSampleCollection() {
+    await this.ensureSession();
+    const { error } = await this.sb.rpc("reset_sample_collection", { p_fixtures: this.sampleFixtures() });
+    if (error) fail("reset_failed", "The sample collection could not be reset.", error);
+  }
+
+  async logEvent(e: Omit<ResearchEvent, "id" | "at">) {
+    if (await this.hasSession()) {
+      const { error } = await this.sb.from("research_events").insert({
+        session_id: e.sessionId, collection: e.collection, app_mode: e.appMode, event_name: e.name, props: e.props,
+      });
+      if (error) throw new RepoError("event_failed", error.message);
+      return;
+    }
+    if (!PUBLIC_EVENTS.includes(e.name as EventName)) return; // never create an account just to log
+    const { error } = await this.sb.rpc("log_public_event", { p_session_id: e.sessionId, p_event_name: e.name, p_props: e.props });
+    if (error) throw new RepoError("event_failed", error.message);
+  }
+
+  async listEvents(sessionId: string) {
+    if (!(await this.hasSession())) return [];
+    const { data, error } = await this.sb
+      .from("research_events").select("id,session_id,collection,app_mode,event_name,props,occurred_at")
+      .eq("session_id", sessionId).order("occurred_at", { ascending: true });
+    if (error) fail("load_failed", "Could not load events.", error);
+    return (data as {
+      id: string; session_id: string; collection: Collection; app_mode: AppMode; event_name: EventName;
+      props: ResearchEvent["props"]; occurred_at: string;
+    }[]).map((r) => ({
+      id: r.id, sessionId: r.session_id, collection: r.collection, appMode: r.app_mode, name: r.event_name, props: r.props, at: r.occurred_at,
+    }));
+  }
+}

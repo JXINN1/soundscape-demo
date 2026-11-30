@@ -1,0 +1,34 @@
+import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/inter/opsz.css";
+import "leaflet/dist/leaflet.css";
+import "./globals.css";
+import { AppProvider } from "@/components/AppProvider";
+import { APPEARANCE_BOOT_SCRIPT } from "@/lib/appearance";
+
+export const metadata: Metadata = {
+  title: "Soundscape — Every place has a soundtrack.",
+  description: "Discover songs and moments people have left at places. Capture your own. Build a personal musical world.",
+  robots: { index: false, follow: false },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#FFFFFF",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const config = { testTools: process.env.ENABLE_PROTOTYPE_TEST_TOOLS !== "false" };
+  return (
+    <html lang="en" data-theme="day" suppressHydrationWarning>
+      <head>
+        {/* Sets the Daylight/Nighttime theme before first paint to avoid a wrong-theme flash. */}
+        <script dangerouslySetInnerHTML={{ __html: APPEARANCE_BOOT_SCRIPT }} />
+      </head>
+      <body>
+        <AppProvider config={config}>{children}</AppProvider>
+      </body>
+    </html>
+  );
+}
