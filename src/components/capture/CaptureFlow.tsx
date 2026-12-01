@@ -232,7 +232,7 @@ export function CaptureFlow() {
     <div className="mx-auto grid max-w-[760px] gap-5">
       <section>
         <div className="eyebrow">01 / Capture a Soundmark</div>
-        <h1 className="mt-2.5 text-[40px] sm:text-[56px]">Keep this moment.</h1>
+        <h1 className="mt-2 text-[28px] sm:text-[36px] lg:text-[40px]">Keep this moment.</h1>
         <p className="mt-2 text-[15px] text-muted">One song, one place, one feeling. The rest is optional.</p>
       </section>
 

@@ -2,15 +2,16 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { EMOTION_STYLES } from "@/lib/domain/emotions";
+import { EMOTION_STYLES, emotionLabel } from "@/lib/domain/emotions";
 import { formatDistance, groupByPlace, periodSince, RADIUS_STEPS, type Period } from "@/lib/domain/drops";
 import { EMOTIONS, type DropKind, type Emotion, type PublicDrop } from "@/lib/domain/types";
 import { RepoError } from "@/lib/repo/types";
 import { useApp } from "../AppProvider";
 import { DropBody, dropKindLabel } from "../drops/DropParts";
 import { PickupSheet, ReportSheet, ShareSheet } from "../drops/DropSheets";
-import { Button, ButtonLink, cx, EmotionDot, Icon, Notice, PageIntro, SongArt, Spinner } from "../ui";
+import { Button, ButtonLink, cx, EmotionDot, Icon, Notice, Orb, PageIntro, Spinner } from "../ui";
 import { LocationSelector } from "./LocationSelector";
+import { PlaceSummary } from "./PlaceSummary";
 import { SoundField } from "./SoundField";
 
 const PREFS_KEY = "soundscape.explorePrefs";
@@ -97,7 +98,7 @@ export function ExploreScreen() {
 
   const groups = useMemo(() => groupByPlace(drops ?? []), [drops]);
   const selected = drops?.find((d) => d.id === selectedId) ?? drops?.[0] ?? null;
-  const samePlace = selected ? (drops ?? []).filter((d) => d.place.id === selected.place.id) : [];
+  const selectedGroup = selected ? groups.find((g) => g.key === selected.place.id) ?? null : null;
 
   const selectDrop = (id: string, from: string) => {
     setSelectedId(id);
@@ -123,7 +124,7 @@ export function ExploreScreen() {
       />
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.63fr)_minmax(320px,1fr)]">
-        <section className="field-dark overflow-hidden rounded-[20px] border border-line bg-field text-field-ink shadow-[var(--shadow)]" aria-labelledby="field-h">
+        <section className="field-dark overflow-hidden rounded-[24px] border border-line bg-field text-field-ink shadow-[var(--shadow)]" aria-labelledby="field-h">
           <div className="grid gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -214,44 +215,30 @@ export function ExploreScreen() {
             </div>
             <p className="text-[11.5px] leading-relaxed text-field-muted" aria-live="polite">
               {loading ? "Updating… · " : ""}
-              {total} visible {total === 1 ? "Drop" : "Drops"} at {groups.length} {groups.length === 1 ? "place" : "places"} · Color = recorded feeling (mixed places show a multicolor ring) ·
-              Stacked records = several Drops at one place · Directions are arranged for readability.
+              {total} visible {total === 1 ? "Drop" : "Drops"} at {groups.length} {groups.length === 1 ? "place" : "places"} · Each orb = the most-recorded feeling at that place · Directions are arranged for readability.
             </p>
           </div>
         </section>
 
         <aside ref={detailRef} className="panel scroll-mt-24 overflow-hidden" aria-label="Selected Drop">
           {selected ? (
-            <div className="grid gap-4 p-5 fade-in" key={selected.id}>
-              <DropBody drop={selected} compactTracks />
-              <Button block onClick={() => setPickup(selected)}>
-                Pick up this {selected.kind === "playlist" ? "playlist" : "moment"} <Icon name="arrow" className="h-4 w-4" />
-              </Button>
-              <div className="grid grid-cols-2 gap-2">
-                <Button variant="ghost" onClick={() => setShare(selected)}><Icon name="share" className="h-4 w-4" /> Share</Button>
-                <ButtonLink variant="ghost" href={`/drop/${selected.id}`}>Open page</ButtonLink>
-              </div>
-              {selected.origin !== "sample" && !selected.isOwn && (
-                <button type="button" onClick={() => setReport(selected)} className="meta inline-flex items-center gap-1 justify-self-start underline-offset-2 hover:underline">
-                  <Icon name="flag" className="h-3.5 w-3.5" /> Report
-                </button>
-              )}
-              {samePlace.length > 1 && (
-                <div className="border-t border-line pt-3">
-                  <div className="eyebrow mb-1">More from this place</div>
-                  {samePlace.map((d) => (
-                    <button key={d.id} type="button" onClick={() => selectDrop(d.id, "place_list")} aria-current={d.id === selected.id}
-                      className="flex min-h-[64px] w-full items-center gap-3 border-b border-line py-2 text-left last:border-b-0">
-                      <SongArt seed={d.id} emotion={d.emotion} size={46} className={d.id === selected.id ? "outline outline-2 outline-offset-2 outline-[var(--accent)]" : ""} />
-                      <span className="min-w-0 flex-1">
-                        <b className={cx("block truncate text-[14px]", d.id === selected.id && "text-accent")}>{d.title}</b>
-                        <span className="meta">{dropKindLabel(d)} · {d.items.length || "no"} {d.items.length === 1 ? "song" : "songs"} · {d.emotion ? EMOTION_STYLES[d.emotion].label : "no feeling"}</span>
-                      </span>
-                      <Icon name="chevron" className="h-4 w-4 text-muted" />
-                    </button>
-                  ))}
+            <div className="grid gap-5 p-5">
+              {selectedGroup && <PlaceSummary group={selectedGroup} selectedId={selected.id} onSelect={(id) => selectDrop(id, "place_list")} />}
+              <div className="grid gap-4 fade-in" key={selected.id}>
+                <DropBody drop={selected} compactTracks compact />
+                <Button block onClick={() => setPickup(selected)}>
+                  Pick up this {selected.kind === "playlist" ? "playlist" : "moment"} <Icon name="arrow" className="h-4 w-4" />
+                </Button>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button variant="ghost" onClick={() => setShare(selected)}><Icon name="share" className="h-4 w-4" /> Share</Button>
+                  <ButtonLink variant="ghost" href={`/drop/${selected.id}`}>Open page</ButtonLink>
                 </div>
-              )}
+                {selected.origin !== "sample" && !selected.isOwn && (
+                  <button type="button" onClick={() => setReport(selected)} className="meta inline-flex items-center gap-1 justify-self-start underline-offset-2 hover:underline">
+                    <Icon name="flag" className="h-3.5 w-3.5" /> Report
+                  </button>
+                )}
+              </div>
             </div>
           ) : (
             <div className="grid gap-3 p-6">
@@ -311,11 +298,11 @@ function ListField({ drops, loading, selectedId, onSelect }: { drops: PublicDrop
         <li key={d.id}>
           <button type="button" onClick={() => onSelect(d.id)} aria-current={d.id === selectedId}
             className={cx("flex min-h-[66px] w-full items-center gap-3 rounded-xl border px-3 py-2 text-left", d.id === selectedId ? "border-[var(--accent)]" : "border-field-line bg-field-surface")}>
-            <SongArt seed={d.id} emotion={d.emotion} size={46} />
+            <Orb emotion={d.emotion} seed={d.id} size={46} />
             <span className="min-w-0 flex-1">
               <b className="block truncate text-[14px]">{d.title}</b>
               <span className="block truncate text-[12px] text-field-muted">
-                {d.place.name} · {formatDistance(d.distanceM)} · {d.emotion ? EMOTION_STYLES[d.emotion].label : "no feeling"} · {d.kind}
+                {d.place.name} · {formatDistance(d.distanceM)} · {emotionLabel(d.emotion)} · {d.kind}
               </span>
             </span>
             <Icon name="chevron" className="h-4 w-4" />

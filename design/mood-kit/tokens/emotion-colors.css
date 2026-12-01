@@ -1,0 +1,37 @@
+:root {
+  --emotion-sad: #5C8EB0;
+  --emotion-sad-1: #3F7383;
+  --emotion-sad-2: #AFC6AE;
+  --emotion-sad-3: #7F847B;
+  --emotion-sad-4: #698DC8;
+  --emotion-anger: #891211;
+  --emotion-anger-1: #773D3B;
+  --emotion-anger-2: #821514;
+  --emotion-anger-3: #381E19;
+  --emotion-anger-4: #811615;
+  --emotion-romantic: #D7587D;
+  --emotion-romantic-1: #DE5A77;
+  --emotion-romantic-2: #B093C9;
+  --emotion-romantic-3: #DA538B;
+  --emotion-romantic-4: #D87777;
+  --emotion-happy: #D9C12A;
+  --emotion-happy-1: #E2AD30;
+  --emotion-happy-2: #D2D139;
+  --emotion-happy-3: #D7B88A;
+  --emotion-happy-4: #E3B86A;
+  --emotion-nostalgic: #9B499D;
+  --emotion-nostalgic-1: #716B79;
+  --emotion-nostalgic-2: #A34A88;
+  --emotion-nostalgic-3: #89559F;
+  --emotion-nostalgic-4: #B16EB6;
+  --emotion-excited: #74D837;
+  --emotion-excited-1: #9ED117;
+  --emotion-excited-2: #8EC431;
+  --emotion-excited-3: #37DB71;
+  --emotion-excited-4: #67C04D;
+  --emotion-unspecified: #B7AB9D;
+  --emotion-unspecified-1: #D6BFB8;
+  --emotion-unspecified-2: #B1A69A;
+  --emotion-unspecified-3: #B8A9AB;
+  --emotion-unspecified-4: #BBC2A9;
+}

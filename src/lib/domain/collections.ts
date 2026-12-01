@@ -1,4 +1,4 @@
-import { emotionLabel } from "./emotions";
+import { dominantMood, emotionLabel } from "./emotions";
 import { normalizeLabel } from "./matching";
 import { monthKey, monthLabel, STUDY_TIMEZONE, zonedParts } from "./time";
 import { EMOTIONS, type Emotion, type PublicDrop, type Soundmark, type TrackInfo } from "./types";
@@ -12,7 +12,6 @@ export type AutoCollectionId =
   | "week"
   | "journey"
   | "places"
-  | "calm"
   | "late_night"
   | "found"
   | "semester"
@@ -80,19 +79,9 @@ function dayKeyIn(iso: string): string {
   return `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`;
 }
 
+/** Most-recorded feeling across memories — same rule as places (ties → most recent; unspecified never wins). */
 export function dominantEmotion(ms: Soundmark[]): Emotion | null {
-  const counts = new Map<Emotion, number>();
-  for (const m of ms) if (m.emotion) counts.set(m.emotion, (counts.get(m.emotion) ?? 0) + 1);
-  let best: Emotion | null = null;
-  let n = 0;
-  for (const e of EMOTIONS) {
-    const c = counts.get(e) ?? 0;
-    if (c > n) {
-      n = c;
-      best = e;
-    }
-  }
-  return best;
+  return dominantMood(ms.map((m) => ({ emotion: m.emotion, at: m.capturedAt }))) ?? null;
 }
 
 export function topPlaces(ms: Soundmark[], limit = 3): { label: string; count: number }[] {
@@ -129,13 +118,6 @@ export function autoCollections(all: Soundmark[], now: Date = new Date()): AutoC
       coverEmotion: null,
     },
     {
-      id: "calm",
-      title: "My Calm Collection",
-      rule: "Memories you tagged Calm",
-      memories: chrono(all.filter((m) => m.emotion === "calm")),
-      coverEmotion: "calm",
-    },
-    {
       id: "late_night",
       title: "Late-Night Memories",
       rule: "Captured between 22:00 and 04:59",
@@ -147,7 +129,7 @@ export function autoCollections(all: Soundmark[], now: Date = new Date()): AutoC
       title: "Found Along the Way",
       rule: "Music you picked up from other people's Drops",
       memories: chrono(all.filter((m) => m.pickup)),
-      coverEmotion: "bittersweet",
+      coverEmotion: "romantic",
     },
     {
       id: "semester",
@@ -161,7 +143,7 @@ export function autoCollections(all: Soundmark[], now: Date = new Date()): AutoC
     },
   ];
   const dom = dominantEmotion(all);
-  if (dom && dom !== "calm") {
+  if (dom) {
     list.push({
       id: `emotion:${dom}`,
       title: `My ${emotionLabel(dom)} Collection`,

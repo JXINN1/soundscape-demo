@@ -1,0 +1,811 @@
+{
+  "_note": "Sampled from the exported pins (colour as rendered on #FFF6EF). \"core\" = representative colour for small UI (chips, legend, ring). \"stops\" = raw Figma gradient for reference.",
+  "emotions": {
+    "sad": {
+      "core": "#5C8EB0",
+      "avg": "#75929D",
+      "variants": [
+        {
+          "file": "pins/sad-1.png",
+          "avg": "#3F7383",
+          "figma": {
+            "figmaNode": "9:73",
+            "type": "linear, top→bottom",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#32C6FF",
+                "alpha": 1
+              },
+              {
+                "pos": 0.683,
+                "color": "#344A52",
+                "alpha": 0.863
+              },
+              {
+                "pos": 1,
+                "color": "#32C6FF",
+                "alpha": 0.8
+              }
+            ],
+            "layerBlur": "progressive 0→10px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        },
+        {
+          "file": "pins/sad-2.png",
+          "avg": "#AFC6AE",
+          "figma": {
+            "figmaNode": "9:270",
+            "type": "linear, top→bottom",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#32C6FF",
+                "alpha": 1
+              },
+              {
+                "pos": 0.683,
+                "color": "#FFDE70",
+                "alpha": 0.4
+              },
+              {
+                "pos": 1,
+                "color": "#00A9EB",
+                "alpha": 0.8
+              }
+            ],
+            "layerBlur": "progressive 0→10px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        },
+        {
+          "file": "pins/sad-3.png",
+          "avg": "#7F847B",
+          "figma": {
+            "figmaNode": "9:275",
+            "type": "linear, top→bottom",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#B1E3F7",
+                "alpha": 1
+              },
+              {
+                "pos": 0.683,
+                "color": "#77715F",
+                "alpha": 0.863
+              },
+              {
+                "pos": 1,
+                "color": "#0F3544",
+                "alpha": 0.8
+              }
+            ],
+            "layerBlur": "progressive 0→10px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        },
+        {
+          "file": "pins/sad-4.png",
+          "avg": "#698DC8",
+          "figma": {
+            "figmaNode": "9:276",
+            "type": "linear, top→bottom",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#13BDFF",
+                "alpha": 1
+              },
+              {
+                "pos": 0.683,
+                "color": "#A69AFF",
+                "alpha": 0.863
+              },
+              {
+                "pos": 1,
+                "color": "#234E5E",
+                "alpha": 0.8
+              }
+            ],
+            "layerBlur": "progressive 0→10px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        }
+      ]
+    },
+    "anger": {
+      "core": "#891211",
+      "avg": "#6C211F",
+      "variants": [
+        {
+          "file": "pins/anger-1.png",
+          "avg": "#773D3B",
+          "figma": {
+            "figmaNode": "9:278",
+            "type": "linear, top→bottom",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#FF3235",
+                "alpha": 1
+              },
+              {
+                "pos": 0.683,
+                "color": "#344A52",
+                "alpha": 0.863
+              },
+              {
+                "pos": 1,
+                "color": "#22030D",
+                "alpha": 0.8
+              }
+            ],
+            "layerBlur": "progressive 0→10px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        },
+        {
+          "file": "pins/anger-2.png",
+          "avg": "#821514",
+          "figma": {
+            "figmaNode": "9:279",
+            "type": "linear, top→bottom",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#FF0004",
+                "alpha": 1
+              },
+              {
+                "pos": 1,
+                "color": "#000000",
+                "alpha": 0.8
+              }
+            ],
+            "layerBlur": "progressive 0→10px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        },
+        {
+          "file": "pins/anger-3.png",
+          "avg": "#381E19",
+          "figma": {
+            "figmaNode": "9:280",
+            "type": "linear, top→bottom",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#3D0C0D",
+                "alpha": 1
+              },
+              {
+                "pos": 0.683,
+                "color": "#231717",
+                "alpha": 0.863
+              },
+              {
+                "pos": 1,
+                "color": "#0F3544",
+                "alpha": 0.8
+              }
+            ],
+            "layerBlur": "progressive 0→10px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        },
+        {
+          "file": "pins/anger-4.png",
+          "avg": "#811615",
+          "figma": {
+            "figmaNode": "9:281",
+            "type": "conic",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#FF0004",
+                "alpha": 1
+              },
+              {
+                "pos": 0.505,
+                "color": "#000000",
+                "alpha": 0.8
+              },
+              {
+                "pos": 0.962,
+                "color": "#FF0000",
+                "alpha": 1
+              }
+            ],
+            "layerBlur": "progressive 0→10px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        }
+      ]
+    },
+    "romantic": {
+      "core": "#D7587D",
+      "avg": "#D06E90",
+      "variants": [
+        {
+          "file": "pins/romantic-1.png",
+          "avg": "#DE5A77",
+          "figma": {
+            "figmaNode": "9:282",
+            "type": "linear, top→bottom",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#FF32E7",
+                "alpha": 1
+              },
+              {
+                "pos": 0.683,
+                "color": "#F7844B",
+                "alpha": 0.863
+              },
+              {
+                "pos": 1,
+                "color": "#FF32F5",
+                "alpha": 0.8
+              }
+            ],
+            "layerBlur": "progressive 0→20px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        },
+        {
+          "file": "pins/romantic-2.png",
+          "avg": "#B093C9",
+          "figma": {
+            "figmaNode": "9:283",
+            "type": "linear, right→left",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#6DD6FF",
+                "alpha": 0.8
+              },
+              {
+                "pos": 0.707,
+                "color": "#DD8FFF",
+                "alpha": 0.863
+              },
+              {
+                "pos": 1,
+                "color": "#EE585B",
+                "alpha": 1
+              }
+            ],
+            "layerBlur": "progressive 0→20px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        },
+        {
+          "file": "pins/romantic-3.png",
+          "avg": "#DA538B",
+          "figma": {
+            "figmaNode": "9:284",
+            "type": "linear, top→bottom",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#FFE692",
+                "alpha": 1
+              },
+              {
+                "pos": 0.683,
+                "color": "#FF04B8",
+                "alpha": 0.863
+              },
+              {
+                "pos": 1,
+                "color": "#5F1478",
+                "alpha": 0.8
+              }
+            ],
+            "layerBlur": "progressive 0→20px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        },
+        {
+          "file": "pins/romantic-4.png",
+          "avg": "#D87777",
+          "figma": {
+            "figmaNode": "9:285",
+            "type": "linear, top→bottom",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#91FF23",
+                "alpha": 0.8
+              },
+              {
+                "pos": 0.317,
+                "color": "#FF7072",
+                "alpha": 0.863
+              },
+              {
+                "pos": 1,
+                "color": "#FF7AEB",
+                "alpha": 1
+              }
+            ],
+            "layerBlur": "progressive 0→20px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        }
+      ]
+    },
+    "happy": {
+      "core": "#D9C12A",
+      "avg": "#DCBC57",
+      "variants": [
+        {
+          "file": "pins/happy-1.png",
+          "avg": "#E2AD30",
+          "figma": {
+            "figmaNode": "9:286",
+            "type": "linear, right→left",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#FFD78E",
+                "alpha": 1
+              },
+              {
+                "pos": 0.683,
+                "color": "#FFCC00",
+                "alpha": 0.863
+              },
+              {
+                "pos": 1,
+                "color": "#FF7700",
+                "alpha": 0.8
+              }
+            ],
+            "layerBlur": "progressive 0→10px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        },
+        {
+          "file": "pins/happy-2.png",
+          "avg": "#D2D139",
+          "figma": {
+            "figmaNode": "9:287",
+            "type": "linear, right→left",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#C4FF00",
+                "alpha": 1
+              },
+              {
+                "pos": 0.683,
+                "color": "#FFF940",
+                "alpha": 0.863
+              },
+              {
+                "pos": 1,
+                "color": "#F9B9FF",
+                "alpha": 0.8
+              }
+            ],
+            "layerBlur": "progressive 0→10px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        },
+        {
+          "file": "pins/happy-3.png",
+          "avg": "#D7B88A",
+          "figma": {
+            "figmaNode": "9:288",
+            "type": "linear, top→bottom",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#EAFF00",
+                "alpha": 1
+              },
+              {
+                "pos": 0.683,
+                "color": "#FFB9FE",
+                "alpha": 0.863
+              },
+              {
+                "pos": 1,
+                "color": "#AEE8FF",
+                "alpha": 0.8
+              }
+            ],
+            "layerBlur": "progressive 0→10px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        },
+        {
+          "file": "pins/happy-4.png",
+          "avg": "#E3B86A",
+          "figma": {
+            "figmaNode": "9:289",
+            "type": "linear, top→bottom",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#F1FF87",
+                "alpha": 1
+              },
+              {
+                "pos": 0.457,
+                "color": "#FFE883",
+                "alpha": 0.863
+              },
+              {
+                "pos": 1,
+                "color": "#FF3700",
+                "alpha": 0.5
+              }
+            ],
+            "layerBlur": "progressive 0→10px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        }
+      ]
+    },
+    "nostalgic": {
+      "core": "#9B499D",
+      "avg": "#935E96",
+      "variants": [
+        {
+          "file": "pins/nostalgic-1.png",
+          "avg": "#716B79",
+          "figma": {
+            "figmaNode": "15:295",
+            "type": "linear, top→bottom",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#613377",
+                "alpha": 1
+              },
+              {
+                "pos": 0.476,
+                "color": "#88A5B0",
+                "alpha": 0.863
+              },
+              {
+                "pos": 1,
+                "color": "#281A34",
+                "alpha": 0.8
+              }
+            ],
+            "layerBlur": "progressive 0→10px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        },
+        {
+          "file": "pins/nostalgic-2.png",
+          "avg": "#A34A88",
+          "figma": {
+            "figmaNode": "15:296",
+            "type": "linear, top→bottom",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#79315B",
+                "alpha": 1
+              },
+              {
+                "pos": 0.683,
+                "color": "#D351D1",
+                "alpha": 0.863
+              },
+              {
+                "pos": 1,
+                "color": "#A8A498",
+                "alpha": 0.8
+              }
+            ],
+            "layerBlur": "progressive 0→10px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        },
+        {
+          "file": "pins/nostalgic-3.png",
+          "avg": "#89559F",
+          "figma": {
+            "figmaNode": "15:297",
+            "type": "linear, right→left",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#937C9D",
+                "alpha": 1
+              },
+              {
+                "pos": 0.75,
+                "color": "#8B39DE",
+                "alpha": 0.863
+              },
+              {
+                "pos": 1,
+                "color": "#BABABA",
+                "alpha": 0.8
+              }
+            ],
+            "layerBlur": "progressive 0→10px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        },
+        {
+          "file": "pins/nostalgic-4.png",
+          "avg": "#B16EB6",
+          "figma": {
+            "figmaNode": "15:298",
+            "type": "linear, top→bottom",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#2E2E2E",
+                "alpha": 0.1
+              },
+              {
+                "pos": 0.298,
+                "color": "#B726EB",
+                "alpha": 0.8
+              },
+              {
+                "pos": 1,
+                "color": "#B6B6B6",
+                "alpha": 0.863
+              }
+            ],
+            "layerBlur": "progressive 0→10px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        }
+      ]
+    },
+    "excited": {
+      "core": "#74D837",
+      "avg": "#72CC41",
+      "variants": [
+        {
+          "file": "pins/excited-1.png",
+          "avg": "#9ED117",
+          "figma": {
+            "figmaNode": "23:305",
+            "type": "linear, top→bottom",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#57FF1B",
+                "alpha": 1
+              },
+              {
+                "pos": 0.683,
+                "color": "#EEFF00",
+                "alpha": 0.863
+              },
+              {
+                "pos": 1,
+                "color": "#308246",
+                "alpha": 0.8
+              }
+            ],
+            "layerBlur": "progressive 0→10px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        },
+        {
+          "file": "pins/excited-2.png",
+          "avg": "#8EC431",
+          "figma": {
+            "figmaNode": "23:306",
+            "type": "linear, right→left",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#40FF00",
+                "alpha": 1
+              },
+              {
+                "pos": 0.433,
+                "color": "#E5FF55",
+                "alpha": 1
+              },
+              {
+                "pos": 1,
+                "color": "#239B3D",
+                "alpha": 0.8
+              }
+            ],
+            "layerBlur": "progressive 0→10px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        },
+        {
+          "file": "pins/excited-3.png",
+          "avg": "#37DB71",
+          "figma": {
+            "figmaNode": "23:307",
+            "type": "linear, top→bottom",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#A9FFB0",
+                "alpha": 1
+              },
+              {
+                "pos": 0.25,
+                "color": "#00FFBB",
+                "alpha": 0.863
+              },
+              {
+                "pos": 1,
+                "color": "#26FF00",
+                "alpha": 0.8
+              }
+            ],
+            "layerBlur": "progressive 0→10px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        },
+        {
+          "file": "pins/excited-4.png",
+          "avg": "#67C04D",
+          "figma": {
+            "figmaNode": "23:308",
+            "type": "linear, top→bottom",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#F9FF50",
+                "alpha": 1
+              },
+              {
+                "pos": 0.298,
+                "color": "#43D64A",
+                "alpha": 0.8
+              },
+              {
+                "pos": 1,
+                "color": "#43D64A",
+                "alpha": 0.863
+              }
+            ],
+            "layerBlur": "progressive 0→10px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        }
+      ]
+    },
+    "unspecified": {
+      "core": "#B7AB9D",
+      "avg": "#BFB4AA",
+      "variants": [
+        {
+          "file": "pins/unspecified-1.png",
+          "avg": "#D6BFB8",
+          "figma": {
+            "figmaNode": "23:310",
+            "type": "linear, top→bottom",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#FFC2C2",
+                "alpha": 1
+              },
+              {
+                "pos": 0.591,
+                "color": "#E9E9E9",
+                "alpha": 0.863
+              }
+            ],
+            "layerBlur": "progressive 0→10px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        },
+        {
+          "file": "pins/unspecified-2.png",
+          "avg": "#B1A69A",
+          "figma": {
+            "figmaNode": "23:311",
+            "type": "linear, right→left",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#A8A498",
+                "alpha": 0.8
+              },
+              {
+                "pos": 1,
+                "color": "#D9D9D9",
+                "alpha": 1
+              }
+            ],
+            "layerBlur": "progressive 0→10px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        },
+        {
+          "file": "pins/unspecified-3.png",
+          "avg": "#B8A9AB",
+          "figma": {
+            "figmaNode": "23:312",
+            "type": "linear, top→bottom",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#937C9D",
+                "alpha": 1
+              },
+              {
+                "pos": 0.615,
+                "color": "#D8D8D8",
+                "alpha": 0.8
+              },
+              {
+                "pos": 1,
+                "color": "#FEF9FF",
+                "alpha": 0.863
+              }
+            ],
+            "layerBlur": "progressive 0→10px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        },
+        {
+          "file": "pins/unspecified-4.png",
+          "avg": "#BBC2A9",
+          "figma": {
+            "figmaNode": "23:313",
+            "type": "linear, top→bottom",
+            "stops": [
+              {
+                "pos": 0,
+                "color": "#2E2E2E",
+                "alpha": 0.1
+              },
+              {
+                "pos": 1,
+                "color": "#B6FBAD",
+                "alpha": 0.8
+              }
+            ],
+            "layerBlur": "progressive 0→10px (top→bottom)",
+            "noise": "monotone #000 25%, size 0.1, density 1",
+            "layerBlend": "LINEAR_BURN on #FFF6EF"
+          }
+        }
+      ]
+    }
+  }
+}

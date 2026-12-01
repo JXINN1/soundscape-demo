@@ -10,7 +10,7 @@ import { RepoError } from "@/lib/repo/types";
 import { copyText, downloadBlob, musicCardPng, musicCardSvg } from "@/lib/shareCard";
 import { useApp } from "../AppProvider";
 import { Sheet } from "../Sheet";
-import { Button, ButtonLink, EmotionPicker, Icon, Notice, SongArt } from "../ui";
+import { Button, ButtonLink, EmotionPicker, Icon, Notice, Orb, SongArt } from "../ui";
 import { TrackRow } from "./DropParts";
 
 /* ---------------- Pickup ---------------- */
@@ -66,9 +66,7 @@ export function PickupSheet({ drop, open, onClose, onDone }: { drop: PublicDrop 
     <Sheet open={open} onClose={onClose} label="A sound left for you">
       {done ? (
         <div className="grid gap-4 text-center fade-in">
-          <span className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-[var(--lilac,#A493E7)] text-[#151519] pulse" style={{ background: "#A493E7" }}>
-            <Icon name="check" className="h-8 w-8" strokeWidth={2.2} />
-          </span>
+          <Orb emotion={drop.emotion} seed={drop.id} size={80} className="mx-auto pulse" />
           <h2 className="text-[26px]">Picked up.</h2>
           <p className="text-muted">
             {done.count === 1 ? "1 memory" : `${done.count} memories`} saved to {done.collection === "sample" ? "your Sample collection" : "your private archive"}. The

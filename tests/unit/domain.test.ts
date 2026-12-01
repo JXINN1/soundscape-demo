@@ -25,7 +25,7 @@ function sm(over: Partial<Soundmark> & { id: string }): Soundmark {
     timezone: "Asia/Seoul",
     location: { lat: 37.5446, lng: 127.0557, accuracy: 20, source: "device" },
     placeLabel: "Seongsu, Seoul",
-    emotion: "calm",
+    emotion: "sad",
     note: null,
     memoryTitle: null,
     photoPath: null,
@@ -54,19 +54,19 @@ describe("time (Asia/Seoul)", () => {
 
 describe("matching", () => {
   it("ANDs across dimensions and ORs within emotions", () => {
-    const a = sm({ id: "a", emotion: "calm" });
+    const a = sm({ id: "a", emotion: "romantic" });
     const b = sm({ id: "b", emotion: "sad" });
     const c = sm({ id: "c", emotion: "happy" });
-    const d = sm({ id: "d", emotion: "calm", placeLabel: "Hongdae, Seoul" });
-    const r = selectMatches([a, b, c, d], crit({ emotions: ["calm", "sad"], place: { kind: "label", label: "seongsu, seoul " } }));
+    const d = sm({ id: "d", emotion: "sad", placeLabel: "Hongdae, Seoul" });
+    const r = selectMatches([a, b, c, d], crit({ emotions: ["romantic", "sad"], place: { kind: "label", label: "seongsu, seoul " } }));
     expect(r.map((m) => m.id)).toEqual(["a", "b"]);
   });
 
   it("includes untagged memories only when no feeling is selected", () => {
-    const tagged = sm({ id: "t", emotion: "calm" });
+    const tagged = sm({ id: "t", emotion: "sad" });
     const untagged = sm({ id: "u", emotion: null });
     expect(selectMatches([tagged, untagged], crit({})).map((m) => m.id).sort()).toEqual(["t", "u"]);
-    expect(selectMatches([tagged, untagged], crit({ emotions: ["calm"] })).map((m) => m.id)).toEqual(["t"]);
+    expect(selectMatches([tagged, untagged], crit({ emotions: ["sad"] })).map((m) => m.id)).toEqual(["t"]);
   });
 
   it("keyword is case-insensitive literal and requires a note", () => {
@@ -121,17 +121,17 @@ describe("matching", () => {
   });
 
   it("validates guided presets and reserves advanced combinations for Premium", () => {
-    expect(validatePreset("feeling_place", crit({ emotions: ["calm"] }))).toMatch(/place/);
+    expect(validatePreset("feeling_place", crit({ emotions: ["sad"] }))).toMatch(/place/);
     expect(validatePreset("feeling_place", crit({ place: { kind: "label", label: "X" } }))).toBeNull();
-    expect(validatePreset("feeling_time", crit({ emotions: ["calm", "sad"], daypart: "evening" }))).toMatch(/Premium/);
+    expect(validatePreset("feeling_time", crit({ emotions: ["romantic", "sad"], daypart: "evening" }))).toMatch(/Premium/);
     expect(validatePreset("feeling_time", crit({ keyword: "rain", daypart: "evening" }))).toMatch(/Premium/);
     expect(validatePreset("month_place", crit({ time: { kind: "month", month: "2026-10" }, place: { kind: "label", label: "X" } }))).toBeNull();
-    expect(validatePreset("custom", crit({ keyword: "rain", emotions: ["calm", "sad"] }))).toBeNull();
+    expect(validatePreset("custom", crit({ keyword: "rain", emotions: ["romantic", "sad"] }))).toBeNull();
   });
 
   it("sample fixtures demonstrate every preset and the keyword filter", () => {
     const mk = monthKey(NOW);
-    expect(selectMatches(sample, crit({ emotions: ["calm"], place: { kind: "label", label: "Seongsu, Seoul" } })).length).toBeGreaterThan(0);
+    expect(selectMatches(sample, crit({ emotions: ["sad"], place: { kind: "label", label: "Seongsu, Seoul" } })).length).toBeGreaterThan(0);
     expect(selectMatches(sample, crit({ emotions: ["nostalgic"], daypart: "evening" })).length).toBeGreaterThan(1);
     expect(selectMatches(sample, crit({ time: { kind: "month", month: mk }, place: { kind: "label", label: "Seongsu, Seoul" } })).length).toBeGreaterThan(1);
     expect(selectMatches(sample, crit({ keyword: "rain" })).length).toBeGreaterThan(2);
@@ -149,8 +149,8 @@ describe("map filters", () => {
     expect(all.unplaced.length).toBe(sample.filter((m) => !m.location).length);
     const none = applyMapFilter(sample, { ...EMPTY_MAP_FILTER, emotion: "none" });
     expect(none.matched.every((m) => m.emotion === null)).toBe(true);
-    const calmSeongsu = applyMapFilter(sample, { ...EMPTY_MAP_FILTER, emotion: "calm", place: { kind: "label", label: "Seongsu, Seoul" } });
-    expect(calmSeongsu.matched.every((m) => m.emotion === "calm" && m.placeLabel === "Seongsu, Seoul")).toBe(true);
+    const sadSeongsu = applyMapFilter(sample, { ...EMPTY_MAP_FILTER, emotion: "sad", place: { kind: "label", label: "Seongsu, Seoul" } });
+    expect(sadSeongsu.matched.every((m) => m.emotion === "sad" && m.placeLabel === "Seongsu, Seoul")).toBe(true);
     const nothing = applyMapFilter(sample, { ...EMPTY_MAP_FILTER, from: "2030-01-01" });
     expect(nothing.matched).toEqual([]);
   });
@@ -158,15 +158,15 @@ describe("map filters", () => {
 
 describe("clustering", () => {
   it("groups nearby markers and marks mixed feelings as mixed", () => {
-    const a = sm({ id: "a", emotion: "calm" });
-    const b = sm({ id: "b", emotion: "sad", location: { lat: 37.5447, lng: 127.0558, accuracy: 5, source: "device" } });
-    const c = sm({ id: "c", emotion: "calm", location: { lat: 37.6, lng: 127.2, accuracy: 5, source: "device" } });
+    const a = sm({ id: "a", emotion: "sad" });
+    const b = sm({ id: "b", emotion: "romantic", location: { lat: 37.5447, lng: 127.0558, accuracy: 5, source: "device" } });
+    const c = sm({ id: "c", emotion: "sad", location: { lat: 37.6, lng: 127.2, accuracy: 5, source: "device" } });
     const project = (lat: number, lng: number) => ({ x: lng * 10000, y: lat * 10000 });
     const cl = clusterPoints([a, b, c], project, 44);
     expect(cl.length).toBe(2);
     const grouped = cl.find((x) => x.members.length === 2)!;
     expect(grouped.tone).toBe("mixed");
-    expect(clusterTone([a, c])).toBe("calm");
+    expect(clusterTone([a, c])).toBe("sad");
     expect(clusterTone([sm({ id: "n", emotion: null })])).toBe("neutral");
   });
 });

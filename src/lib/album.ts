@@ -103,12 +103,12 @@ ${source}<p class="small">${listenLink(m)}</p></article>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(a.title)} · Soundscape Memory Album</title>
 <style>
-:root{--ink:#151519;--muted:#646670;--line:#E2E3E8;--soft:#F5F5F8;--accent:#6355D8}
-*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font-family:Inter,"Inter Variable",-apple-system,"Segoe UI","Apple SD Gothic Neo",Arial,sans-serif;letter-spacing:-.01em}
+:root{--ink:#111111;--muted:#8A847E;--line:#EADFD5;--soft:#FFF6EF;--accent:#111111}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font-family:Geist,-apple-system,"Segoe UI","Apple SD Gothic Neo",Arial,sans-serif}
 main{max-width:760px;margin:0 auto;padding:32px 20px 60px}
 .cover{display:grid;gap:18px;padding:28px;border:1px solid var(--line);border-radius:22px;background:var(--soft);page-break-after:always}
 .cover svg{width:min(320px,80%);height:auto;margin:auto;display:block;border-radius:14px}
-h1{font-size:46px;letter-spacing:-.06em;line-height:1.02;margin:0}h2{font-size:28px;letter-spacing:-.04em;margin:6px 0}
+h1,h2,.eyebrow{font-family:"Geist Mono",ui-monospace,Menlo,monospace}h1{font-size:44px;font-weight:700;letter-spacing:-.02em;line-height:1.05;margin:0}h2{font-size:26px;font-weight:700;letter-spacing:-.02em;margin:6px 0}
 .eyebrow{font-size:11px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);font-weight:650}
 .muted{color:var(--muted)}.small{font-size:13px}.stats{display:flex;gap:22px;flex-wrap:wrap;font-size:14px;color:var(--muted)}.stats b{display:block;font-size:26px;color:var(--ink)}
 section{margin:30px 0}section svg{width:100%;height:auto}

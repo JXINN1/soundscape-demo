@@ -1,16 +1,17 @@
 @import "tailwindcss";
 
 /*
- * Soundscape · Field 04 design system
- * One identity, two atmospheres: Daylight (white canvas) and Nighttime (black canvas).
- * Semantic tokens live on :root / [data-theme="night"]; Tailwind utilities reference them, so every
- * component switches theme atomically. Emotion colors stay the same in both modes.
+ * Soundscape · Field 04 + mood layer (design/mood-kit/HANDOFF.md, tokens/theme.css)
+ * Flat surfaces, one card layer on the page, big radii, no shadows, achromatic UI chrome.
+ * Colour lives only in the mood orbs, feeling chips and mood-mix bars.
+ * Semantic tokens live on :root / [data-theme="night"]; Tailwind utilities reference them.
  */
 
 @custom-variant night (&:where([data-theme="night"], [data-theme="night"] *));
 
 @theme inline {
-  --font-sans: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", Arial, sans-serif;
+  --font-sans: var(--font-geist-sans), "Geist", "Apple SD Gothic Neo", "Noto Sans KR", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), "Geist Mono", "Apple SD Gothic Neo", "Noto Sans KR", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --color-canvas: var(--paper);
   --color-surface: var(--white);
@@ -38,93 +39,104 @@
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
 
-  --radius-card: 20px;
-  --shadow-card: var(--shadow);
+  --radius-card: 24px;
+  --shadow-card: none;
 }
 
 :root {
   color-scheme: light;
-  --paper: #ffffff;
-  --white: #ffffff;
-  --ink: #151519;
-  --muted: #646670;
-  --line: #e2e3e8;
-  --forest: #151519;
+  /* handoff names (tokens/theme.css) */
+  --bg: #fff6ef;
+  --surface: #ffffff;
+  --surface-muted: #f6eee7;
+  --text: #111111;
+  --text-muted: #8a847e;
+  --map-ring: rgba(17, 17, 17, 0.1);
+  --pin-halo: rgba(17, 17, 17, 0.05);
+  --pill-bg: #161616;
+  --pill-text: #ffffff;
+  --pill-muted: rgba(255, 255, 255, 0.6);
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur: 220ms;
+
+  /* app tokens mapped onto the handoff palette */
+  --paper: var(--bg);
+  --white: var(--surface);
+  --ink: var(--text);
+  --muted: var(--text-muted);
+  --line: rgba(17, 17, 17, 0.08);
+  --line-strong: rgba(17, 17, 17, 0.16);
+  --forest: #111111;
   --primary-on: #ffffff;
-  --accent: #6355d8;
+  --accent: #111111; /* UI chrome is achromatic */
   --accent-on: #ffffff;
-  --soft: #f5f5f8;
-  --soft2: #eeeff4;
-  --private-bg: #f2f0fc;
-  --private-ink: #5743a5;
-  --private-line: #dcd6f4;
-  --field: #ffffff;
-  --field-line: #e0e1e7;
-  --field-ink: #151519;
-  --field-muted: #656773;
-  --field-surface: #f5f5f8;
-  --field-label: #ffffff;
-  --field-ring: #a5a7b4;
-  --field-glow: #b8afea;
-  --disc: #272730;
+  --soft: var(--surface-muted);
+  --soft2: #efe5dc;
+  --private-bg: var(--surface-muted);
+  --private-ink: var(--text);
+  --private-line: var(--line);
+  --field: var(--bg);
+  --field-line: var(--line);
+  --field-ink: var(--text);
+  --field-muted: var(--text-muted);
+  --field-surface: var(--surface);
+  --field-label: var(--surface);
+  --field-ring: var(--map-ring);
+  --field-glow: transparent;
+  --disc: #2a2a2a;
   --disc-center: #ffffff;
-  --origin: #6355d8;
-  --count-bg: #151519;
-  --count-ink: #ffffff;
-  --danger: #b42318;
-  --danger-soft: #fdecea;
-  --ok: #17694f;
-  --ok-soft: #e6f4ee;
+  --origin: var(--text);
+  --count-bg: var(--text);
+  --count-ink: var(--bg);
+  --danger: #a3261f;
+  --danger-soft: #fbe7e3;
+  --ok: #2f6b3a;
+  --ok-soft: #e8f1e3;
   --warn: #7a5300;
-  --warn-soft: #fdf4dc;
-  --shadow: 0 14px 46px #17172b0c;
-  --emo-calm: #66b6a3;
-  --emo-happy: #e6b94f;
-  --emo-sad: #76a6e5;
-  --emo-excited: #f08d74;
-  --emo-nostalgic: #a493e7;
-  --emo-bittersweet: #db91b4;
-  --emo-none: #9ca3af;
+  --warn-soft: #fbf0d8;
+  --shadow: none;
+
+  --emotion-sad: #5c8eb0;
+  --emotion-anger: #891211;
+  --emotion-romantic: #d7587d;
+  --emotion-happy: #d9c12a;
+  --emotion-nostalgic: #9b499d;
+  --emotion-excited: #74d837;
+  --emotion-unspecified: #b7ab9d;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
 }
 
 :root[data-theme="night"] {
   color-scheme: dark;
-  --paper: #09090b;
-  --white: #111114;
-  --ink: #f6f6f8;
-  --muted: #a7a9b3;
-  --line: #2b2c33;
-  --forest: #f3f3f5;
-  --primary-on: #101014;
-  --accent: #b1a6ff;
-  --accent-on: #131019;
-  --soft: #191a20;
-  --soft2: #24252e;
-  --private-bg: #211c32;
-  --private-ink: #c8b9ff;
-  --private-line: #3d3456;
-  --field: #09090b;
-  --field-line: #292a30;
-  --field-ink: #f6f6f8;
-  --field-muted: #a7a9b3;
-  --field-surface: #18191e;
-  --field-label: #15151a;
-  --field-ring: #575966;
-  --field-glow: #5c4aa5;
-  --disc: #292a34;
-  --disc-center: #ffffff;
-  --origin: #b1a6ff;
-  --count-bg: #f6f6f8;
-  --count-ink: #121217;
+  --bg: #212121;
+  --surface: #2a2a2a;
+  --surface-muted: #333333;
+  --text: #f4f1ec;
+  --text-muted: #9a9690;
+  --map-ring: rgba(255, 255, 255, 0.1);
+  --pin-halo: rgba(255, 255, 255, 0.06);
+  --pill-bg: #0e0e0e;
+  --pill-muted: rgba(255, 255, 255, 0.55);
+
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --forest: #f4f1ec;
+  --primary-on: #161616;
+  --accent: #f4f1ec;
+  --accent-on: #161616;
+  --soft2: #3a3a3a;
+  --disc: #161616;
   --danger: #ff9b8f;
-  --danger-soft: #3a1714;
-  --ok: #7fd8b4;
-  --ok-soft: #10261e;
+  --danger-soft: #3a1f1c;
+  --ok: #9fd3a8;
+  --ok-soft: #1f2b21;
   --warn: #f2cd75;
-  --warn-soft: #2c230d;
-  --shadow: 0 14px 46px #00000035;
+  --warn-soft: #2e2716;
 }
 
 html,
@@ -136,23 +148,27 @@ body {
 
 body {
   font-family: var(--font-sans);
-  font-optical-sizing: auto; /* Inter's optical size axis gives display cuts at headline sizes */
-  letter-spacing: -0.015em;
-  font-feature-settings: "cv11", "ss01";
+  letter-spacing: -0.005em;
 }
 
+/* Geist Mono is the primary voice: page titles, place names, pin labels, feeling chips, times, eyebrows. */
+h1,
+h2,
+h3,
+.display,
+.mono {
+  font-family: var(--font-mono);
+}
 h1,
 h2,
 h3,
 .display {
-  letter-spacing: -0.045em;
-  line-height: 1.12;
-  font-weight: 650;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
 }
 h1 {
-  font-weight: 720;
-  letter-spacing: -0.06em;
-  line-height: 1.03;
+  line-height: 1.08;
 }
 
 :focus-visible {
@@ -166,14 +182,14 @@ h1 {
 .panel {
   background: var(--white);
   border: 1px solid var(--line);
-  border-radius: 20px;
-  box-shadow: var(--shadow);
+  border-radius: var(--radius-lg);
 }
 
 .eyebrow {
-  font-size: 10.5px;
-  font-weight: 650;
-  letter-spacing: 0.105em;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -191,9 +207,10 @@ h1 {
   background: var(--soft2);
   color: var(--ink);
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
 }
 .tag-private {
@@ -209,18 +226,18 @@ h1 {
   gap: 8px;
   min-height: 46px;
   padding: 10px 18px;
-  border-radius: 12px;
+  border-radius: 14px;
   border: 1px solid var(--line);
   background: var(--white);
   color: var(--ink);
   font-size: 15px;
   font-weight: 650;
-  transition: transform 0.16s, border-color 0.16s, filter 0.16s, background 0.16s;
+  transition: transform var(--dur) var(--ease), border-color var(--dur) var(--ease), filter var(--dur) var(--ease), background var(--dur) var(--ease);
   cursor: pointer;
   text-align: center;
 }
 .btn:hover {
-  border-color: var(--accent);
+  border-color: var(--line-strong);
 }
 .btn:active {
   transform: translateY(1px);
@@ -270,12 +287,13 @@ h1 {
   gap: 7px;
   min-height: 40px;
   padding: 7px 13px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
   border: 1px solid var(--line);
   background: var(--white);
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 500;
   white-space: nowrap;
   flex-shrink: 0;
   cursor: pointer;
@@ -315,7 +333,7 @@ h1 {
   border: 1px solid var(--line);
   background: var(--white);
   color: var(--ink);
-  border-radius: 11px;
+  border-radius: 14px;
   padding: 11px 13px;
   font-size: 15px;
 }
@@ -353,31 +371,56 @@ select.input {
   cursor: pointer;
   outline: none;
 }
-.field-marker .hit {
-  transition: stroke 0.16s, stroke-width 0.16s;
-}
 .field-marker .halo {
-  transition: opacity 0.2s;
-  opacity: 0.14;
+  fill: var(--pin-halo);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform var(--dur) var(--ease);
 }
-.field-marker:hover .hit,
-.field-marker:focus-visible .hit,
-.field-marker.is-selected .hit {
-  stroke: var(--accent);
-  stroke-width: 2.8;
+.field-marker:hover .halo,
+.field-marker:focus-visible .halo {
+  transform: scale(1.06);
 }
-.field-marker.is-selected .halo,
-.field-marker:hover .halo {
-  opacity: 0.26;
+.field-marker .sel-ring {
+  fill: none;
+  stroke-width: 2;
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease);
+}
+.field-marker.is-selected .sel-ring {
+  opacity: 1;
 }
 .field-marker:focus-visible .focus-ring {
-  stroke: var(--accent);
-  stroke-width: 2;
+  stroke: var(--text);
+  stroke-width: 1.5;
   stroke-dasharray: 3 3;
 }
 .field-marker text {
   pointer-events: none;
-  font-family: var(--font-sans);
+  font-family: var(--font-mono);
+}
+.field-marker image {
+  pointer-events: none;
+}
+
+/* Mood orbs: designer-baked images. No filters, blend modes, opacity or image-rendering — ever. */
+img.orb-img {
+  display: block;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+/* MOOD MIX bar */
+.mood-mix {
+  display: flex;
+  height: 6px;
+  gap: 2px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+.mood-mix > span {
+  display: block;
+  height: 100%;
 }
 
 /* ---------- capture orb ---------- */
@@ -465,7 +508,7 @@ dialog.sheet {
   width: min(560px, calc(100% - 24px));
   max-height: 90dvh;
   overflow: auto;
-  box-shadow: 0 20px 80px #0003;
+  border-radius: var(--radius-lg);
 }
 dialog.sheet[open] {
   animation: sheet 0.24s ease-out;
@@ -506,8 +549,8 @@ dialog.sheet::backdrop {
 }
 [data-theme="night"] .leaflet-control-attribution,
 [data-theme="night"] .leaflet-bar a {
-  background: #18191e !important;
-  color: #d7d9e2 !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
 }
 .leaflet-control-zoom a {
   width: 36px !important;
@@ -517,33 +560,21 @@ dialog.sheet::backdrop {
 .ss-marker {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 46px;
+  height: 46px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--dot) 26%, transparent);
-  transition: transform 160ms ease;
+  background: var(--pin-halo);
+  transition: transform var(--dur) var(--ease);
 }
-.ss-marker-core {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
-  background: var(--dot);
-  border: 2px solid #fff;
-  color: #151519;
-  font: 700 11px/1 var(--font-sans);
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+.ss-marker:hover {
+  transform: scale(1.06);
 }
 .ss-marker.is-selected {
-  transform: scale(1.25);
+  box-shadow: 0 0 0 2px var(--dot);
 }
-.ss-marker.is-selected .ss-marker-core {
-  border-color: var(--accent);
-}
-.ss-marker.is-source .ss-marker-core {
-  border-style: dashed;
-  border-color: var(--ink);
+.ss-marker.is-source {
+  outline: 1.5px dashed var(--text);
+  outline-offset: -1px;
 }
 .ss-cluster {
   display: grid;
@@ -552,7 +583,6 @@ dialog.sheet::backdrop {
   height: 46px;
   border-radius: 999px;
   background: var(--ring);
-  box-shadow: 0 4px 14px rgb(0 0 0 / 0.22);
 }
 .ss-cluster-core {
   display: grid;
@@ -562,7 +592,7 @@ dialog.sheet::backdrop {
   border-radius: 999px;
   background: var(--white);
   color: var(--ink);
-  font: 700 14px/1 var(--font-sans);
+  font: 600 13px/1 var(--font-mono);
 }
 .ss-pin {
   display: block;
@@ -578,9 +608,8 @@ dialog.sheet::backdrop {
   height: 24px;
   border-radius: 50% 50% 50% 0;
   transform: rotate(-45deg);
-  background: var(--accent);
-  border: 3px solid #fff;
-  box-shadow: 0 3px 8px rgb(0 0 0 / 0.3);
+  background: var(--text);
+  border: 3px solid var(--surface);
 }
 
 /* ---------- print (Memory Album → Save as PDF) ---------- */

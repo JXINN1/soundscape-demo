@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soundscape — mood layer preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens/theme.css">
+<link rel="stylesheet" href="tokens/emotion-colors.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-sans); transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 24px 120px; }
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+  .eyebrow { font-family: var(--font-mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted); }
+  h1 { font-family: var(--font-mono); font-weight: 700; font-size: 22px; letter-spacing: -.02em; margin: 4px 0 0; }
+  .seg { display: inline-flex; background: var(--surface-muted); border-radius: var(--radius-pill); padding: 3px; }
+  .seg button { font-family: var(--font-mono); font-size: 12px; border: 0; background: transparent; color: var(--text-muted); padding: 6px 14px; border-radius: var(--radius-pill); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); }
+
+  .grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border-radius: var(--radius-lg); padding: 20px; }
+
+  /* map */
+  .map { position: relative; height: 440px; border-radius: var(--radius-lg); overflow: hidden; background: var(--bg); border: 1px solid var(--line); }
+  .ring { position: absolute; left: 50%; top: 50%; border: 1px dashed var(--map-ring); border-radius: 50%; transform: translate(-50%, -50%); }
+  .me { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: var(--text); box-shadow: 0 0 0 8px var(--pin-halo); }
+  .pin { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; }
+  .pin .halo { width: 84px; height: 84px; border-radius: 50%; background: var(--pin-halo); display: grid; place-items: center; transition: transform var(--dur) var(--ease); }
+  .pin:hover .halo { transform: scale(1.06); }
+  .pin img { width: 64px; height: 64px; display: block; }
+  .pin .name { font-family: var(--font-mono); font-weight: 700; font-size: 12px; background: var(--surface); padding: 4px 9px; border-radius: var(--radius-sm); }
+  .pin .meta { font-size: 11px; color: var(--text-muted); margin-top: -2px; }
+  .pin.selected .halo { box-shadow: 0 0 0 2px var(--pin-color); }
+
+  /* place sheet */
+  .place h2 { font-family: var(--font-mono); font-size: 20px; margin: 0; letter-spacing: -.02em; }
+  .place .sub { color: var(--text-muted); font-size: 13px; margin-top: 4px; display: flex; gap: 8px; align-items: center; }
+  .chip { font-family: var(--font-mono); font-size: 11px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: var(--radius-pill); background: var(--surface-muted); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .bar { display: flex; height: 6px; border-radius: 6px; overflow: hidden; margin: 16px 0 4px; }
+  ul { list-style: none; padding: 0; margin: 12px 0 0; }
+  li { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+  li img { width: 40px; height: 40px; }
+  li .t { font-weight: 600; font-size: 14px; }
+  li .m { color: var(--text-muted); font-size: 12px; margin-top: 2px; }
+  li .time { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); }
+
+  /* palette */
+  .palette { margin-top: 20px; }
+  .palette .row { display: grid; grid-template-columns: 120px repeat(4, 1fr); align-items: center; gap: 12px; padding: 8px 0; }
+  .palette .row img { width: 72px; height: 72px; justify-self: center; }
+  .palette .lbl { font-family: var(--font-mono); font-weight: 700; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+
+  /* floating player */
+  .player { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); width: min(520px, calc(100% - 32px)); background: var(--pill-bg); color: var(--pill-text); border-radius: var(--radius-pill); padding: 8px 18px 8px 8px; display: flex; align-items: center; gap: 12px; }
+  .player img { width: 40px; height: 40px; }
+  .player .t { font-size: 13px; font-weight: 600; }
+  .player .m { font-size: 11px; color: var(--pill-muted); }
+  .player .time { margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--pill-muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Soundscape · Sound field / 04 · mood layer preview</div>
+      <h1>Every place has a feeling.</h1>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button data-t="day" aria-pressed="false">Day</button>
+      <button data-t="night" aria-pressed="true">Night</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="map" id="map">
+      <div class="ring" style="width:84%;height:88%"></div>
+      <div class="ring" style="width:62%;height:66%"></div>
+      <div class="ring" style="width:40%;height:44%"></div>
+      <div class="me"></div>
+    </div>
+
+    <div class="card place">
+      <div class="eyebrow">Place</div>
+      <h2 id="pName">Main Library</h2>
+      <div class="sub"><span id="pMeta">120 m · 9 songs</span><span class="chip" id="pChip"></span></div>
+      <div class="bar" id="pBar"></div>
+      <div class="eyebrow" style="margin-top:6px">Mood mix</div>
+      <ul id="pList"></ul>
+    </div>
+  </div>
+
+  <div class="card palette">
+    <div class="eyebrow">Emotion palette · 7 × 4 variants · pins/{emotion}-{1..4}.png</div>
+    <div id="pal"></div>
+  </div>
+</div>
+
+<div class="player">
+  <img id="plImg" alt="">
+  <div><div class="t" id="plT">brand new cooler</div><div class="m" id="plM">ryan · Main Library</div></div>
+  <div class="time">0:07 / 3:33</div>
+</div>
+
+<script>
+const EMOS = ['sad','anger','romantic','happy','nostalgic','excited','unspecified'];
+const LABEL = {sad:'Sad',anger:'Anger',romantic:'Romantic',happy:'Happy',nostalgic:'Nostalgic',excited:'Excited',unspecified:'Unspecified'};
+
+// Same rules the handoff prompt describes
+function hash(s){ let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function dominantEmotion(songs){
+  const counts = {}, latest = {};
+  for (const s of songs) { counts[s.emotion] = (counts[s.emotion]||0) + 1; latest[s.emotion] = Math.max(latest[s.emotion]||0, s.at); }
+  const named = Object.keys(counts).filter(e => e !== 'unspecified');
+  const pool = named.length ? named : ['unspecified'];
+  return pool.sort((a,b) => counts[b]-counts[a] || latest[b]-latest[a])[0];
+}
+function pinSrc(placeId, emotion){ return `pins/${emotion}-${hash(placeId + ':' + emotion) % 4 + 1}@2x.png`; }
+
+const T = ['Umbrella','brand new cooler','Lovers Always Lose','tilt-a-whirl','Rando Rando','Sally Demos','mt vision','Night Bus','Paper Lanterns'];
+const mk = (id, name, dist, x, y, mix) => {
+  let i = 0, songs = [];
+  for (const [e,n] of Object.entries(mix)) for (let k=0;k<n;k++) songs.push({ title: T[(i++)%T.length], emotion: e, at: 1000 - i });
+  return { id, name, dist, x, y, songs };
+};
+const PLACES = [
+  mk('campus-cafes','Campus cafés','230 m', 32, 22, {happy:4, excited:2, romantic:1}),
+  mk('main-library','Main Library','120 m', 22, 62, {nostalgic:4, sad:3, unspecified:2}),
+  mk('duck-pond','Duck Pond','220 m', 78, 60, {romantic:3, happy:1, unspecified:1}),
+  mk('gym','Rec Center','310 m', 74, 20, {excited:3, anger:2}),
+  mk('dorm-b','Dorm B','400 m', 52, 78, {sad:2, anger:2, unspecified:1}),
+];
+
+const map = document.getElementById('map');
+let selected = 'main-library';
+function renderMap(){
+  map.querySelectorAll('.pin').forEach(n => n.remove());
+  for (const p of PLACES) {
+    const e = dominantEmotion(p.songs);
+    const el = document.createElement('div');
+    el.className = 'pin' + (p.id === selected ? ' selected' : '');
+    el.style.left = p.x + '%'; el.style.top = p.y + '%';
+    el.style.setProperty('--pin-color', `var(--emotion-${e})`);
+    el.innerHTML = `<div class="halo"><img src="${pinSrc(p.id,e)}" alt="${LABEL[e]}"></div><div class="name">${p.name}</div><div class="meta">${p.dist}</div>`;
+    el.onclick = () => { selected = p.id; renderMap(); renderPlace(); };
+    map.appendChild(el);
+  }
+}
+function renderPlace(){
+  const p = PLACES.find(x => x.id === selected), e = dominantEmotion(p.songs);
+  document.getElementById('pName').textContent = p.name;
+  document.getElementById('pMeta').textContent = `${p.dist} · ${p.songs.length} songs`;
+  document.getElementById('pChip').innerHTML = `<span class="dot" style="background:var(--emotion-${e})"></span>${LABEL[e]}`;
+  const counts = {}; p.songs.forEach(s => counts[s.emotion] = (counts[s.emotion]||0)+1);
+  document.getElementById('pBar').innerHTML = Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([k,n]) => `<span style="flex:${n};background:var(--emotion-${k})"></span>`).join('');
+  document.getElementById('pList').innerHTML = p.songs.slice(0,5).map((s,i) =>
+    `<li><img src="${pinSrc(p.id+i, s.emotion)}" alt=""><div><div class="t">${s.title}</div><div class="m">${LABEL[s.emotion]} · luke</div></div><div class="time">${2+i}:${String(11+i*7).slice(-2)}</div></li>`).join('');
+  document.getElementById('plImg').src = pinSrc(p.id, e);
+  document.getElementById('plM').textContent = `ryan · ${p.name}`;
+}
+document.getElementById('pal').innerHTML = EMOS.map(e =>
+  `<div class="row"><div class="lbl"><span class="dot" style="background:var(--emotion-${e})"></span>${LABEL[e]}</div>${[1,2,3,4].map(n => `<img src="pins/${e}-${n}@2x.png" alt="${e} ${n}">`).join('')}</div>`).join('');
+
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
+  document.documentElement.dataset.theme = b.dataset.t;
+  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+});
+renderMap(); renderPlace();
+</script>
+</body>
+</html>

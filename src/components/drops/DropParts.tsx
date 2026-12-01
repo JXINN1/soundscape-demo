@@ -27,7 +27,7 @@ export function TrackRow({
 }) {
   return (
     <div className="flex items-center gap-3 border-b border-line py-2.5 last:border-b-0">
-      <SongArt track={track} emotion={emotion} seed={`${track.title}|${track.artist}|${index}`} size={40} rounded="rounded-md" />
+      <SongArt track={track} emotion={emotion} seed={`${track.title}|${track.artist}|${index}`} size={40} />
       <div className="min-w-0 flex-1">
         <b className="block break-words text-[14px] font-semibold">{track.title}</b>
         <span className="meta block">{track.artist}</span>
@@ -44,12 +44,14 @@ export function dropKindLabel(d: PublicDrop) {
 }
 
 /** Public content of a Drop. Contains only published fields. */
-export function DropBody({ drop, headingLevel = 2, compactTracks }: { drop: PublicDrop; headingLevel?: 1 | 2; compactTracks?: boolean }) {
+/** `compact` (Explore side panel): the place header above already shows the place, so no hero image. */
+export function DropBody({ drop, headingLevel = 2, compactTracks, compact }: { drop: PublicDrop; headingLevel?: 1 | 2; compactTracks?: boolean; compact?: boolean }) {
   const { resolveDropPhoto } = useApp();
   const H = headingLevel === 1 ? "h1" : "h2";
   const fictional = false; // sample Drops use real songs with search links
   return (
     <div className="grid gap-4">
+      {!compact && (
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="eyebrow">
           {drop.place.name}
@@ -57,19 +59,23 @@ export function DropBody({ drop, headingLevel = 2, compactTracks }: { drop: Publ
         </span>
         <span className="tag">{CONTEXT_LABELS[drop.context].label}</span>
       </div>
-      <div className="relative aspect-[2.5/1] overflow-hidden rounded-[13px] bg-soft">
+      )}
+      {(!compact || drop.photoPath) && (
+      <div className="relative aspect-[2.5/1] overflow-hidden rounded-[16px] bg-soft">
         {drop.photoPath ? (
           <PhotoImg path={drop.photoPath} resolve={resolveDropPhoto} alt={`Photo shared with “${drop.title}”`} className="h-full w-full object-cover" />
         ) : (
           <SongArt seed={drop.id} emotion={drop.emotion} size="fill" rounded="" />
         )}
       </div>
+      )}
       <div>
         <div className="meta">
           {dropKindLabel(drop)} · {drop.alias || "Anonymous listener"} · {formatDateTime(drop.createdAt)}
           {drop.origin === "sample" && <span className="tag ml-2" style={{ background: "var(--warn-soft)", color: "var(--warn)" }}>Sample · fictional</span>}
         </div>
-        <H className={cx("mt-1.5 break-words", headingLevel === 1 ? "text-[36px] sm:text-[44px]" : "text-[28px]")}>{drop.title}</H>
+        <H className={cx("mt-1.5 break-words", headingLevel === 1 ? "text-[34px] sm:text-[42px]" : compact ? "text-[22px]" : "text-[28px]")}>{drop.title}</H>
+        {compact && <span className="tag mt-2">{CONTEXT_LABELS[drop.context].label}</span>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {drop.emotion ? <EmotionTag emotion={drop.emotion} /> : <span className="tag">Feeling not shared</span>}

@@ -1,0 +1,47 @@
+/* Soundscape — mood layer theme tokens
+   Light = Figma canvas colour. Dark = #212121 (agreed).
+   Look & feel reference: untitled.stream — flat surfaces, big radii, no heavy shadows,
+   bold tight titles, grey meta text, a dark floating "pill" player. */
+
+:root,
+[data-theme="day"] {
+  --bg: #FFF6EF;              /* page + map background (Figma frame fill) */
+  --surface: #FFFFFF;         /* cards, sheets */
+  --surface-muted: #F6EEE7;   /* inputs, secondary buttons ("+ Add tracks" style) */
+  --line: rgba(17, 17, 17, 0.08);
+  --map-ring: rgba(17, 17, 17, 0.10);  /* distance rings on the map */
+  --text: #111111;
+  --text-muted: #8A847E;
+  --pill-bg: #161616;         /* floating player */
+  --pill-text: #FFFFFF;
+  --pill-muted: rgba(255, 255, 255, 0.6);
+  --pin-halo: rgba(17, 17, 17, 0.05);
+}
+
+[data-theme="night"] {
+  --bg: #212121;
+  --surface: #2A2A2A;
+  --surface-muted: #333333;
+  --line: rgba(255, 255, 255, 0.08);
+  --map-ring: rgba(255, 255, 255, 0.10);
+  --text: #F4F1EC;
+  --text-muted: #9A9690;
+  --pill-bg: #0E0E0E;
+  --pill-text: #FFFFFF;
+  --pill-muted: rgba(255, 255, 255, 0.55);
+  --pin-halo: rgba(255, 255, 255, 0.06);
+}
+
+:root {
+  /* Type: Geist Mono is the primary voice; Geist for plain body/meta text */
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  --radius-sm: 10px;   /* small buttons, chips */
+  --radius-md: 16px;   /* thumbnails */
+  --radius-lg: 24px;   /* cards, sheets */
+  --radius-pill: 999px;
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur: 220ms;
+}

@@ -1,4 +1,5 @@
-import { EMOTIONS, type DropContext, type Emotion, type PublicDrop, type Soundmark, type TrackInfo } from "./types";
+import { dominantMood, moodMix } from "./emotions";
+import type { DropContext, Emotion, PublicDrop, Soundmark, TrackInfo } from "./types";
 
 export const CONTEXT_LABELS: Record<DropContext, { label: string; hint: string }> = {
   heard_here: { label: "Heard here", hint: "Music you actually heard at this place" },
@@ -27,11 +28,13 @@ export interface PlaceGroup {
   lng: number;
   distanceM: number;
   drops: PublicDrop[];
-  /** The most frequent feeling among the visible Drops here (ties → most recent). null if none recorded. */
+  /** Most-recorded feeling among the songs here (ties → most recent; null = unspecified). Drives the orb pin. */
   dominant: Emotion | null;
-  /** Share of each feeling (including untagged as "none") among the visible Drops; drives the multicolor ring. */
+  /** Songs per feeling, largest first (null = unspecified). Drives the MOOD MIX bar. */
   mix: { emotion: Emotion | null; count: number }[];
   mixed: boolean;
+  /** identified songs across the visible Drops here */
+  songs: number;
   sample: boolean;
 }
 
@@ -52,21 +55,10 @@ export function groupByPlace(drops: PublicDrop[]): PlaceGroup[] {
   const groups: PlaceGroup[] = [];
   for (const [key, ds] of map) {
     ds.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    const counts = new Map<Emotion | null, number>();
-    for (const d of ds) counts.set(d.emotion, (counts.get(d.emotion) ?? 0) + 1);
-    let dominant: Emotion | null = null;
-    let best = 0;
-    for (const d of ds) {
-      if (!d.emotion) continue;
-      const c = counts.get(d.emotion)!;
-      if (c > best) {
-        best = c;
-        dominant = d.emotion;
-      }
-    }
-    const mix = [...EMOTIONS, null]
-      .filter((e) => counts.has(e as Emotion | null))
-      .map((e) => ({ emotion: e as Emotion | null, count: counts.get(e as Emotion | null)! }));
+    // Each song at the place counts once (a Playlist Drop = its songs; a moment without a song = 1).
+    const entries = ds.map((d) => ({ emotion: d.emotion, at: d.createdAt, weight: Math.max(1, d.items.length) }));
+    const dominant = dominantMood(entries) ?? null;
+    const mix = moodMix(entries);
     groups.push({
       key,
       name: ds[0].place.name,
@@ -77,6 +69,7 @@ export function groupByPlace(drops: PublicDrop[]): PlaceGroup[] {
       dominant,
       mix,
       mixed: mix.length > 1,
+      songs: ds.reduce((n, d) => n + d.items.length, 0),
       sample: ds.every((d) => d.origin === "sample"),
     });
   }

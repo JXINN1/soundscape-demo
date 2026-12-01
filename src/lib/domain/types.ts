@@ -1,4 +1,4 @@
-export const EMOTIONS = ["calm", "happy", "sad", "excited", "nostalgic", "bittersweet"] as const;
+export const EMOTIONS = ["sad", "anger", "romantic", "happy", "nostalgic", "excited"] as const;
 export type Emotion = (typeof EMOTIONS)[number];
 
 export type Collection = "personal" | "sample";

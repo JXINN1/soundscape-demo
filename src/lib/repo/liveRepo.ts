@@ -1,3 +1,4 @@
+import { isEmotion, normalizeEmotion } from "@/lib/domain/emotions";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { buildSampleInputs } from "@/fixtures/sampleSoundmarks";
 import type {
@@ -100,7 +101,7 @@ function toSoundmark(r: SoundmarkRow): Soundmark {
         ? { lat: r.lat, lng: r.lng, accuracy: r.accuracy_m, source: r.location_source }
         : null,
     placeLabel: r.place_label,
-    emotion: r.emotion,
+    emotion: normalizeEmotion(r.emotion),
     note: r.note,
     photoPath: r.photo_path,
     pickup: hasSource
@@ -117,7 +118,7 @@ function toSoundmark(r: SoundmarkRow): Soundmark {
 
 function toPlaylist(r: PlaylistRow): MemoryPlaylist {
   return {
-    id: r.id, collection: r.collection, title: r.title, preset: r.preset, criteria: r.criteria,
+    id: r.id, collection: r.collection, title: r.title, preset: r.preset, criteria: { ...r.criteria, emotions: (r.criteria?.emotions ?? []).filter(isEmotion) },
     soundmarkIds: r.soundmark_ids, requestId: r.request_id, tier: r.tier, createdAt: r.created_at,
   };
 }
@@ -127,7 +128,7 @@ interface DropJson extends Omit<PublicDrop, "origin"> {
 }
 
 function toDrop(j: DropJson): PublicDrop {
-  return { ...j, place: { ...j.place, kind: j.place.kind as PublicDrop["place"]["kind"] }, items: j.items ?? [], origin: "community" };
+  return { ...j, emotion: normalizeEmotion(j.emotion), place: { ...j.place, kind: j.place.kind as PublicDrop["place"]["kind"] }, items: j.items ?? [], origin: "community" };
 }
 
 function patchToRow(p: SoundmarkPatch): Record<string, unknown> {

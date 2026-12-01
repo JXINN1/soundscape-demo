@@ -178,7 +178,7 @@ export function MemoryDetail({ id }: { id: string }) {
         </div>
         {m.photoPath && <PhotoImg path={m.photoPath} resolve={resolvePhoto} alt="Your memory photo" className="max-h-[360px] w-full rounded-xl object-cover" />}
         <div className="flex items-center gap-4">
-          {m.track ? <SongArt track={m.track} seed={m.id} emotion={m.emotion} size={88} /> : <span className="grid h-[88px] w-[88px] shrink-0 place-items-center rounded-[10px] bg-soft2 text-accent"><Icon name="music" className="h-8 w-8" /></span>}
+          {m.track ? <SongArt track={m.track} seed={m.id} emotion={m.emotion} size={88} preferArtwork /> : <span className="grid h-[88px] w-[88px] shrink-0 place-items-center rounded-[10px] bg-soft2 text-accent"><Icon name="music" className="h-8 w-8" /></span>}
           <div className="min-w-0">
             <h1 className="break-words text-[30px]">{memoryTitle(m)}</h1>
             {m.track ? (

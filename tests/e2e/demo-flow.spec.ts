@@ -44,7 +44,7 @@ test.describe("personal capture → keep private → archive", () => {
     await expect(page.getByText(/Current location saved/)).toBeVisible();
     await page.getByLabel(/Place name/).fill("Seongsu, Seoul");
     await page.getByLabel("Memory title (optional)").fill("First snow walk");
-    await page.getByRole("group", { name: "How did this moment feel?" }).getByRole("button", { name: "Calm" }).click();
+    await page.getByRole("group", { name: "How did this moment feel?" }).getByRole("button", { name: "Romantic" }).click();
     await page.getByLabel("Add a photo").setInputFiles(PHOTO);
     await expect(page.getByRole("button", { name: "Remove photo" })).toBeVisible();
     await page.getByRole("button", { name: /Save Soundmark/ }).click();
@@ -139,7 +139,8 @@ test.describe("Drops: publish → shared field → public page → pickup → wi
     await expect(marker).toBeVisible();
     await marker.click();
     const aside = page.getByRole("complementary", { name: "Selected Drop" });
-    await expect(aside.getByText("Seongsu evening walk")).toBeVisible();
+    await expect(aside.getByRole("heading", { name: "Seongsu evening walk" })).toBeVisible();
+    await expect(aside.getByText("Mood mix")).toBeVisible();
     await aside.getByRole("button", { name: /Pick up this playlist/ }).click();
 
     const pick = page.getByRole("dialog", { name: "A sound left for you" });
@@ -182,6 +183,45 @@ test("sample field: fictional Drops around KAIST, picked up into the Sample coll
   await expect(pick.getByText(/fictional sample Drop/)).toBeVisible();
   await pick.getByRole("button", { name: /Pick up/ }).last().click();
   await expect(pick.getByText(/saved to your Sample collection/)).toBeVisible();
+});
+
+test("mood layer: orb pins load at retina size, place sheet shows the mood mix, legacy feelings read as Unspecified", async ({ page }) => {
+  await fresh(page, "/explore");
+  await setOrigin(page, "KAIST, Daejeon");
+  const orb = page.locator("svg .field-marker image").first();
+  await expect(orb).toBeVisible();
+  const href = await orb.getAttribute("href");
+  expect(href).toMatch(/^\/mood\/(pins\/(sad|anger|romantic|happy|nostalgic|excited|unspecified)-[1-4](@[23]x)?\.png|master\/.+\.webp)$/);
+  expect((await page.request.get(href!)).status()).toBe(200);
+  // same place → same variant after reload
+  await page.reload();
+  expect(await page.locator("svg .field-marker image").first().getAttribute("href")).toBe(href);
+  const aside = page.getByRole("complementary", { name: "Selected Drop" });
+  await expect(aside.getByText("Mood mix")).toBeVisible();
+  await expect(aside.getByRole("img", { name: /^Mood mix:/ })).toBeVisible();
+  // Geist Mono on titles, Geist on body text
+  expect(await page.locator("h1").first().evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/Geist Mono/i);
+  expect(await page.locator("body").evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/Geist/i);
+
+  // A memory saved by an earlier version with "calm" is shown as Unspecified (data kept as stored).
+  await page.evaluate(() => {
+    const raw = JSON.parse(localStorage.getItem("soundscape.demo.v2") ?? "null") ?? {
+      version: 2, userId: "demo-e2e", soundmarks: [], playlists: [], usage: {}, saveKeys: {}, drops: [], pickups: {}, reported: [], events: [], sampleSeeded: false,
+    };
+    const now = new Date().toISOString();
+    raw.soundmarks.push({
+      id: "legacy-calm-1", collection: "personal", captureSource: "manual", correctedFromRecognition: false,
+      track: { title: "Legacy Old Song", artist: "Old Artist", album: null, releaseDate: null, artworkUrl: null, songLink: null, spotifyUrl: null, appleMusicUrl: null, spotifyId: null, appleMusicId: null, isrc: null },
+      memoryTitle: null, capturedAt: now, timezone: "Asia/Seoul", location: null, placeLabel: null, emotion: "calm", note: null,
+      photoPath: null, pickup: null, identifiedAt: null, createdAt: now, updatedAt: now,
+    });
+    localStorage.setItem("soundscape.demo.v2", JSON.stringify(raw));
+    localStorage.setItem("soundscape.collection", "personal");
+  });
+  await page.goto("/memory/legacy-calm-1");
+  await expect(page.getByRole("heading", { name: "Legacy Old Song" })).toBeVisible();
+  await expect(page.getByText("Unspecified").first()).toBeVisible();
+  await expect(page.getByText(/\bCalm\b/)).toHaveCount(0);
 });
 
 test("playlists: more than three can be created — no paywall, no monthly counter", async ({ page }) => {

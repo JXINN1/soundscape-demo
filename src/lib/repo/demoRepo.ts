@@ -1,3 +1,4 @@
+import { isEmotion, normalizeEmotion } from "@/lib/domain/emotions";
 import { applyCreate, usageFor, type PlaylistStore } from "@/lib/domain/allowance";
 import { blankTrack, itemToTrack } from "@/lib/domain/drops";
 import { distanceMeters } from "@/lib/domain/geo";
@@ -59,6 +60,21 @@ export function uuid(): string {
 
 /** Older demo data (v1, before Field 04) is upgraded in place: memories and playlists are kept. */
 export function upgradeDemoState(raw: unknown): DemoStateV2 | null {
+  const s = upgradeShape(raw);
+  return s ? normalizeMoods(s) : null;
+}
+
+/** Mood layer: legacy feelings (calm, bittersweet, …) are shown as unspecified; stored text is otherwise kept. */
+function normalizeMoods(s: DemoStateV2): DemoStateV2 {
+  return {
+    ...s,
+    soundmarks: s.soundmarks.map((m) => ({ ...m, emotion: normalizeEmotion(m.emotion) })),
+    drops: s.drops.map((d) => ({ ...d, emotion: normalizeEmotion(d.emotion) })),
+    playlists: s.playlists.map((p) => (p.criteria ? { ...p, criteria: { ...p.criteria, emotions: (p.criteria.emotions ?? []).filter(isEmotion) } } : p)),
+  };
+}
+
+function upgradeShape(raw: unknown): DemoStateV2 | null {
   const v = raw as Record<string, unknown> | null;
   if (!v || typeof v !== "object") return null;
   if (v.version === 2) return v as unknown as DemoStateV2;

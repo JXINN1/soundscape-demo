@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
-import { coverDataUrl } from "@/lib/coverArt";
-import { EMOTION_STYLES, emotionColor, emotionLabel } from "@/lib/domain/emotions";
+import { emotionColor, emotionKey, emotionLabel, orbMaster, orbPin, variantFor } from "@/lib/domain/emotions";
 import { EMOTIONS, type Emotion, type TrackInfo } from "@/lib/domain/types";
 
 export function cx(...c: (string | false | null | undefined)[]) {
@@ -94,9 +93,9 @@ export function EmotionDot({ emotion, size = 10 }: { emotion: Emotion | null; si
 
 export function EmotionTag({ emotion, className }: { emotion: Emotion | null; className?: string }) {
   return (
-    <span className={cx("tag emo-soft", className)} style={{ ["--mood" as string]: emotionColor(emotion) }}>
+    <span className={cx("tag", className)}>
       <EmotionDot emotion={emotion} size={8} />
-      {emotion ? EMOTION_STYLES[emotion].label : "No feeling"}
+      {emotionLabel(emotion)}
     </span>
   );
 }
@@ -138,7 +137,7 @@ export function EmotionPicker({
             style={{ ["--mood" as string]: emotionColor(e) }}
           >
             <EmotionDot emotion={e} size={10} />
-            {EMOTION_STYLES[e].label}
+            {emotionLabel(e)}
           </button>
         );
       })}
@@ -152,14 +151,46 @@ export function EmotionPicker({
   );
 }
 
-/** Provider artwork when the recognition service returned it; otherwise original generated cover art. */
+/**
+ * Mood orb — the designer's grain-gradient image for a feeling (unspecified when null). The variant is fixed by
+ * `seed` (place id, Drop id, memory id…), so it never changes between renders. Never filtered or recoloured.
+ */
+export function Orb({
+  emotion,
+  seed,
+  size = 56,
+  className,
+  alt = "",
+}: {
+  emotion: Emotion | null;
+  seed: string;
+  size?: number;
+  className?: string;
+  alt?: string;
+}) {
+  const key = emotionKey(emotion);
+  const v = variantFor(seed, key);
+  if (size > 128) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={orbMaster(key, v)} alt={alt} width={size} height={size} className={cx("orb-img", className)} style={{ width: size, height: size }} loading="lazy" />;
+  }
+  const o = orbPin(key, v);
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={o.src} srcSet={o.srcSet} alt={alt} width={size} height={size} className={cx("orb-img", className)} style={{ width: size, height: size }} loading="lazy" />;
+}
+
+/**
+ * Song / memory thumbnail. Mood layer: the orb of the feeling (colour lives only in orbs). `preferArtwork` shows
+ * the provider's album art instead when one exists (memory detail). `size="fill"` = an orb centred in a quiet panel.
+ */
 export function SongArt({
   track,
   seed,
   emotion = null,
   size = 56,
   className,
-  rounded = "rounded-[10px]",
+  rounded = "rounded-[16px]",
+  preferArtwork,
 }: {
   track?: Pick<TrackInfo, "title" | "artist" | "artworkUrl"> | null;
   seed?: string;
@@ -167,22 +198,26 @@ export function SongArt({
   size?: number | "fill";
   className?: string;
   rounded?: string;
+  preferArtwork?: boolean;
 }) {
-  const src = track?.artworkUrl || coverDataUrl(seed ?? (track ? `${track.title}|${track.artist}` : "moment"), emotion);
-  const style = size === "fill" ? undefined : { width: size, height: size };
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
-      alt=""
-      width={size === "fill" ? undefined : size}
-      height={size === "fill" ? undefined : size}
-      className={cx("shrink-0 object-cover", rounded, size === "fill" && "h-full w-full", className)}
-      style={style}
-      referrerPolicy="no-referrer"
-      loading="lazy"
-    />
-  );
+  const id = seed ?? (track ? `${track.title}|${track.artist}` : "moment");
+  if (preferArtwork && track?.artworkUrl && size !== "fill") {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={track.artworkUrl} alt="" width={size} height={size} className={cx("shrink-0 object-cover", rounded, className)}
+        style={{ width: size, height: size }} referrerPolicy="no-referrer" loading="lazy" />
+    );
+  }
+  if (size === "fill") {
+    const key = emotionKey(emotion);
+    return (
+      <div className={cx("grid h-full w-full place-items-center bg-soft", rounded, className)}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={orbMaster(key, variantFor(id, key))} alt="" className="orb-img aspect-square h-[78%] max-h-[260px] w-auto" loading="lazy" />
+      </div>
+    );
+  }
+  return <Orb emotion={emotion} seed={id} size={size} className={className} />;
 }
 
 /** Resolves a stored photo path to a displayable URL (signed URL in live mode, object URL in demo). */
@@ -306,7 +341,7 @@ export function PageIntro({ eyebrow, title, subtitle, action }: { eyebrow?: stri
     <section className="mb-6 mt-2 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0 max-w-[760px]">
         {eyebrow && <div className="eyebrow">{eyebrow}</div>}
-        <h1 className="mt-2.5 text-[38px] sm:text-[52px] lg:text-[60px]">{title}</h1>
+        <h1 className="mt-2 text-[28px] sm:text-[36px] lg:text-[40px]">{title}</h1>
         {subtitle && <p className="mt-2.5 max-w-[560px] text-[15px] leading-relaxed text-muted">{subtitle}</p>}
       </div>
       {action && <div className="hidden sm:block">{action}</div>}
@@ -317,7 +352,7 @@ export function PageIntro({ eyebrow, title, subtitle, action }: { eyebrow?: stri
 export function SectionTitle({ children, aside, id }: { children: ReactNode; aside?: ReactNode; id?: string }) {
   return (
     <div className="mb-3 mt-8 flex items-end justify-between gap-3">
-      <h2 id={id} className="text-[24px]">{children}</h2>
+      <h2 id={id} className="text-[20px]">{children}</h2>
       {aside && <div className="meta text-right">{aside}</div>}
     </div>
   );
