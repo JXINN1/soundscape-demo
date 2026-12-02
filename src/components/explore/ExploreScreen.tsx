@@ -1,17 +1,21 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { EMOTION_STYLES } from "@/lib/domain/emotions";
+import { EMOTION_STYLES, emotionLabel } from "@/lib/domain/emotions";
 import { formatDistance, groupByPlace, periodSince, RADIUS_STEPS, type Period } from "@/lib/domain/drops";
 import { EMOTIONS, type DropKind, type Emotion, type PublicDrop } from "@/lib/domain/types";
 import { RepoError } from "@/lib/repo/types";
 import { useApp } from "../AppProvider";
 import { DropBody, dropKindLabel } from "../drops/DropParts";
 import { PickupSheet, ReportSheet, ShareSheet } from "../drops/DropSheets";
-import { Button, ButtonLink, cx, EmotionDot, Icon, Notice, PageIntro, SongArt, Spinner } from "../ui";
+import { Button, ButtonLink, cx, EmotionDot, Icon, Notice, Orb, PageIntro, Spinner } from "../ui";
 import { LocationSelector } from "./LocationSelector";
+import { PlaceSummary } from "./PlaceSummary";
 import { SoundField } from "./SoundField";
+import type { MoodPoint } from "@/lib/map/moodLayer";
+import { shortLabel } from "@/lib/domain/fieldLayout";
 
 const PREFS_KEY = "soundscape.explorePrefs";
 interface Prefs {
@@ -19,12 +23,23 @@ interface Prefs {
   period: Period;
   emotion: Emotion | null;
   kind: DropKind | null;
-  view: "field" | "list";
+  view: ExploreView;
 }
-const DEFAULT_PREFS: Prefs = { radius: 1000, period: "week", emotion: null, kind: null, view: "field" };
+type ExploreView = "map" | "field" | "list";
+const VIEWS: { id: ExploreView; label: string }[] = [
+  { id: "map", label: "Map" },
+  { id: "field", label: "Field" },
+  { id: "list", label: "List" },
+];
+const DEFAULT_PREFS: Prefs = { radius: 1000, period: "week", emotion: null, kind: null, view: "map" };
+
+const MoodMap = dynamic(() => import("./MoodMap"), {
+  ssr: false,
+  loading: () => <div className="grid h-full place-items-center"><Spinner label="Loading map…" /></div>,
+});
 
 export function ExploreScreen() {
-  const { repo, origin, collection, setCollection, log, mode } = useApp();
+  const { repo, origin, setOrigin, collection, setCollection, log, mode, theme } = useApp();
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
   const [drops, setDrops] = useState<PublicDrop[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -41,7 +56,7 @@ export function ExploreScreen() {
   useEffect(() => {
     try {
       const p = JSON.parse(localStorage.getItem(PREFS_KEY) ?? "null") as Partial<Prefs> | null;
-      if (p) setPrefs({ ...DEFAULT_PREFS, ...p });
+      if (p) setPrefs({ ...DEFAULT_PREFS, ...p, view: p.view && VIEWS.some((v) => v.id === p.view) ? p.view : DEFAULT_PREFS.view });
     } catch {
       /* defaults */
     }
@@ -96,8 +111,23 @@ export function ExploreScreen() {
   }, [repo, log, origin.kind, sample]);
 
   const groups = useMemo(() => groupByPlace(drops ?? []), [drops]);
+  const points: MoodPoint[] = useMemo(
+    () =>
+      groups.map((g) => ({
+        key: g.key,
+        name: shortLabel(g.name),
+        lat: g.lat,
+        lng: g.lng,
+        count: g.count,
+        entries: g.drops.map((d) => ({ emotion: d.emotion, at: d.createdAt, weight: Math.max(1, d.items.length) })),
+        extra: `${g.drops.length} ${g.drops.length === 1 ? "Drop" : "Drops"}${g.sample ? ", sample" : ""}`,
+      })),
+    [groups],
+  );
+  const [stage, setStage] = useState<{ mode: "far" | "mid" | "near"; km: number; center: { lat: number; lng: number }; movedM: number } | null>(null);
+  const [tilesFailed, setTilesFailed] = useState(false);
   const selected = drops?.find((d) => d.id === selectedId) ?? drops?.[0] ?? null;
-  const samePlace = selected ? (drops ?? []).filter((d) => d.place.id === selected.place.id) : [];
+  const selectedGroup = selected ? groups.find((g) => g.key === selected.place.id) ?? null : null;
 
   const selectDrop = (id: string, from: string) => {
     setSelectedId(id);
@@ -123,7 +153,7 @@ export function ExploreScreen() {
       />
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.63fr)_minmax(320px,1fr)]">
-        <section className="field-dark overflow-hidden rounded-[20px] border border-line bg-field text-field-ink shadow-[var(--shadow)]" aria-labelledby="field-h">
+        <section className="field-dark overflow-hidden rounded-[24px] border border-line bg-field text-field-ink shadow-[var(--shadow)]" aria-labelledby="field-h">
           <div className="grid gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -131,6 +161,14 @@ export function ExploreScreen() {
                 <p className="text-[12px] text-field-muted">{sample ? "Fictional Drops for trying Soundscape" : "A world of nearby musical memories"}</p>
               </div>
               <LocationSelector />
+            </div>
+            <div role="group" aria-label="View" className="flex w-max gap-1 rounded-[12px] bg-soft p-1">
+              {VIEWS.map((v) => (
+                <button key={v.id} type="button" aria-pressed={prefs.view === v.id} onClick={() => update({ view: v.id })}
+                  className={cx("mono min-h-9 rounded-[10px] px-3.5 text-[12.5px] font-medium", prefs.view === v.id ? "bg-surface text-ink" : "text-muted hover:text-ink")}>
+                  {v.label}
+                </button>
+              ))}
             </div>
             <div className="scroll-x" role="group" aria-label="Filter by feeling">
               <button type="button" className="chip" aria-pressed={prefs.emotion === null} onClick={() => update({ emotion: null })}>
@@ -146,30 +184,69 @@ export function ExploreScreen() {
           </div>
 
           <div className="relative mt-1" aria-busy={loading}>
-            {prefs.view === "field" ? (
+            {prefs.view === "list" ? (
+              <ListField drops={drops ?? []} loading={loading} selectedId={selected?.id ?? null} onSelect={(id) => selectDrop(id, "list")} />
+            ) : (
               <>
-                <SoundField groups={groups} radiusM={prefs.radius} originName={origin.name} selectedKey={selected?.place.id ?? null}
-                  onSelect={(key) => {
-                    const first = groups.find((g) => g.key === key)?.drops[0];
-                    if (first) selectDrop(first.id, "field_marker");
-                  }}
-                  sample={sample}
-                />
-                {loading && !drops && <div className="absolute inset-0 grid place-items-center"><Spinner label="Listening for nearby sounds…" /></div>}
+                {prefs.view === "map" ? (
+                  <div className="relative isolate h-[540px] border-y border-line sm:h-[600px] lg:h-[640px]">
+                    <MoodMap
+                      points={points}
+                      origin={origin}
+                      radiusM={prefs.radius}
+                      selectedKey={selected?.place.id ?? null}
+                      onSelect={(key) => {
+                        const first = groups.find((g) => g.key === key)?.drops[0];
+                        if (first) selectDrop(first.id, "map_pin");
+                      }}
+                      theme={theme}
+                      fitKey={`${origin.lat},${origin.lng},${prefs.radius}`}
+                      onStage={setStage}
+                      onTilesFailed={setTilesFailed}
+                    />
+                    <div className="pointer-events-none absolute right-3 top-3 z-[700] rounded-[10px] bg-surface/90 px-2.5 py-1.5 mono text-[10px] tracking-[0.1em] text-muted" aria-live="polite">
+                      {stage ? `${stage.mode.toUpperCase()} · ${stage.km.toFixed(1)} KM WIDE` : "MAP"}
+                    </div>
+                    {stage && stage.movedM > Math.max(400, prefs.radius * 0.6) && (
+                      <button type="button"
+                        className="btn absolute bottom-10 left-1/2 z-[700] -translate-x-1/2 !min-h-10 !rounded-full !px-4 !text-[13px]"
+                        onClick={() => {
+                          setOrigin({ kind: "pin", name: "Map area", lat: stage.center.lat, lng: stage.center.lng });
+                          log("location_changed", { kind: "map_area" });
+                        }}>
+                        <Icon name="pin" className="h-4 w-4" /> Explore this area
+                      </button>
+                    )}
+                    {tilesFailed && (
+                      <div className="absolute inset-x-3 bottom-10 z-[700]">
+                        <Notice tone="warn">Map tiles couldn&apos;t load (offline or blocked). Places and feeling zones still work.</Notice>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <SoundField groups={groups} radiusM={prefs.radius} originName={origin.name} selectedKey={selected?.place.id ?? null}
+                    onSelect={(key) => {
+                      const first = groups.find((g) => g.key === key)?.drops[0];
+                      if (first) selectDrop(first.id, "field_marker");
+                    }}
+                    sample={sample}
+                  />
+                )}
+                {loading && !drops && <div className="absolute inset-0 z-[800] grid place-items-center"><Spinner label="Listening for nearby sounds…" /></div>}
                 {error && (
-                  <div className="absolute inset-x-4 top-12 sm:inset-x-10">
+                  <div className="absolute inset-x-4 top-12 z-[800] sm:inset-x-10">
                     <Notice tone="error" title="Couldn't load the field">
                       {error} <button type="button" onClick={() => void load()} className="font-semibold underline">Try again</button>
                     </Notice>
                   </div>
                 )}
                 {drops && total === 0 && !error && (
-                  <EmptyField sample={sample} mode={mode} onWiden={() => update({ radius: 3000, period: "all", emotion: null, kind: null })}
-                    onSample={() => setCollection("sample")} radius={prefs.radius} filtered={!!prefs.emotion || !!prefs.kind || prefs.period !== "all"} />
+                  <div className={prefs.view === "map" ? "absolute inset-x-0 top-14 z-[800] px-3" : ""}>
+                    <EmptyField sample={sample} mode={mode} onWiden={() => update({ radius: 3000, period: "all", emotion: null, kind: null })}
+                      onSample={() => setCollection("sample")} radius={prefs.radius} filtered={!!prefs.emotion || !!prefs.kind || prefs.period !== "all"} />
+                  </div>
                 )}
               </>
-            ) : (
-              <ListField drops={drops ?? []} loading={loading} selectedId={selected?.id ?? null} onSelect={(id) => selectDrop(id, "list")} />
             )}
           </div>
 
@@ -205,53 +282,37 @@ export function ExploreScreen() {
                   className="grid h-10 w-10 place-items-center rounded-xl border border-field-line bg-field-surface text-field-ink">
                   <Icon name="refresh" className={cx("h-[18px] w-[18px]", loading && "animate-spin")} />
                 </button>
-                <button type="button" onClick={() => update({ view: prefs.view === "field" ? "list" : "field" })}
-                  aria-label={prefs.view === "field" ? "Switch to list view" : "Switch to field view"} aria-pressed={prefs.view === "list"}
-                  className="grid h-10 w-10 place-items-center rounded-xl border border-field-line bg-field-surface text-field-ink">
-                  <Icon name={prefs.view === "field" ? "list" : "compass"} className="h-[18px] w-[18px]" />
-                </button>
               </div>
             </div>
             <p className="text-[11.5px] leading-relaxed text-field-muted" aria-live="polite">
               {loading ? "Updating… · " : ""}
-              {total} visible {total === 1 ? "Drop" : "Drops"} at {groups.length} {groups.length === 1 ? "place" : "places"} · Color = recorded feeling (mixed places show a multicolor ring) ·
-              Stacked records = several Drops at one place · Directions are arranged for readability.
+              {total} visible {total === 1 ? "Drop" : "Drops"} at {groups.length} {groups.length === 1 ? "place" : "places"} ·{" "}
+              {prefs.view === "map"
+                ? "Zoomed out, colour zones show the most-recorded feeling in each area; zoom in for places and song counts."
+                : "Each orb = the most-recorded feeling at that place · Deeper colour = more songs · Directions are arranged for readability."}
             </p>
           </div>
         </section>
 
         <aside ref={detailRef} className="panel scroll-mt-24 overflow-hidden" aria-label="Selected Drop">
           {selected ? (
-            <div className="grid gap-4 p-5 fade-in" key={selected.id}>
-              <DropBody drop={selected} compactTracks />
-              <Button block onClick={() => setPickup(selected)}>
-                Pick up this {selected.kind === "playlist" ? "playlist" : "moment"} <Icon name="arrow" className="h-4 w-4" />
-              </Button>
-              <div className="grid grid-cols-2 gap-2">
-                <Button variant="ghost" onClick={() => setShare(selected)}><Icon name="share" className="h-4 w-4" /> Share</Button>
-                <ButtonLink variant="ghost" href={`/drop/${selected.id}`}>Open page</ButtonLink>
-              </div>
-              {selected.origin !== "sample" && !selected.isOwn && (
-                <button type="button" onClick={() => setReport(selected)} className="meta inline-flex items-center gap-1 justify-self-start underline-offset-2 hover:underline">
-                  <Icon name="flag" className="h-3.5 w-3.5" /> Report
-                </button>
-              )}
-              {samePlace.length > 1 && (
-                <div className="border-t border-line pt-3">
-                  <div className="eyebrow mb-1">More from this place</div>
-                  {samePlace.map((d) => (
-                    <button key={d.id} type="button" onClick={() => selectDrop(d.id, "place_list")} aria-current={d.id === selected.id}
-                      className="flex min-h-[64px] w-full items-center gap-3 border-b border-line py-2 text-left last:border-b-0">
-                      <SongArt seed={d.id} emotion={d.emotion} size={46} className={d.id === selected.id ? "outline outline-2 outline-offset-2 outline-[var(--accent)]" : ""} />
-                      <span className="min-w-0 flex-1">
-                        <b className={cx("block truncate text-[14px]", d.id === selected.id && "text-accent")}>{d.title}</b>
-                        <span className="meta">{dropKindLabel(d)} · {d.items.length || "no"} {d.items.length === 1 ? "song" : "songs"} · {d.emotion ? EMOTION_STYLES[d.emotion].label : "no feeling"}</span>
-                      </span>
-                      <Icon name="chevron" className="h-4 w-4 text-muted" />
-                    </button>
-                  ))}
+            <div className="grid gap-5 p-5">
+              {selectedGroup && <PlaceSummary group={selectedGroup} selectedId={selected.id} onSelect={(id) => selectDrop(id, "place_list")} />}
+              <div className="grid gap-4 fade-in" key={selected.id}>
+                <DropBody drop={selected} compactTracks compact />
+                <Button block onClick={() => setPickup(selected)}>
+                  Pick up this {selected.kind === "playlist" ? "playlist" : "moment"} <Icon name="arrow" className="h-4 w-4" />
+                </Button>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button variant="ghost" onClick={() => setShare(selected)}><Icon name="share" className="h-4 w-4" /> Share</Button>
+                  <ButtonLink variant="ghost" href={`/drop/${selected.id}`}>Open page</ButtonLink>
                 </div>
-              )}
+                {selected.origin !== "sample" && !selected.isOwn && (
+                  <button type="button" onClick={() => setReport(selected)} className="meta inline-flex items-center gap-1 justify-self-start underline-offset-2 hover:underline">
+                    <Icon name="flag" className="h-3.5 w-3.5" /> Report
+                  </button>
+                )}
+              </div>
             </div>
           ) : (
             <div className="grid gap-3 p-6">
@@ -311,11 +372,11 @@ function ListField({ drops, loading, selectedId, onSelect }: { drops: PublicDrop
         <li key={d.id}>
           <button type="button" onClick={() => onSelect(d.id)} aria-current={d.id === selectedId}
             className={cx("flex min-h-[66px] w-full items-center gap-3 rounded-xl border px-3 py-2 text-left", d.id === selectedId ? "border-[var(--accent)]" : "border-field-line bg-field-surface")}>
-            <SongArt seed={d.id} emotion={d.emotion} size={46} />
+            <Orb emotion={d.emotion} seed={d.id} size={46} />
             <span className="min-w-0 flex-1">
               <b className="block truncate text-[14px]">{d.title}</b>
               <span className="block truncate text-[12px] text-field-muted">
-                {d.place.name} · {formatDistance(d.distanceM)} · {d.emotion ? EMOTION_STYLES[d.emotion].label : "no feeling"} · {d.kind}
+                {d.place.name} · {formatDistance(d.distanceM)} · {emotionLabel(d.emotion)} · {d.kind}
               </span>
             </span>
             <Icon name="chevron" className="h-4 w-4" />

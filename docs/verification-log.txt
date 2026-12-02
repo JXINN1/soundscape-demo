@@ -22,3 +22,41 @@ sentinel grep in .next/static + server/app pages: done
 $ npm run test:e2e
   17 passed (1.8m)
 exit=0
+
+# Mood layer verification 2026-12-01T13:41:55Z
+$ npm ci
+exit=0
+$ npm run typecheck
+exit=0
+$ npm test
+ Test Files  7 passed (7)
+      Tests  86 passed (86)
+exit=0
+$ npm run build
+exit=0
+$ npm run check:secrets
+✓ Scanned 34 client asset files for 7 patterns — none found.
+exit=0
+$ npm run test:e2e
+  18 passed (1.9m)
+exit=0
+
+# Mood kit v2 verification 2026-12-02T12:05:03Z
+$ npm ci
+found 0 vulnerabilities
+exit=0
+$ npm run typecheck
+exit=0
+$ npm test
+ Test Files  8 passed (8)
+      Tests  101 passed (101)
+exit=0
+$ npm run build
+exit=0
+$ npm run check:secrets
+✓ Scanned 35 client asset files for 7 patterns — none found.
+exit=0
+$ npm run test:e2e
+  18 passed (2.3m)
+exit=0
+mood parity (scripts/mood-parity.mjs vs kit v2): album 18/18 MAE 0.00 · review day/night MAE 0.05 PSNR 58.9

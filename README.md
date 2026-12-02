@@ -10,8 +10,16 @@ A mobile-first Next.js web app with three areas:
 | **Capture** (`/capture`) | Detect a song (AudD, server-side) or choose it yourself, or **identify later**. Add place (suggestions), title, feeling, private note and a photo (re-encoded on the device, EXIF/GPS removed). Then keep it private or **Drop it** on the shared field with an explicit public preview. |
 | **My archive** (`/archive`) | My Moments / Picked Up / To identify / My Drops, **My Musical World** (feelings), **My Places** map (Leaflet), automatic collections and unlimited playlists (no paywall), rule-based recommendations, **Memory Album** (HTML export + print to PDF), proposed products (interest only, no checkout). |
 
-Day / Night / Auto appearance (Auto = 06:00–17:59 Daylight, otherwise Nighttime, device clock) applied before first
-paint — no theme flash. Font: Inter.
+**Mood layer v2** (design/mood-kit-v2/HANDOFF.md): feelings are Sad · Anger · Romantic · Happy · Nostalgic · Excited
+(+ Unspecified). Orbs are rendered in the browser from the kit's colour layers (progressive edge blur + grain) at the
+exact size and pixel density; depth 1 (light) → 4 (deep) follows how many songs a place holds. Explore opens on a map
+with three zoom stages — feeling zones → cluster pins → place pins with song counts and names. Memory Album art is
+the kit's recipe B (cover, 9:16 share card, banner). Day = Cream `#FFF6EF`, Night = Cream at night `#241C17`; all
+values come from `src/lib/mood/palette.json` (the kit's tokens file). Fonts: Geist Mono + Geist. Design QA page:
+`/lab/mood`.
+
+**Making changes:** see [docs/EDITING.md](docs/EDITING.md) — `scripts/ss/try.sh` puts a change on its own branch and
+Vercel gives it a Preview link; `keep.sh` publishes it, `drop.sh` discards it, `undo-last.sh` reverts the last publish.
 
 - **Demo mode** (default, no credentials): everything stays in this browser (localStorage + IndexedDB for photos). The
   "shared" field contains only Drops published in this browser, plus clearly labeled **fictional** sample Drops.
@@ -64,6 +72,8 @@ npm run test:e2e                  # demo-mode browser flows against `next start`
       new memory fields; RLS on every new table; RPCs.
    3. `supabase/migrations/0003_storage_photos.sql` — Storage buckets `memory-photos` (private, owner-only, signed URLs)
       and `drop-photos` (public read, owner write). It does nothing on a database without the Supabase `storage` schema.
+   4. `supabase/migrations/0004_mood_layer.sql` — allows the new feelings (anger, romantic); legacy `calm` /
+      `bittersweet` rows are kept as stored and shown as Unspecified. Re-runnable.
 5. **PostGIS (optional, recommended)**: Database → Extensions → enable `postgis` **before** running 0002. With it,
    `nearby_drops` uses a geography column + GiST index; without it, an exact haversine fallback is used. Both return the
    same results (covered by tests). If you enable PostGIS later, re-run only the PostGIS block in 0002 (the

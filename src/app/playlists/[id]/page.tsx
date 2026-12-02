@@ -8,7 +8,7 @@ import { useApp } from "@/components/AppProvider";
 import { ListenLinks } from "@/components/ListenLinks";
 import { placeText } from "@/components/MemoryCard";
 import { BackButton, Button, EmotionTag, Icon, Notice, Panel, SongArt, Spinner } from "@/components/ui";
-import { dedupeTracks } from "@/lib/domain/collections";
+import { coverProps, dedupeTracks } from "@/lib/domain/collections";
 import { memoryTitle } from "@/lib/domain/drops";
 import { describeCriteria, hasAnyCriterion, whyIncluded } from "@/lib/domain/matching";
 import { formatDate, formatDateTime } from "@/lib/domain/time";
@@ -133,7 +133,7 @@ function PlaylistDetail() {
       {params.get("created") === "1" && <Notice tone="ok">Playlist saved.</Notice>}
       <Panel className="grid gap-3 p-5">
         <div className="flex flex-wrap items-center gap-4">
-          <SongArt seed={p.title} emotion={items[0]?.emotion ?? null} size={104} rounded="rounded-[14px]" />
+          <SongArt {...coverProps(items)} size={104} rounded="rounded-[14px]" />
           <div className="min-w-0 flex-1">
             <div className="eyebrow">Saved playlist{p.tier === "premium_demo" ? " · made during the earlier Premium test" : ""}{p.collection === "sample" ? " · sample" : ""}</div>
             {editing ? (

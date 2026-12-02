@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
-import { autoCollections, dedupeTracks, findAutoCollection, type AutoCollection } from "@/lib/domain/collections";
+import { autoCollections, coverProps, dedupeTracks, findAutoCollection, type AutoCollection } from "@/lib/domain/collections";
 import { formatDate } from "@/lib/domain/time";
 import type { Soundmark } from "@/lib/domain/types";
 import { uuid } from "@/lib/repo/demoRepo";
@@ -45,7 +45,7 @@ export function CollectionsScreen() {
             const live = p.soundmarkIds.map((id) => byId.get(id)).filter(Boolean) as Soundmark[];
             return (
               <Link key={p.id} href={`/playlists/${p.id}`} className="panel flex items-center gap-3 p-3 hover:border-[var(--accent)]">
-                <SongArt seed={p.title} emotion={live[0]?.emotion ?? null} size={64} />
+                <SongArt {...coverProps(live)} size={64} />
                 <span className="min-w-0 flex-1">
                   <b className="block truncate text-[15px]">{p.title}</b>
                   <span className="meta">{live.length} {live.length === 1 ? "memory" : "memories"} · {dedupeTracks(live).length} songs · {formatDate(p.createdAt)}</span>
@@ -64,7 +64,7 @@ function CollectionTile({ c }: { c: AutoCollection }) {
   const n = dedupeTracks(c.memories).length;
   return (
     <Link href={`/archive/collections/${encodeURIComponent(c.id)}`} className="panel grid content-start gap-2 p-2.5 transition hover:border-[var(--accent)]">
-      <SongArt seed={c.title} emotion={c.coverEmotion} size="fill" className="aspect-square" rounded="rounded-[12px]" />
+      <SongArt emotion={c.coverEmotion} depth={c.coverDepth} size="fill" className="aspect-square" rounded="rounded-[12px]" />
       <h3 className="px-1 text-[15px]">{c.title}</h3>
       <span className="meta px-1">{n} {n === 1 ? "track" : "tracks"} · {c.rule}</span>
     </Link>
@@ -118,7 +118,7 @@ export function AutoCollectionScreen({ id }: { id: string }) {
     <div className="mx-auto max-w-3xl">
       <BackButton onClick={() => router.push("/archive/collections")} label="My Soundtracks" />
       <Panel className="flex flex-wrap items-center gap-4 p-5">
-        <SongArt seed={c.title} emotion={c.coverEmotion} size={110} rounded="rounded-[14px]" />
+        <SongArt emotion={c.coverEmotion} depth={c.coverDepth} size={110} rounded="rounded-[14px]" />
         <div className="min-w-0 flex-1">
           <div className="eyebrow">Automatic collection</div>
           <h1 className="mt-1 text-[32px]">{c.title}</h1>

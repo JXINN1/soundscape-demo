@@ -167,7 +167,7 @@ export function ArchiveScreen() {
           const n = dedupeTracks(c.memories).length;
           return (
             <Link key={c.id} href={`/archive/collections/${encodeURIComponent(c.id)}`} className="panel grid content-start gap-2 p-2.5 transition hover:border-[var(--accent)]">
-              <SongArt seed={c.title} emotion={c.coverEmotion} size="fill" className="aspect-square" rounded="rounded-[12px]" />
+              <SongArt emotion={c.coverEmotion} depth={c.coverDepth} size="fill" className="aspect-square" rounded="rounded-[12px]" />
               <h3 className="px-1 text-[15px]">{c.title}</h3>
               <span className="meta px-1">{n} {n === 1 ? "track" : "tracks"} · {c.rule}</span>
             </Link>

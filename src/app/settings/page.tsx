@@ -173,6 +173,11 @@ function Settings() {
               <span className="flex-1"><b className="block text-[15px]">Plain song list</b><span className="meta">The same collection as a conventional list, for comparison</span></span>
               <Icon name="chevron" className="h-5 w-5 text-muted" />
             </Link>
+            <Link href="/lab/mood" className="panel flex min-h-14 items-center gap-3 px-4 py-3">
+              <Icon name="sparkle" className="h-5 w-5 text-accent" />
+              <span className="flex-1"><b className="block text-[15px]">Mood kit review</b><span className="meta">Orb sheet and album examples drawn by the app, for checking against the design kit</span></span>
+              <Icon name="chevron" className="h-5 w-5 text-muted" />
+            </Link>
             <Panel className="flex flex-wrap items-center justify-between gap-3 p-4">
               <div>
                 <b className="text-[15px]">Sample collection</b>

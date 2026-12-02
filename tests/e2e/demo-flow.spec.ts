@@ -12,7 +12,11 @@ const SEONGSU = { latitude: 37.5446, longitude: 127.0557 };
 const PHOTO = path.join(__dirname, "fixtures", "photo-with-gps.jpg");
 const SHOTS = "test-results/screens";
 
+// 1×1 cream PNG for map tiles: tests never depend on the OSM tile server
+const TILE_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP4/+/ffwAJ+wP9BUMwUQAAAABJRU5ErkJggg==", "base64");
+
 async function fresh(page: Page, start = "/capture") {
+  await page.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ body: TILE_PNG, contentType: "image/png" }));
   await page.goto("/explore");
   await page.evaluate(() => {
     localStorage.clear();
@@ -44,7 +48,7 @@ test.describe("personal capture → keep private → archive", () => {
     await expect(page.getByText(/Current location saved/)).toBeVisible();
     await page.getByLabel(/Place name/).fill("Seongsu, Seoul");
     await page.getByLabel("Memory title (optional)").fill("First snow walk");
-    await page.getByRole("group", { name: "How did this moment feel?" }).getByRole("button", { name: "Calm" }).click();
+    await page.getByRole("group", { name: "How did this moment feel?" }).getByRole("button", { name: "Romantic" }).click();
     await page.getByLabel("Add a photo").setInputFiles(PHOTO);
     await expect(page.getByRole("button", { name: "Remove photo" })).toBeVisible();
     await page.getByRole("button", { name: /Save Soundmark/ }).click();
@@ -139,7 +143,8 @@ test.describe("Drops: publish → shared field → public page → pickup → wi
     await expect(marker).toBeVisible();
     await marker.click();
     const aside = page.getByRole("complementary", { name: "Selected Drop" });
-    await expect(aside.getByText("Seongsu evening walk")).toBeVisible();
+    await expect(aside.getByRole("heading", { name: "Seongsu evening walk" })).toBeVisible();
+    await expect(aside.getByText("Mood mix")).toBeVisible();
     await aside.getByRole("button", { name: /Pick up this playlist/ }).click();
 
     const pick = page.getByRole("dialog", { name: "A sound left for you" });
@@ -184,6 +189,64 @@ test("sample field: fictional Drops around KAIST, picked up into the Sample coll
   await expect(pick.getByText(/saved to your Sample collection/)).toBeVisible();
 });
 
+test("mood kit v2: map stages, rendered orb pins with depth, place sheet mood mix, legacy feelings as Unspecified", async ({ page }) => {
+  await fresh(page, "/explore");
+  await setOrigin(page, "KAIST, Daejeon");
+  const view = page.getByRole("group", { name: "View" });
+  await expect(view.getByRole("button", { name: "Map" })).toHaveAttribute("aria-pressed", "true"); // Map is the default
+
+  // near (300 m radius ≈ 0.6 km wide): place pins with song-count badge + name
+  await page.getByRole("group", { name: "Distance range" }).getByRole("button", { name: "300 m" }).click();
+  await expect(page.getByText(/NEAR · 0\.\d KM WIDE/)).toBeVisible();
+  const pin = page.locator(".mm-near").first();
+  await expect(pin.locator("img.orb-img")).toBeVisible();
+  await expect(pin.locator(".mm-badge")).toHaveText(/^\d+$/);
+  await expect(pin.locator(".mm-label")).not.toBeEmpty();
+  const src = await pin.locator("img.orb-img").getAttribute("src");
+  expect(src).toMatch(/^blob:/); // rendered by the app (colour layer + progressive blur + grain)
+  expect(await pin.locator("img.orb-img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThanOrEqual(56);
+
+  // far (3 km radius ≈ 6 km wide): zones only, no pins
+  await page.getByRole("group", { name: "Distance range" }).getByRole("button", { name: "3.0 km" }).click();
+  await expect(page.getByText(/FAR · \d+\.\d KM WIDE/)).toBeVisible();
+  await expect(page.locator(".mm-zone-label").first()).toBeVisible();
+  await expect.poll(async () => page.locator(".leaflet-moodPins-pane").evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
+
+  // Field view still works and uses the same rendered orbs
+  await view.getByRole("button", { name: "Field" }).click();
+  const orb = page.locator("svg .field-marker image").first();
+  await expect(orb).toBeVisible();
+  expect(await orb.getAttribute("href")).toMatch(/^blob:/);
+  await view.getByRole("button", { name: "Map" }).click();
+
+  const aside = page.getByRole("complementary", { name: "Selected Drop" });
+  await expect(aside.getByText("Mood mix")).toBeVisible();
+  await expect(aside.getByRole("img", { name: /^Mood mix:/ })).toBeVisible();
+  // Geist Mono on titles, Geist on body text
+  expect(await page.locator("h1").first().evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/Geist Mono/i);
+  expect(await page.locator("body").evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/Geist/i);
+
+  // A memory saved by an earlier version with "calm" is shown as Unspecified (data kept as stored).
+  await page.evaluate(() => {
+    const raw = JSON.parse(localStorage.getItem("soundscape.demo.v2") ?? "null") ?? {
+      version: 2, userId: "demo-e2e", soundmarks: [], playlists: [], usage: {}, saveKeys: {}, drops: [], pickups: {}, reported: [], events: [], sampleSeeded: false,
+    };
+    const now = new Date().toISOString();
+    raw.soundmarks.push({
+      id: "legacy-calm-1", collection: "personal", captureSource: "manual", correctedFromRecognition: false,
+      track: { title: "Legacy Old Song", artist: "Old Artist", album: null, releaseDate: null, artworkUrl: null, songLink: null, spotifyUrl: null, appleMusicUrl: null, spotifyId: null, appleMusicId: null, isrc: null },
+      memoryTitle: null, capturedAt: now, timezone: "Asia/Seoul", location: null, placeLabel: null, emotion: "calm", note: null,
+      photoPath: null, pickup: null, identifiedAt: null, createdAt: now, updatedAt: now,
+    });
+    localStorage.setItem("soundscape.demo.v2", JSON.stringify(raw));
+    localStorage.setItem("soundscape.collection", "personal");
+  });
+  await page.goto("/memory/legacy-calm-1");
+  await expect(page.getByRole("heading", { name: "Legacy Old Song" })).toBeVisible();
+  await expect(page.getByText("Unspecified").first()).toBeVisible();
+  await expect(page.getByText(/\bCalm\b/)).toHaveCount(0);
+});
+
 test("playlists: more than three can be created — no paywall, no monthly counter", async ({ page }) => {
   await fresh(page, "/explore");
   for (let i = 1; i <= 4; i++) {
@@ -207,7 +270,7 @@ test("memory album: exports only the selected memories as HTML", async ({ page }
   const secondTitle = (await rows.nth(1).locator("b").innerText()).trim();
   await page.getByRole("button", { name: "Clear" }).click();
   await rows.nth(0).locator("input").check();
-  await page.getByRole("button", { name: /Next: title & cover/ }).click();
+  await page.getByRole("button", { name: /Next: title & art/ }).click();
   await page.getByLabel("Album title").fill("E2E Album Title");
   await page.getByRole("button", { name: "Preview my album" }).click();
   await expect(page.frameLocator("iframe[title='Memory Album preview']").getByText("E2E Album Title").first()).toBeVisible();
@@ -333,7 +396,7 @@ for (const width of [360, 390, 402, 768, 1280]) {
   test(`no horizontal overflow at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width > 800 ? 900 : 820 });
     await fresh(page, "/explore");
-    for (const p of ["/explore", "/capture", "/archive", "/archive/map", "/archive/collections", "/playlists/new", "/edition", "/products", "/settings", "/drop/sample-drop-p1"]) {
+    for (const p of ["/explore", "/capture", "/archive", "/archive/map", "/archive/collections", "/playlists/new", "/edition", "/products", "/settings", "/drop/sample-drop-p1", "/lab/mood"]) {
       await page.goto(p);
       await page.waitForLoadState("networkidle").catch(() => undefined);
       await page.waitForTimeout(300);

@@ -52,7 +52,7 @@ function input(over: Partial<NewSoundmarkInput> = {}): NewSoundmarkInput {
 function publishReq(over: Partial<PublishDropRequest> = {}): PublishDropRequest {
   return {
     requestId: `drop-${Math.random().toString(36).slice(2)}`, kind: "moment", title: "A quiet walk", context: "heard_here",
-    message: "public words", emotion: "calm", alias: "Mina", place: { catalogKey: null, name: "Bench by the pond", lat: 36.36912345, lng: 127.36398765 },
+    message: "public words", emotion: "sad", alias: "Mina", place: { catalogKey: null, name: "Bench by the pond", lat: 36.36912345, lng: 127.36398765 },
     items: [blankTrack("Anchor", "Novo Amor")], sourceSoundmarkId: null, photo: null, ...over,
   };
 }

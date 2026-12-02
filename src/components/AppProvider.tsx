@@ -140,7 +140,7 @@ export function AppProvider({ config, children }: { config: AppConfig; children:
       setTheme(t);
       document.documentElement.dataset.theme = t;
       document.documentElement.dataset.appearance = appearance;
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "night" ? "#09090B" : "#FFFFFF");
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "night" ? "#241C17" : "#FFF6EF");
     };
     apply();
     const iv = window.setInterval(apply, 30_000);
