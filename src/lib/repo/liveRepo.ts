@@ -1,13 +1,15 @@
+import { isEmotion, normalizeEmotion } from "@/lib/domain/emotions";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { buildSampleInputs } from "@/fixtures/sampleSoundmarks";
 import type {
-  AppMode, Collection, CreatePlaylistRequest, CreatePlaylistResult, DropContext, Emotion, MemoryPlaylist, NearbyQuery,
-  NewSoundmarkInput, PickupRequest, PickupResult, PlaylistCriteria, PresetId, PublicDrop, PublishDropRequest,
+  AppMode, Collection, ContentSource, CreatePlaylistRequest, CreatePlaylistResult, DropContext, Emotion, FieldQuery, MemoryPlaylist,
+  NearbyQuery, NewSoundmarkInput, PickupRequest, PickupResult, PlaylistCriteria, PresetId, PublicDrop, PublishDropRequest,
   RecognitionStatus, ReportReason, Soundmark, SoundmarkPatch, UsageState,
 } from "@/lib/domain/types";
+import type { ChartsQuery, FieldCharts } from "@/lib/discovery/rankings";
 import { uuid } from "./demoRepo";
-import { isSampleDropId, sampleDrop, sampleNearby } from "./sampleField";
-import { PUBLIC_EVENTS, RepoError, type AccountInfo, type EventName, type Repository, type ResearchEvent } from "./types";
+import { sampleNearby } from "./sampleField";
+import { PUBLIC_EVENTS, RepoError, type AccountInfo, type ActivityEvent, type EventName, type Repository, type ResearchEvent } from "./types";
 
 /**
  * Live repository: Supabase Postgres + Storage with guest-first anonymous auth.
@@ -55,6 +57,9 @@ interface SoundmarkRow {
   source_alias: string | null;
   source_context: DropContext | null;
   source_dropped_at: string | null;
+  source_position: number | null;
+  source_content_source: ContentSource | null;
+  source_field_key: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -75,7 +80,8 @@ const SM_COLUMNS =
   "id,collection,capture_source,corrected_from_recognition,title,artist,album,release_date,artwork_url,song_link," +
   "spotify_url,apple_music_url,spotify_id,apple_music_id,isrc,identification_status,identified_at,memory_title,photo_path," +
   "captured_at,timezone,lat,lng,accuracy_m,location_source,place_label,emotion,note,pickup_id,source_drop_id,source_ref," +
-  "source_drop_title,source_place_name,source_place_lat,source_place_lng,source_alias,source_context,source_dropped_at,created_at,updated_at";
+  "source_drop_title,source_place_name,source_place_lat,source_place_lng,source_alias,source_context,source_dropped_at," +
+  "source_position,source_content_source,source_field_key,created_at,updated_at";
 
 function toSoundmark(r: SoundmarkRow): Soundmark {
   const identified = r.identification_status !== "unidentified" && r.title && r.artist;
@@ -100,13 +106,14 @@ function toSoundmark(r: SoundmarkRow): Soundmark {
         ? { lat: r.lat, lng: r.lng, accuracy: r.accuracy_m, source: r.location_source }
         : null,
     placeLabel: r.place_label,
-    emotion: r.emotion,
+    emotion: normalizeEmotion(r.emotion),
     note: r.note,
     photoPath: r.photo_path,
     pickup: hasSource
       ? {
           pickupId: r.pickup_id, dropId: r.source_drop_id, sampleRef: r.source_ref, dropTitle: r.source_drop_title,
           placeName: r.source_place_name, placeLat: r.source_place_lat, placeLng: r.source_place_lng, alias: r.source_alias, context: r.source_context, droppedAt: r.source_dropped_at,
+          position: r.source_position, contentSource: r.source_content_source, fieldKey: r.source_field_key,
         }
       : null,
     identifiedAt: r.identified_at,
@@ -117,7 +124,7 @@ function toSoundmark(r: SoundmarkRow): Soundmark {
 
 function toPlaylist(r: PlaylistRow): MemoryPlaylist {
   return {
-    id: r.id, collection: r.collection, title: r.title, preset: r.preset, criteria: r.criteria,
+    id: r.id, collection: r.collection, title: r.title, preset: r.preset, criteria: { ...r.criteria, emotions: (r.criteria?.emotions ?? []).filter(isEmotion) },
     soundmarkIds: r.soundmark_ids, requestId: r.request_id, tier: r.tier, createdAt: r.created_at,
   };
 }
@@ -126,8 +133,23 @@ interface DropJson extends Omit<PublicDrop, "origin"> {
   distanceM?: number;
 }
 
-function toDrop(j: DropJson): PublicDrop {
-  return { ...j, place: { ...j.place, kind: j.place.kind as PublicDrop["place"]["kind"] }, items: j.items ?? [], origin: "community" };
+/** Server JSON → PublicDrop. Provenance comes from the server (contentSource); nothing is hard-coded per origin. */
+export function toDrop(j: DropJson): PublicDrop {
+  return {
+    ...j,
+    emotion: normalizeEmotion(j.emotion),
+    isOwn: j.isOwn === true,
+    place: { ...j.place, kind: j.place.kind as PublicDrop["place"]["kind"], fieldKey: j.place.fieldKey ?? j.fieldKey ?? null },
+    items: j.items ?? [],
+    origin: "community",
+    contentSource: j.contentSource === "curated" ? "curated" : "community",
+    seedKey: j.seedKey ?? null,
+    editorialOrder: j.editorialOrder ?? null,
+    tags: Array.isArray(j.tags) ? j.tags : [],
+    contributorId: j.contributorId ?? null,
+    fieldKey: j.fieldKey ?? null,
+    inField: j.inField === true,
+  };
 }
 
 function patchToRow(p: SoundmarkPatch): Record<string, unknown> {
@@ -156,6 +178,9 @@ const FRIENDLY: [RegExp, string, string][] = [
   [/choose_at_least_one_song/, "invalid", "Choose at least one song."],
   [/invalid_positions/, "invalid", "Some selected songs are not part of this Drop. Reload and try again."],
   [/place_name_required|place_coordinates_required|unknown_catalog_place/, "invalid", "Choose a public place for this Drop."],
+  [/outside_shared_field/, "outside_shared_field", "Public sharing is currently available inside the KAIST Shared Field. Your memory stays saved privately."],
+  [/too_close_to_field_edge/, "too_close_to_field_edge", "This point is right at the edge of the KAIST Shared Field. Move the public pin slightly inside to share it."],
+  [/unknown_field|function public\.field_(drops|charts)|field_drops|field_charts/, "field_unavailable", "The shared field isn't set up on this database yet (apply migration 0005 and the KAIST seed)."],
   [/invalid_source_soundmark/, "invalid", "This memory can't be shared from this account."],
   [/pickup_track_is_from_drop/, "invalid", "Picked-up songs keep the song from the original Drop."],
   [/invalid_soundmarks/, "invalid_soundmarks", "Some selected memories are no longer available. Refresh and try again."],
@@ -387,6 +412,36 @@ export class LiveRepository implements Repository {
 
   /* ---------- shared Sound Field ---------- */
 
+  async fieldDrops(q: FieldQuery) {
+    const { data, error } = await this.sb.rpc("field_drops", { p_field_key: q.fieldKey, p_emotion: q.emotion, p_kind: q.kind, p_limit: 500 });
+    if (error) fail("load_failed", "Couldn't load the shared field. Check your connection and try again.", error);
+    return ((data as DropJson[] | null) ?? []).map(toDrop);
+  }
+
+  async fieldCharts(q: ChartsQuery): Promise<FieldCharts> {
+    const { data, error } = await this.sb.rpc("field_charts", { p_field_key: q.fieldKey, p_place: q.place, p_window: q.window });
+    if (error) fail("load_failed", "Couldn't load activity for this field.", error);
+    const c = data as FieldCharts;
+    const norm = (rows: FieldCharts["trending"]) => (rows ?? []).map((r) => ({ ...r, item: { ...r.item, emotion: normalizeEmotion(r.item.emotion) } }));
+    return {
+      ...c, trending: norm(c.trending), mostPickedUp: norm(c.mostPickedUp), mostDropped: norm(c.mostDropped),
+      mostPlayed: norm(c.mostPlayed), mostOpened: norm(c.mostOpened),
+    };
+  }
+
+  /** Server-ingested: /api/activity validates a signed visitor cookie and calls record_listen_event with a server secret. */
+  async recordActivity(e: ActivityEvent) {
+    try {
+      const res = await fetch("/api/activity", {
+        method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify(e),
+      });
+      const j = (await res.json().catch(() => ({}))) as { recorded?: boolean; reason?: string };
+      return { recorded: res.ok && j.recorded === true, reason: j.reason ?? (res.ok ? null : `http_${res.status}`) };
+    } catch {
+      return { recorded: false, reason: "network" };
+    }
+  }
+
   async nearbyDrops(q: NearbyQuery) {
     if (q.origin === "sample") return sampleNearby(q);
     const { data, error } = await this.sb.rpc("nearby_drops", {
@@ -397,8 +452,7 @@ export class LiveRepository implements Repository {
   }
 
   async getDrop(id: string) {
-    if (isSampleDropId(id)) return sampleDrop(id);
-    if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return null; // legacy fictional sample ids are not part of the field
     const { data, error } = await this.sb.rpc("get_drop", { p_id: id });
     if (error) fail("load_failed", "Couldn't load this Drop.", error);
     return data ? toDrop(data as DropJson) : null;
@@ -456,8 +510,11 @@ export class LiveRepository implements Repository {
       p_reflection: req.reflection,
     });
     if (error) fail("pickup_failed", "The pickup didn't complete and nothing was saved. Try again.", error);
-    const r = data as { status: "created" | "existing"; soundmarkIds: string[] };
-    return { status: r.status, soundmarkIds: r.soundmarkIds, collection: "personal" };
+    const r = data as { status: "created" | "existing"; soundmarkIds: string[]; created?: number[]; existing?: number[]; restored?: number[] };
+    return {
+      status: r.status, soundmarkIds: r.soundmarkIds, collection: "personal",
+      created: r.created ?? [], existing: r.existing ?? [], restored: r.restored ?? [],
+    };
   }
 
   /** Fictional sample Drops are collected into the Sample collection only. */
@@ -480,7 +537,7 @@ export class LiveRepository implements Repository {
       );
       ids.push(m.id);
     }
-    return { status: "created", soundmarkIds: ids, collection: "sample" };
+    return { status: "created", soundmarkIds: ids, collection: "sample", created: items.map((_, n) => n), existing: [], restored: [] };
   }
 
   /* ---------- playlists ---------- */

@@ -2,79 +2,71 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { alreadyCollected } from "@/lib/domain/drops";
 import type { Emotion, PublicDrop, ReportReason } from "@/lib/domain/types";
 import { NOTE_MAX } from "@/lib/domain/types";
-import { uuid } from "@/lib/repo/demoRepo";
 import { RepoError } from "@/lib/repo/types";
 import { copyText, downloadBlob, musicCardPng, musicCardSvg } from "@/lib/shareCard";
 import { useApp } from "../AppProvider";
+import { usePickup } from "../field/PickupContext";
 import { Sheet } from "../Sheet";
-import { Button, ButtonLink, EmotionPicker, Icon, Notice, SongArt } from "../ui";
+import { Button, ButtonLink, EmotionPicker, Icon, Notice, Orb, SongArt } from "../ui";
 import { TrackRow } from "./DropParts";
 
-/* ---------------- Pickup ---------------- */
+/* ---------------- Pickup (choose items; playlists) ---------------- */
 
+/**
+ * Choose which songs of a Drop to save. Items already in the Archive are shown as saved and can't be duplicated;
+ * the rest are preselected. The result reports the ACTUAL number of newly saved songs.
+ */
 export function PickupSheet({ drop, open, onClose, onDone }: { drop: PublicDrop | null; open: boolean; onClose: () => void; onDone?: () => void }) {
-  const { repo, data, collection, setCollection, refresh, log, toast, ensureSession } = useApp();
+  const pickup = usePickup();
   const [selected, setSelected] = useState<number[]>([]);
   const [emotion, setEmotion] = useState<Emotion | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<{ count: number; collection: "personal" | "sample" } | null>(null);
-  const requestId = useRef<string>(uuid());
+  const [done, setDone] = useState<{ created: number; existing: number } | null>(null);
 
+  const saved = drop ? pickup.savedSet(drop) : new Set<number>();
+  const savedKey = [...saved].sort().join(",");
   useEffect(() => {
     if (open && drop) {
-      setSelected(drop.items.map((i) => i.position));
+      const have = pickup.savedSet(drop);
+      setSelected(drop.items.map((i) => i.position).filter((p) => !have.has(p)));
       setEmotion(null);
       setNote("");
-      setError(null);
       setDone(null);
-      requestId.current = uuid(); // one intentional pickup = one id; retries reuse it
     }
-  }, [open, drop]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, drop?.id]);
 
   if (!drop) return null;
-  const n = selected.length;
   const noSongs = drop.items.length === 0;
-  const before = data ? alreadyCollected(drop, data.soundmarks) : false;
+  const unsaved = drop.items.filter((i) => !saved.has(i.position));
+  const n = selected.filter((p) => !saved.has(p)).length;
+  const allSaved = noSongs ? saved.has(-1) : unsaved.length === 0;
 
   const submit = async () => {
-    if (!repo || busy) return;
-    if (!noSongs && n === 0) return setError("Choose at least one song.");
+    if (busy || (!noSongs && n === 0)) return;
     setBusy(true);
-    setError(null);
-    try {
-      if (!(await ensureSession())) return;
-      const r = await repo.pickUpDrop({ requestId: requestId.current, drop, positions: selected, emotion, reflection: note.trim() || null });
-      log("pickup_completed", { kind: drop.kind, songs: r.soundmarkIds.length, total: drop.items.length, withReflection: !!note.trim(), withFeeling: !!emotion, origin: drop.origin }, r.collection);
-      if (r.collection !== collection) setCollection(r.collection);
-      else await refresh();
-      setDone({ count: r.soundmarkIds.length, collection: r.collection });
-      toast("Picked up · saved to your private archive");
+    const res = await pickup.pickUp(drop, noSongs ? [] : selected.filter((p) => !saved.has(p)), { emotion, reflection: note.trim() || null, quiet: true });
+    setBusy(false);
+    if (res) {
+      setDone({ created: res.created.length + res.restored.length, existing: res.existing.length });
       onDone?.();
-    } catch (e) {
-      setError(e instanceof RepoError ? e.message : "The pickup didn't complete. Nothing was saved — try again.");
-    } finally {
-      setBusy(false);
     }
   };
 
   return (
-    <Sheet open={open} onClose={onClose} label="A sound left for you">
+    <Sheet open={open} onClose={onClose} label="Pick up songs">
       {done ? (
         <div className="grid gap-4 text-center fade-in">
-          <span className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-[var(--lilac,#A493E7)] text-[#151519] pulse" style={{ background: "#A493E7" }}>
-            <Icon name="check" className="h-8 w-8" strokeWidth={2.2} />
-          </span>
-          <h2 className="text-[26px]">Picked up.</h2>
+          <Orb emotion={drop.emotion} seed={drop.id} size={80} className="mx-auto pulse" />
+          <h2 className="text-[26px]">{done.created > 0 ? "In your Archive." : "Already in your Archive."}</h2>
           <p className="text-muted">
-            {done.count === 1 ? "1 memory" : `${done.count} memories`} saved to {done.collection === "sample" ? "your Sample collection" : "your private archive"}. The
-            original Drop stays available to others.
+            {done.created === 0 ? "Nothing new was saved." : `${done.created === 1 ? "1 song" : `${done.created} songs`} saved to your private Archive.`}
+            {done.existing > 0 ? ` ${done.existing} ${done.existing === 1 ? "was" : "were"} already there.` : ""} The original Drop stays available to others.
           </p>
-          <ButtonLink href="/archive?tab=picked" block>View in my archive</ButtonLink>
+          <ButtonLink href="/archive?tab=picked" block>View in my Archive</ButtonLink>
           <Button variant="ghost" block onClick={onClose}>Keep exploring</Button>
         </div>
       ) : (
@@ -83,13 +75,11 @@ export function PickupSheet({ drop, open, onClose, onDone }: { drop: PublicDrop 
             <SongArt seed={drop.id} emotion={drop.emotion} size={58} />
             <div className="min-w-0">
               <h2 className="break-words text-[24px]">{drop.title}</h2>
-              <p className="meta">{drop.place.name} · {drop.alias || "Anonymous listener"}</p>
+              <p className="meta">{drop.place.name} · {drop.contentSource === "curated" ? "Soundscape Picks" : drop.alias || "Anonymous listener"}</p>
             </div>
           </div>
-          {drop.origin === "sample" && (
-            <Notice tone="warn">This is a fictional sample Drop. Picking it up saves to your Sample collection, not My memories.</Notice>
-          )}
-          {before && <Notice tone="info">You picked this up before. Picking up again saves a new memory.</Notice>}
+          {allSaved && <Notice tone="info">Everything here is already in your Archive.</Notice>}
+          {!allSaved && saved.size > 0 && <Notice tone="info">{saved.size} of {drop.items.length} already in your Archive — choose from the rest.</Notice>}
           <div>
             {noSongs ? (
               <p className="meta">The song wasn&apos;t identified. You&apos;ll keep the moment and can add the song later.</p>
@@ -97,7 +87,8 @@ export function PickupSheet({ drop, open, onClose, onDone }: { drop: PublicDrop 
               <fieldset>
                 <legend className="mb-1 text-[13px] font-semibold">Choose songs</legend>
                 {drop.items.map((t, i) => {
-                  const checked = selected.includes(t.position);
+                  const isSaved = saved.has(t.position);
+                  const checked = isSaved || selected.includes(t.position);
                   return (
                     <TrackRow
                       key={t.position}
@@ -106,13 +97,17 @@ export function PickupSheet({ drop, open, onClose, onDone }: { drop: PublicDrop 
                       emotion={drop.emotion}
                       from="pickup_sheet"
                       trailing={
-                        <input
-                          type="checkbox"
-                          className="h-5 w-5 accent-[var(--accent)]"
-                          checked={checked}
-                          aria-label={`Pick up ${t.title}`}
-                          onChange={() => setSelected((s) => (checked ? s.filter((x) => x !== t.position) : [...s, t.position]))}
-                        />
+                        isSaved ? (
+                          <span className="tag inline-flex items-center gap-1"><Icon name="check" className="h-3.5 w-3.5" /> In Archive</span>
+                        ) : (
+                          <input
+                            type="checkbox"
+                            className="h-5 w-5 accent-[var(--accent)]"
+                            checked={checked}
+                            aria-label={`Pick up ${t.title}`}
+                            onChange={() => setSelected((s) => (checked ? s.filter((x) => x !== t.position) : [...s, t.position]))}
+                          />
+                        )
                       }
                     />
                   );
@@ -120,21 +115,22 @@ export function PickupSheet({ drop, open, onClose, onDone }: { drop: PublicDrop 
               </fieldset>
             )}
           </div>
-          <div className="grid gap-3 rounded-2xl border border-private-line bg-private p-4">
-            <div className="flex items-center justify-between gap-2">
-              <b className="text-private-ink">Make it yours</b>
-              <span className="tag tag-private"><Icon name="lock" className="h-3 w-3" /> Only you</span>
+          {!allSaved && (
+            <div className="grid gap-3 rounded-2xl border border-private-line bg-private p-4">
+              <div className="flex items-center justify-between gap-2">
+                <b className="text-private-ink">Make it yours</b>
+                <span className="tag tag-private"><Icon name="lock" className="h-3 w-3" /> Only you</span>
+              </div>
+              <EmotionPicker value={emotion} onChange={setEmotion} label="Your feeling (optional)" />
+              <label className="grid gap-1.5 text-[13px] font-semibold">
+                Your own reflection (optional)
+                <textarea className="input font-normal" maxLength={NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why does this stay with you?" />
+              </label>
+              <p className="meta">Saved separately from the original story. The person who left this Drop never sees it.</p>
             </div>
-            <EmotionPicker value={emotion} onChange={setEmotion} label="Your feeling (optional)" />
-            <label className="grid gap-1.5 text-[13px] font-semibold">
-              Your own reflection (optional)
-              <textarea className="input font-normal" maxLength={NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why does this stay with you?" />
-            </label>
-            <p className="meta">Saved separately from the original story. The person who left this Drop never sees it.</p>
-          </div>
-          {error && <Notice tone="error">{error}</Notice>}
-          <Button block onClick={submit} disabled={busy || (!noSongs && n === 0)}>
-            {busy ? "Picking up…" : noSongs ? "Pick up this moment" : n === 0 ? "Select a song" : `Pick up ${n} ${n === 1 ? "song" : "songs"}`}
+          )}
+          <Button block onClick={submit} disabled={busy || allSaved || (!noSongs && n === 0)}>
+            {busy ? "Saving…" : allSaved ? "Already in your Archive" : noSongs ? "Pick up this moment" : n === 0 ? "Select a song" : `Pick up ${n} ${n === 1 ? "song" : "songs"}`}
           </Button>
           <p className="meta text-center">A collected song is saved as a discovery on Soundscape — not as music you heard at this place.</p>
         </>

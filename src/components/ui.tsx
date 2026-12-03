@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
-import { coverDataUrl } from "@/lib/coverArt";
-import { EMOTION_STYLES, emotionColor, emotionLabel } from "@/lib/domain/emotions";
+import { emotionColor, emotionLabel } from "@/lib/domain/emotions";
+import { useOrbUrl } from "@/lib/mood/orbs";
+import { core, ITEM_DEPTH, moodKey, type Depth } from "@/lib/mood/rules";
 import { EMOTIONS, type Emotion, type TrackInfo } from "@/lib/domain/types";
 
 export function cx(...c: (string | false | null | undefined)[]) {
@@ -94,9 +95,9 @@ export function EmotionDot({ emotion, size = 10 }: { emotion: Emotion | null; si
 
 export function EmotionTag({ emotion, className }: { emotion: Emotion | null; className?: string }) {
   return (
-    <span className={cx("tag emo-soft", className)} style={{ ["--mood" as string]: emotionColor(emotion) }}>
+    <span className={cx("tag", className)}>
       <EmotionDot emotion={emotion} size={8} />
-      {emotion ? EMOTION_STYLES[emotion].label : "No feeling"}
+      {emotionLabel(emotion)}
     </span>
   );
 }
@@ -138,7 +139,7 @@ export function EmotionPicker({
             style={{ ["--mood" as string]: emotionColor(e) }}
           >
             <EmotionDot emotion={e} size={10} />
-            {EMOTION_STYLES[e].label}
+            {emotionLabel(e)}
           </button>
         );
       })}
@@ -152,37 +153,104 @@ export function EmotionPicker({
   );
 }
 
-/** Provider artwork when the recognition service returned it; otherwise original generated cover art. */
-export function SongArt({
-  track,
-  seed,
-  emotion = null,
+/**
+ * Mood orb (kit v2): the emotion's colour layer rendered with the progressive edge blur and grain at this exact
+ * size and pixel density (src/lib/mood). `depth` 1 (light) → 4 (deep); single songs/memories/Drops use the
+ * designer's base orb (depth 3), places and groups pass the depth from the depth rule. While it renders, a faint
+ * disc in the feeling's colour holds the space (no gradient imitation).
+ */
+export function Orb({
+  emotion,
+  depth = ITEM_DEPTH,
   size = 56,
   className,
-  rounded = "rounded-[10px]",
+  alt = "",
+}: {
+  emotion: Emotion | null;
+  depth?: Depth;
+  size?: number;
+  className?: string;
+  alt?: string;
+  /** accepted for older call sites; v2 orbs have no per-item variants */
+  seed?: string;
+}) {
+  const key = moodKey(emotion);
+  const url = useOrbUrl(key, depth, size);
+  if (!url) {
+    return (
+      <span aria-hidden={alt ? undefined : true} role={alt ? "img" : undefined} aria-label={alt || undefined}
+        className={cx("orb-ph", className)} style={{ width: size, height: size, ["--ph" as string]: core(key, depth) }} />
+    );
+  }
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={url} alt={alt} width={size} height={size} className={cx("orb-img", className)} style={{ width: size, height: size }} draggable={false} />;
+}
+
+/** Orb inside an SVG (Sound Field, Musical World), centred on (0,0). */
+export function SvgOrb({ emotion, depth = ITEM_DEPTH, size }: { emotion: Emotion | null; depth?: Depth; size: number }) {
+  const key = moodKey(emotion);
+  const url = useOrbUrl(key, depth, size);
+  return url ? (
+    <image href={url} x={-size / 2} y={-size / 2} width={size} height={size} />
+  ) : (
+    <circle r={size * 0.435} fill={core(key, depth)} opacity={0.22} />
+  );
+}
+
+/** Orb sized to its container (covers, heroes). Sizes are bucketed so the render cache stays small. */
+function FillOrb({ emotion, depth, ratio = 0.78, max = 320 }: { emotion: Emotion | null; depth: Depth; ratio?: number; max?: number }) {
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
+  const [size, setSize] = useState(0);
+  useEffect(() => {
+    if (!box) return;
+    const ro = new ResizeObserver(([e]) => {
+      const s = Math.min(e.contentRect.width, e.contentRect.height) * ratio;
+      setSize(Math.max(48, Math.min(max, Math.round(s / 16) * 16)));
+    });
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [box, ratio, max]);
+  return <div ref={setBox} className="grid h-full w-full place-items-center">{size > 0 && <Orb emotion={emotion} depth={depth} size={size} />}</div>;
+}
+
+/**
+ * Song / memory / collection thumbnail = mood orb. `depth` defaults to the base orb (3); pass the depth rule's
+ * result for groups. `preferArtwork` shows the provider's album art instead when one exists (memory detail).
+ * `size="fill"` = an orb centred in a quiet panel, sized to the panel.
+ */
+export function SongArt({
+  track,
+  emotion = null,
+  depth = ITEM_DEPTH,
+  size = 56,
+  className,
+  rounded = "rounded-[16px]",
+  preferArtwork,
 }: {
   track?: Pick<TrackInfo, "title" | "artist" | "artworkUrl"> | null;
   seed?: string;
   emotion?: Emotion | null;
+  depth?: Depth;
   size?: number | "fill";
   className?: string;
   rounded?: string;
+  preferArtwork?: boolean;
 }) {
-  const src = track?.artworkUrl || coverDataUrl(seed ?? (track ? `${track.title}|${track.artist}` : "moment"), emotion);
-  const style = size === "fill" ? undefined : { width: size, height: size };
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
-      alt=""
-      width={size === "fill" ? undefined : size}
-      height={size === "fill" ? undefined : size}
-      className={cx("shrink-0 object-cover", rounded, size === "fill" && "h-full w-full", className)}
-      style={style}
-      referrerPolicy="no-referrer"
-      loading="lazy"
-    />
-  );
+  if (preferArtwork && track?.artworkUrl && size !== "fill") {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={track.artworkUrl} alt="" width={size} height={size} className={cx("shrink-0 object-cover", rounded, className)}
+        style={{ width: size, height: size }} referrerPolicy="no-referrer" loading="lazy" />
+    );
+  }
+  if (size === "fill") {
+    return (
+      <div className={cx("h-full w-full bg-soft", rounded, className)}>
+        <FillOrb emotion={emotion} depth={depth} />
+      </div>
+    );
+  }
+  return <Orb emotion={emotion} depth={depth} size={size} className={className} />;
 }
 
 /** Resolves a stored photo path to a displayable URL (signed URL in live mode, object URL in demo). */
@@ -306,7 +374,7 @@ export function PageIntro({ eyebrow, title, subtitle, action }: { eyebrow?: stri
     <section className="mb-6 mt-2 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0 max-w-[760px]">
         {eyebrow && <div className="eyebrow">{eyebrow}</div>}
-        <h1 className="mt-2.5 text-[38px] sm:text-[52px] lg:text-[60px]">{title}</h1>
+        <h1 className="mt-2 text-[28px] sm:text-[36px] lg:text-[40px]">{title}</h1>
         {subtitle && <p className="mt-2.5 max-w-[560px] text-[15px] leading-relaxed text-muted">{subtitle}</p>}
       </div>
       {action && <div className="hidden sm:block">{action}</div>}
@@ -317,7 +385,7 @@ export function PageIntro({ eyebrow, title, subtitle, action }: { eyebrow?: stri
 export function SectionTitle({ children, aside, id }: { children: ReactNode; aside?: ReactNode; id?: string }) {
   return (
     <div className="mb-3 mt-8 flex items-end justify-between gap-3">
-      <h2 id={id} className="text-[24px]">{children}</h2>
+      <h2 id={id} className="text-[20px]">{children}</h2>
       {aside && <div className="meta text-right">{aside}</div>}
     </div>
   );

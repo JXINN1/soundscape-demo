@@ -1,0 +1,3028 @@
+{
+  "schemaVersion": "soundscape-seed-handoff/1.0",
+  "catalogVersion": "kaist-beta-v1",
+  "preparedOn": "2026-12-03",
+  "product": "Soundscape",
+  "purpose": "Implementation input for a unified shared KAIST beta field; not a production database import.",
+  "field": {
+    "key": "kaist",
+    "name": "KAIST Shared Field",
+    "isOnlyBetaSharedField": true,
+    "remoteBrowseAndPickup": true,
+    "physicalPresenceRequired": false,
+    "publicPublicationRule": "Worldwide private Soundmarks remain allowed. Public sharing is allowed at arbitrary user pins inside the active, reviewed KAIST beta service polygon, validated server-side. The ten seed hubs are initial discovery anchors, not a publication whitelist. Recipients need no physical GPS presence to browse or pick up eligible field Drops.",
+    "fitBounds": [
+      [
+        36.3654,
+        127.3556
+      ],
+      [
+        36.3763,
+        127.3689
+      ]
+    ],
+    "fitBoundsCoordinateOrder": "Leaflet [lat,lng]",
+    "provisionalPreviewFootprint": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            127.3556,
+            36.3654
+          ],
+          [
+            127.3689,
+            36.3654
+          ],
+          [
+            127.3689,
+            36.3763
+          ],
+          [
+            127.3556,
+            36.3763
+          ],
+          [
+            127.3556,
+            36.3654
+          ]
+        ]
+      ],
+      "coordinateOrder": "GeoJSON [lng,lat]",
+      "status": "design_proposal_needs_boundary_review",
+      "securityUse": "Do not use this broad viewport rectangle as a verified campus boundary or as the sole publication authorization check."
+    },
+    "publicationBoundaryStatus": "Finalize a versioned application service polygon against the real basemap before live publication. The provisionalPreviewFootprint below is a viewport proposal, not the production authorization polygon.",
+    "publicationBoundaryGeoJSON": null
+  },
+  "invariants": {
+    "placeCount": 10,
+    "dropCount": 50,
+    "tracksPerDrop": 1,
+    "dropsPerPlace": 5,
+    "distinctSpotifyTracks": 50,
+    "seedPlaylistDuplicates": 0,
+    "emotionKeys": [
+      "sad",
+      "anger",
+      "romantic",
+      "happy",
+      "nostalgic",
+      "excited",
+      "unspecified"
+    ],
+    "storedUnspecified": null
+  },
+  "seedRules": [
+    "Use stable seed keys or deterministic database UUIDs and idempotent upserts.",
+    "Never seed fabricated listeners, pickup/listen counts, rankings, relative timestamps, real-user recollections, or fake Spotify popularity.",
+    "Create each of the 50 songs as one pickup-able Drop; a place playlist is a view over those five existing Drops, not five additional duplicate Drops.",
+    "Keep curation provenance visible in a quiet badge; do not restore separate sample/private map modes.",
+    "Curated records may earn real pickups after publication; exclude the system curator from human-contributor leaderboards.",
+    "Always preserve user Soundmarks, publications, Pickups and existing collection provenance during catalog cleanup.",
+    "Check all provisional anchors on the map and use publicly appropriate exterior points before live launch."
+  ],
+  "places": [
+    {
+      "key": "kaist-duck-pond",
+      "name": "Duck Pond · KAIST",
+      "nameKo": "오리연못",
+      "buildingCode": null,
+      "lat": 36.36806,
+      "lng": 127.36222,
+      "coordinateBasis": "Provisional pond vicinity from published research sampling coordinates; shore-side public anchor needs visual check.",
+      "coordinateSource": "https://koreascience.or.kr/article/JAKO201301671903828.pdf",
+      "identitySources": [
+        "https://www.kaist.ac.kr/en/html/kaist/01.html"
+      ],
+      "collectionTitle": "By the water",
+      "vibe": "Reflective, sentimental, gentle",
+      "recommendedAnchor": "Public path or seating beside the pond, never the water surface",
+      "fieldKey": "kaist",
+      "order": 1,
+      "approximate": true,
+      "coordinateVerification": "provisional_requires_visual_check",
+      "nameVerification": "identified_in_KAIST_official_sources",
+      "accessVerification": "outside_hub_proposed_not_site_inspected",
+      "expectedSeedTrackCount": 5
+    },
+    {
+      "key": "kaist-library",
+      "name": "Academic Cultural Complex (E9) · KAIST",
+      "nameKo": "학술문화관 앞",
+      "buildingCode": "E9",
+      "lat": 36.36935,
+      "lng": 127.36269,
+      "coordinateBasis": "OSM-derived building centroid; move to public exterior entrance/path after visual check.",
+      "coordinateSource": "https://mapcarta.com/W1215432908",
+      "identitySources": [
+        "https://kaist.ac.kr/en/img/content/Campus_map.pdf",
+        "https://www.kaist.ac.kr/en/html/kaist/01.html"
+      ],
+      "collectionTitle": "Between pages",
+      "vibe": "Instrumental, quiet, reflective",
+      "recommendedAnchor": "Exterior library forecourt",
+      "fieldKey": "kaist",
+      "order": 2,
+      "approximate": true,
+      "coordinateVerification": "provisional_requires_visual_check",
+      "nameVerification": "identified_in_KAIST_official_sources",
+      "accessVerification": "outside_hub_proposed_not_site_inspected",
+      "expectedSeedTrackCount": 5
+    },
+    {
+      "key": "kaist-student-center",
+      "name": "Chang Young Shin Student Center (N13-1) · KAIST",
+      "nameKo": "장영신학생회관 앞",
+      "buildingCode": "N13-1",
+      "lat": 36.37318,
+      "lng": 127.36064,
+      "coordinateBasis": "OSM-derived building centroid; corroborated by KAIST student wiki 36.37317,127.36062.",
+      "coordinateSource": "https://mapcarta.com/W456884323",
+      "identitySources": [
+        "https://kaist.ac.kr/en/img/content/Campus_map.pdf",
+        "https://student.kaist.ac.kr/w/index.php?title=%EC%8B%A0%ED%95%99%EA%B4%80"
+      ],
+      "collectionTitle": "Between classes",
+      "vibe": "Bright, friendly, lively",
+      "recommendedAnchor": "Public student-center plaza",
+      "fieldKey": "kaist",
+      "order": 3,
+      "approximate": true,
+      "coordinateVerification": "provisional_requires_visual_check",
+      "nameVerification": "identified_in_KAIST_official_sources",
+      "accessVerification": "outside_hub_proposed_not_site_inspected",
+      "expectedSeedTrackCount": 5
+    },
+    {
+      "key": "kaist-outdoor-theater",
+      "name": "Outdoor Theater (W9) · KAIST",
+      "nameKo": "노천극장",
+      "buildingCode": "W9",
+      "lat": 36.37077,
+      "lng": 127.35796,
+      "coordinateBasis": "OSM-derived theater centroid. Existing source longitude 127.3655 is inconsistent with west-side W9; verify corrected anchor.",
+      "coordinateSource": "https://mapcarta.com/W78058716",
+      "identitySources": [
+        "https://kaist.ac.kr/en/img/content/Campus_map.pdf"
+      ],
+      "collectionTitle": "One more chorus",
+      "vibe": "Anthemic, shared, energetic",
+      "recommendedAnchor": "Public approach or seating, not restricted stage",
+      "fieldKey": "kaist",
+      "order": 4,
+      "approximate": true,
+      "coordinateVerification": "provisional_requires_visual_check",
+      "nameVerification": "identified_in_KAIST_official_sources",
+      "accessVerification": "outside_hub_proposed_not_site_inspected",
+      "expectedSeedTrackCount": 5
+    },
+    {
+      "key": "kaist-international-center",
+      "name": "International Center cafés (W2-1) · KAIST",
+      "nameKo": "인터내셔널센터 카페 앞",
+      "buildingCode": "W2-1",
+      "lat": 36.36749,
+      "lng": 127.36046,
+      "coordinateBasis": "OSM-derived building centroid; exterior café-side anchor needs visual check.",
+      "coordinateSource": "https://mapcarta.com/W219734361",
+      "identitySources": [
+        "https://kaist.ac.kr/en/img/content/Campus_map.pdf",
+        "https://www.kaist.ac.kr/en/html/campus/053605.html"
+      ],
+      "collectionTitle": "A coffee-sized pause",
+      "vibe": "Warm, playful, intimate",
+      "recommendedAnchor": "Exterior path/seating by International Center",
+      "legacyKeyReview": "kaist-cafe-street is a vague current hub. Refine or alias only curator/catalog content after review; never silently move user memories.",
+      "fieldKey": "kaist",
+      "order": 5,
+      "approximate": true,
+      "coordinateVerification": "provisional_requires_visual_check",
+      "nameVerification": "identified_in_KAIST_official_sources",
+      "accessVerification": "outside_hub_proposed_not_site_inspected",
+      "expectedSeedTrackCount": 5
+    },
+    {
+      "key": "kaist-main-gate",
+      "name": "Main Gate (E1) · KAIST",
+      "nameKo": "정문",
+      "buildingCode": "E1",
+      "lat": 36.36585,
+      "lng": 127.36375,
+      "coordinateBasis": "Proposed approximate pedestrian-side anchor near photographed main entrance; not a surveyed gate coordinate.",
+      "coordinateSource": "https://commons.wikimedia.org/wiki/File:KAIST_Main_entrance.jpg",
+      "identitySources": [
+        "https://kaist.ac.kr/en/img/content/Campus_map.pdf",
+        "https://www.kaist.ac.kr/en/html/kaist/01.html"
+      ],
+      "collectionTitle": "Arrivals & departures",
+      "vibe": "Hopeful, nostalgic, forward-looking",
+      "recommendedAnchor": "Campus-side pedestrian path, not vehicle lane",
+      "fieldKey": "kaist",
+      "order": 6,
+      "approximate": true,
+      "coordinateVerification": "provisional_requires_visual_check",
+      "nameVerification": "identified_in_KAIST_official_sources",
+      "accessVerification": "outside_hub_proposed_not_site_inspected",
+      "expectedSeedTrackCount": 5
+    },
+    {
+      "key": "kaist-auditorium",
+      "name": "Auditorium (E15) · KAIST",
+      "nameKo": "대강당 앞",
+      "buildingCode": "E15",
+      "lat": 36.37207,
+      "lng": 127.36303,
+      "coordinateBasis": "OSM-derived building centroid; public forecourt anchor needs visual check.",
+      "coordinateSource": "https://mapcarta.com/W78058751",
+      "identitySources": [
+        "https://kaist.ac.kr/en/img/content/Campus_map.pdf"
+      ],
+      "collectionTitle": "After the lights fade",
+      "vibe": "Emotive, reflective, romantic",
+      "recommendedAnchor": "Exterior auditorium forecourt",
+      "fieldKey": "kaist",
+      "order": 7,
+      "approximate": true,
+      "coordinateVerification": "provisional_requires_visual_check",
+      "nameVerification": "identified_in_KAIST_official_sources",
+      "accessVerification": "outside_hub_proposed_not_site_inspected",
+      "expectedSeedTrackCount": 5
+    },
+    {
+      "key": "kaist-east-stadium",
+      "name": "East Stadium (E17) · KAIST",
+      "nameKo": "동측 운동장",
+      "buildingCode": "E17",
+      "lat": 36.36956,
+      "lng": 127.36844,
+      "coordinateBasis": "OSM-derived sports-field centroid; choose an accessible perimeter path before launch.",
+      "coordinateSource": "https://mapcarta.com/W1529523893",
+      "identitySources": [
+        "https://kaist.ac.kr/en/img/content/Campus_map.pdf",
+        "https://sports.kaist.ac.kr/pages/sub/sub_0301"
+      ],
+      "collectionTitle": "Let the day out",
+      "vibe": "Cathartic, forceful, energizing",
+      "recommendedAnchor": "Perimeter path, never the playing area or moving traffic",
+      "fieldKey": "kaist",
+      "order": 8,
+      "approximate": true,
+      "coordinateVerification": "provisional_requires_visual_check",
+      "nameVerification": "identified_in_KAIST_official_sources",
+      "accessVerification": "outside_hub_proposed_not_site_inspected",
+      "expectedSeedTrackCount": 5
+    },
+    {
+      "key": "kaist-sports-complex",
+      "name": "Lyu Keun Chul Sports Complex (N3) · KAIST",
+      "nameKo": "류근철스포츠컴플렉스 앞",
+      "buildingCode": "N3",
+      "lat": 36.37247,
+      "lng": 127.36159,
+      "coordinateBasis": "OSM-derived building centroid; exterior plaza anchor needs visual check.",
+      "coordinateSource": "https://mapcarta.com/W78058758",
+      "identitySources": [
+        "https://kaist.ac.kr/en/img/content/Campus_map.pdf",
+        "https://www.kaist.ac.kr/en/html/kaist/01.html",
+        "https://sports.kaist.ac.kr/pages/sub/sub_0301"
+      ],
+      "collectionTitle": "Keep the momentum",
+      "vibe": "Upbeat, buoyant, celebratory",
+      "recommendedAnchor": "Exterior sports-complex plaza",
+      "fieldKey": "kaist",
+      "order": 9,
+      "approximate": true,
+      "coordinateVerification": "provisional_requires_visual_check",
+      "nameVerification": "identified_in_KAIST_official_sources",
+      "accessVerification": "outside_hub_proposed_not_site_inspected",
+      "expectedSeedTrackCount": 5
+    },
+    {
+      "key": "kaist-east-gate",
+      "name": "East Gate (N0) · KAIST",
+      "nameKo": "동문",
+      "buildingCode": "N0",
+      "lat": 36.37315,
+      "lng": 127.3666,
+      "coordinateBasis": "Proposed approximate map-design anchor inferred from campus schematic; exact gate coordinate unresolved.",
+      "coordinateSource": "https://kaist.ac.kr/en/img/content/Campus_map.pdf",
+      "identitySources": [
+        "https://kaist.ac.kr/en/img/content/Campus_map.pdf",
+        "https://kaist.ac.kr/en/html/kaist/01200201.html"
+      ],
+      "collectionTitle": "The long way back",
+      "vibe": "Evening, reflective, vivid",
+      "recommendedAnchor": "Campus-side pedestrian approach; highest-priority coordinate review",
+      "fieldKey": "kaist",
+      "order": 10,
+      "approximate": true,
+      "coordinateVerification": "provisional_requires_visual_check",
+      "nameVerification": "identified_in_KAIST_official_sources",
+      "accessVerification": "outside_hub_proposed_not_site_inspected",
+      "expectedSeedTrackCount": 5
+    }
+  ],
+  "drops": [
+    {
+      "seedKey": "kaist-beta-v1-01",
+      "placeKey": "kaist-duck-pond",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Through the Night",
+      "emotion": "sad",
+      "emotionKeyForDisplay": "sad",
+      "note": "A quiet companion for a slow loop beside the pond.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Through the Night",
+          "artist": "IU",
+          "spotifyTrackId": "3P3UA61WRQqwCXaoFOTENd",
+          "spotifyUrl": "https://open.spotify.com/track/3P3UA61WRQqwCXaoFOTENd",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/3P3UA61WRQqwCXaoFOTENd",
+          "spotifySearchUrl": "https://open.spotify.com/search/Through%20the%20Night%20IU",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/3P3UA61WRQqwCXaoFOTENd",
+            "sourceRef": "turn649995984search5",
+            "readablePageRetrieved": true,
+            "openRef": "turn683915657view0"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": [
+        "밤편지",
+        "아이유"
+      ]
+    },
+    {
+      "seedKey": "kaist-beta-v1-02",
+      "placeKey": "kaist-duck-pond",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Spring Day",
+      "emotion": "nostalgic",
+      "emotionKeyForDisplay": "nostalgic",
+      "note": "For thinking about friends who are somewhere else this semester.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Spring Day",
+          "artist": "BTS",
+          "spotifyTrackId": "2j1fFjWHCI9KJSwcuYAOyF",
+          "spotifyUrl": "https://open.spotify.com/track/2j1fFjWHCI9KJSwcuYAOyF",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/2j1fFjWHCI9KJSwcuYAOyF",
+          "spotifySearchUrl": "https://open.spotify.com/search/Spring%20Day%20BTS",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/2j1fFjWHCI9KJSwcuYAOyF",
+            "sourceRef": "turn649995984search40",
+            "readablePageRetrieved": true,
+            "openRef": "turn683915657view1"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": [
+        "봄날",
+        "방탄소년단"
+      ]
+    },
+    {
+      "seedKey": "kaist-beta-v1-03",
+      "placeKey": "kaist-duck-pond",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Anchor",
+      "emotion": "sad",
+      "emotionKeyForDisplay": "sad",
+      "note": "A softer pause before returning to the rest of the day.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Anchor",
+          "artist": "Novo Amor",
+          "spotifyTrackId": "7qH9Z4dJEN0l9bidizW7fq",
+          "spotifyUrl": "https://open.spotify.com/track/7qH9Z4dJEN0l9bidizW7fq",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/7qH9Z4dJEN0l9bidizW7fq",
+          "spotifySearchUrl": "https://open.spotify.com/search/Anchor%20Novo%20Amor",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/intl-de/track/7qH9Z4dJEN0l9bidizW7fq",
+            "sourceRef": "turn649995984search1",
+            "readablePageRetrieved": true,
+            "openRef": "turn683915657view2"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-04",
+      "placeKey": "kaist-duck-pond",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Bloom (Online Bonus Track)",
+      "emotion": "romantic",
+      "emotionKeyForDisplay": "romantic",
+      "note": "A gentle soundtrack for sharing a bench by the water.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Bloom (Online Bonus Track)",
+          "artist": "The Paper Kites",
+          "spotifyTrackId": "44alNkXsYnTyPnkMdohBcx",
+          "spotifyUrl": "https://open.spotify.com/track/44alNkXsYnTyPnkMdohBcx",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/44alNkXsYnTyPnkMdohBcx",
+          "spotifySearchUrl": "https://open.spotify.com/search/Bloom%20%28Online%20Bonus%20Track%29%20The%20Paper%20Kites",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/44alNkXsYnTyPnkMdohBcx",
+            "sourceRef": "turn649995984search13",
+            "readablePageRetrieved": true,
+            "openRef": "turn683915657view3"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-05",
+      "placeKey": "kaist-duck-pond",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Holocene",
+      "emotion": "nostalgic",
+      "emotionKeyForDisplay": "nostalgic",
+      "note": "For noticing small details on a familiar campus walk.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Holocene",
+          "artist": "Bon Iver",
+          "spotifyTrackId": "05lBuZWQ2OhQuzoCSIkvUF",
+          "spotifyUrl": "https://open.spotify.com/track/05lBuZWQ2OhQuzoCSIkvUF",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/05lBuZWQ2OhQuzoCSIkvUF",
+          "spotifySearchUrl": "https://open.spotify.com/search/Holocene%20Bon%20Iver",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/05lBuZWQ2OhQuzoCSIkvUF",
+            "sourceRef": "turn371967163search32",
+            "readablePageRetrieved": true,
+            "openRef": "turn683915657view4"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-06",
+      "placeKey": "kaist-library",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Nuvole Bianche",
+      "emotion": null,
+      "emotionKeyForDisplay": "unspecified",
+      "note": "Piano for a short break outside the library.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Nuvole Bianche",
+          "artist": "Ludovico Einaudi",
+          "spotifyTrackId": "3weNRklVDqb4Rr5MhKBR3D",
+          "spotifyUrl": "https://open.spotify.com/track/3weNRklVDqb4Rr5MhKBR3D",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/3weNRklVDqb4Rr5MhKBR3D",
+          "spotifySearchUrl": "https://open.spotify.com/search/Nuvole%20Bianche%20Ludovico%20Einaudi",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/3weNRklVDqb4Rr5MhKBR3D?theme=0",
+            "sourceRef": "turn404863511search2",
+            "readablePageRetrieved": true,
+            "openRef": "turn776823819view0"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-07",
+      "placeKey": "kaist-library",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "A Walk",
+      "emotion": null,
+      "emotionKeyForDisplay": "unspecified",
+      "note": "An instrumental reset between study sessions.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "A Walk",
+          "artist": "Tycho",
+          "spotifyTrackId": "6koWevx9MqN6efQ6qreIbm",
+          "spotifyUrl": "https://open.spotify.com/track/6koWevx9MqN6efQ6qreIbm",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/6koWevx9MqN6efQ6qreIbm",
+          "spotifySearchUrl": "https://open.spotify.com/search/A%20Walk%20Tycho",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/6koWevx9MqN6efQ6qreIbm",
+            "sourceRef": "turn371967163search4",
+            "readablePageRetrieved": true,
+            "openRef": "turn683915657view6"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-08",
+      "placeKey": "kaist-library",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Weightless",
+      "emotion": null,
+      "emotionKeyForDisplay": "unspecified",
+      "note": "An open-ended soundscape for sitting still for a moment.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Weightless",
+          "artist": "Marconi Union",
+          "spotifyTrackId": "6kkwzB6hXLIONkEk9JciA6",
+          "spotifyUrl": "https://open.spotify.com/track/6kkwzB6hXLIONkEk9JciA6",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/6kkwzB6hXLIONkEk9JciA6",
+          "spotifySearchUrl": "https://open.spotify.com/search/Weightless%20Marconi%20Union",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/6kkwzB6hXLIONkEk9JciA6",
+            "sourceRef": "turn371967163search3",
+            "readablePageRetrieved": true,
+            "openRef": "turn683915657view7"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-09",
+      "placeKey": "kaist-library",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "River Flows In You",
+      "emotion": "romantic",
+      "emotionKeyForDisplay": "romantic",
+      "note": "A piano piece for the walk back after meeting someone.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "River Flows In You",
+          "artist": "Yiruma",
+          "spotifyTrackId": "2agBDIr9MYDUducQPC1sFU",
+          "spotifyUrl": "https://open.spotify.com/track/2agBDIr9MYDUducQPC1sFU",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/2agBDIr9MYDUducQPC1sFU",
+          "spotifySearchUrl": "https://open.spotify.com/search/River%20Flows%20In%20You%20Yiruma",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/2agBDIr9MYDUducQPC1sFU",
+            "sourceRef": "turn441845481search3",
+            "readablePageRetrieved": true,
+            "openRef": "turn501460766view2"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": [
+        "이루마"
+      ]
+    },
+    {
+      "seedKey": "kaist-beta-v1-10",
+      "placeKey": "kaist-library",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "To Build A Home",
+      "emotion": "nostalgic",
+      "emotionKeyForDisplay": "nostalgic",
+      "note": "For thinking about the places that start to feel like home.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "To Build A Home",
+          "artist": "The Cinematic Orchestra, Patrick Watson",
+          "spotifyTrackId": "6LK4QAJzm6wPWITxSftVhG",
+          "spotifyUrl": "https://open.spotify.com/track/6LK4QAJzm6wPWITxSftVhG",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/6LK4QAJzm6wPWITxSftVhG",
+          "spotifySearchUrl": "https://open.spotify.com/search/To%20Build%20A%20Home%20The%20Cinematic%20Orchestra%2C%20Patrick%20Watson",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/6LK4QAJzm6wPWITxSftVhG",
+            "sourceRef": "turn254341283search6",
+            "readablePageRetrieved": true,
+            "openRef": "turn683915657view9"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-11",
+      "placeKey": "kaist-student-center",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Every Summertime",
+      "emotion": "happy",
+      "emotionKeyForDisplay": "happy",
+      "note": "A bright choice for catching up with friends between classes.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Every Summertime",
+          "artist": "NIKI",
+          "spotifyTrackId": "68HocO7fx9z0MgDU0ZPHro",
+          "spotifyUrl": "https://open.spotify.com/track/68HocO7fx9z0MgDU0ZPHro",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/68HocO7fx9z0MgDU0ZPHro",
+          "spotifySearchUrl": "https://open.spotify.com/search/Every%20Summertime%20NIKI",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/68HocO7fx9z0MgDU0ZPHro",
+            "sourceRef": "turn254341283search22",
+            "readablePageRetrieved": true,
+            "openRef": "turn683915657view9"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-12",
+      "placeKey": "kaist-student-center",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Sunday Morning",
+      "emotion": "happy",
+      "emotionKeyForDisplay": "happy",
+      "note": "For an unhurried break in the student-center plaza.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Sunday Morning",
+          "artist": "Maroon 5",
+          "spotifyTrackId": "1YI0uK36eupTmw9F8kHysr",
+          "spotifyUrl": "https://open.spotify.com/track/1YI0uK36eupTmw9F8kHysr",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/1YI0uK36eupTmw9F8kHysr",
+          "spotifySearchUrl": "https://open.spotify.com/search/Sunday%20Morning%20Maroon%205",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/1YI0uK36eupTmw9F8kHysr",
+            "sourceRef": "turn254341283search28",
+            "readablePageRetrieved": true,
+            "openRef": "turn439995544view1"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-13",
+      "placeKey": "kaist-student-center",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Blueming",
+      "emotion": "excited",
+      "emotionKeyForDisplay": "excited",
+      "note": "A little burst of color before the next class.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Blueming",
+          "artist": "IU",
+          "spotifyTrackId": "4Dr2hJ3EnVh2Aaot6fRwDO",
+          "spotifyUrl": "https://open.spotify.com/track/4Dr2hJ3EnVh2Aaot6fRwDO",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/4Dr2hJ3EnVh2Aaot6fRwDO",
+          "spotifySearchUrl": "https://open.spotify.com/search/Blueming%20IU",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/4Dr2hJ3EnVh2Aaot6fRwDO",
+            "sourceRef": "turn188646468search28",
+            "readablePageRetrieved": true,
+            "openRef": "turn439995544view2"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": [
+        "블루밍",
+        "아이유"
+      ]
+    },
+    {
+      "seedKey": "kaist-beta-v1-14",
+      "placeKey": "kaist-student-center",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Hype Boy",
+      "emotion": "excited",
+      "emotionKeyForDisplay": "excited",
+      "note": "For a walk with friends that turns into a longer conversation.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Hype Boy",
+          "artist": "NewJeans",
+          "spotifyTrackId": "0a4MMyCrzT0En247IhqZbD",
+          "spotifyUrl": "https://open.spotify.com/track/0a4MMyCrzT0En247IhqZbD",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/0a4MMyCrzT0En247IhqZbD",
+          "spotifySearchUrl": "https://open.spotify.com/search/Hype%20Boy%20NewJeans",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/intl-ko/track/0a4MMyCrzT0En247IhqZbD",
+            "sourceRef": "turn188646468search3",
+            "readablePageRetrieved": true,
+            "openRef": "turn439995544view3"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": [
+        "뉴진스"
+      ]
+    },
+    {
+      "seedKey": "kaist-beta-v1-15",
+      "placeKey": "kaist-student-center",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Dance The Night",
+      "emotion": "happy",
+      "emotionKeyForDisplay": "happy",
+      "note": "A lighthearted soundtrack for finishing the day's work together.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Dance The Night",
+          "artist": "Dua Lipa",
+          "spotifyTrackId": "11C4y2Yz1XbHmaQwO06s9f",
+          "spotifyUrl": "https://open.spotify.com/track/11C4y2Yz1XbHmaQwO06s9f",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/11C4y2Yz1XbHmaQwO06s9f",
+          "spotifySearchUrl": "https://open.spotify.com/search/Dance%20The%20Night%20Dua%20Lipa",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/11C4y2Yz1XbHmaQwO06s9f",
+            "sourceRef": "turn188646468search15",
+            "readablePageRetrieved": true,
+            "openRef": "turn439995544view4"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-16",
+      "placeKey": "kaist-outdoor-theater",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Viva La Vida",
+      "emotion": "excited",
+      "emotionKeyForDisplay": "excited",
+      "note": "A big chorus for imagining the next outdoor performance.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Viva La Vida",
+          "artist": "Coldplay",
+          "spotifyTrackId": "1mea3bSkSGXuIRvnydlB5b",
+          "spotifyUrl": "https://open.spotify.com/track/1mea3bSkSGXuIRvnydlB5b",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/1mea3bSkSGXuIRvnydlB5b",
+          "spotifySearchUrl": "https://open.spotify.com/search/Viva%20La%20Vida%20Coldplay",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/1mea3bSkSGXuIRvnydlB5b?theme=0",
+            "sourceRef": "turn404863511search3",
+            "readablePageRetrieved": true,
+            "openRef": "turn439995544view5"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-17",
+      "placeKey": "kaist-outdoor-theater",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "한 페이지가 될 수 있게 Time of Our Life",
+      "emotion": "excited",
+      "emotionKeyForDisplay": "excited",
+      "note": "For a campus day you would like to remember with friends.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "한 페이지가 될 수 있게 Time of Our Life",
+          "artist": "DAY6",
+          "spotifyTrackId": "0EhdXt3y460mTRsi97Pyk5",
+          "spotifyUrl": "https://open.spotify.com/track/0EhdXt3y460mTRsi97Pyk5",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/0EhdXt3y460mTRsi97Pyk5",
+          "spotifySearchUrl": "https://open.spotify.com/search/%ED%95%9C%20%ED%8E%98%EC%9D%B4%EC%A7%80%EA%B0%80%20%EB%90%A0%20%EC%88%98%20%EC%9E%88%EA%B2%8C%20Time%20of%20Our%20Life%20DAY6",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/0EhdXt3y460mTRsi97Pyk5?locale=ko",
+            "sourceRef": "turn233202365search40",
+            "readablePageRetrieved": true,
+            "openRef": "turn776823819view2"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": [
+        "한 페이지가 될 수 있게",
+        "데이식스"
+      ]
+    },
+    {
+      "seedKey": "kaist-beta-v1-18",
+      "placeKey": "kaist-outdoor-theater",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Don't Look Back In Anger",
+      "emotion": "nostalgic",
+      "emotionKeyForDisplay": "nostalgic",
+      "note": "A singalong choice for the walk after an evening event.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Don't Look Back In Anger",
+          "artist": "Oasis",
+          "spotifyTrackId": "7ppPZa3TRUSGKaks9wH7VT",
+          "spotifyUrl": "https://open.spotify.com/track/7ppPZa3TRUSGKaks9wH7VT",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/7ppPZa3TRUSGKaks9wH7VT",
+          "spotifySearchUrl": "https://open.spotify.com/search/Don%27t%20Look%20Back%20In%20Anger%20Oasis",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/7ppPZa3TRUSGKaks9wH7VT",
+            "sourceRef": "turn233202365search16",
+            "readablePageRetrieved": true,
+            "openRef": "turn439995544view7"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-19",
+      "placeKey": "kaist-outdoor-theater",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Good Luck, Babe!",
+      "emotion": "excited",
+      "emotionKeyForDisplay": "excited",
+      "note": "For carrying a little stage energy into the rest of the evening.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Good Luck, Babe!",
+          "artist": "Chappell Roan",
+          "spotifyTrackId": "0WbMK4wrZ1wFSty9F7FCgu",
+          "spotifyUrl": "https://open.spotify.com/track/0WbMK4wrZ1wFSty9F7FCgu",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/0WbMK4wrZ1wFSty9F7FCgu",
+          "spotifySearchUrl": "https://open.spotify.com/search/Good%20Luck%2C%20Babe%21%20Chappell%20Roan",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/0WbMK4wrZ1wFSty9F7FCgu",
+            "sourceRef": "turn233202365search30",
+            "readablePageRetrieved": true,
+            "openRef": "turn439995544view8"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-20",
+      "placeKey": "kaist-outdoor-theater",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "APT.",
+      "emotion": "excited",
+      "emotionKeyForDisplay": "excited",
+      "note": "A playful pick for meeting up before a campus event.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "APT.",
+          "artist": "ROSÉ, Bruno Mars",
+          "spotifyTrackId": "4wJ5Qq0jBN4ajy7ouZIV1c",
+          "spotifyUrl": "https://open.spotify.com/track/4wJ5Qq0jBN4ajy7ouZIV1c",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/4wJ5Qq0jBN4ajy7ouZIV1c",
+          "spotifySearchUrl": "https://open.spotify.com/search/APT.%20ROS%C3%89%2C%20Bruno%20Mars",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/4wJ5Qq0jBN4ajy7ouZIV1c",
+            "sourceRef": "turn233202365search29",
+            "readablePageRetrieved": true,
+            "openRef": "turn439995544view9"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": [
+        "아파트",
+        "로제"
+      ]
+    },
+    {
+      "seedKey": "kaist-beta-v1-21",
+      "placeKey": "kaist-international-center",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "From The Start",
+      "emotion": "romantic",
+      "emotionKeyForDisplay": "romantic",
+      "note": "For the coffee break you hope will last a little longer.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "From The Start",
+          "artist": "Laufey",
+          "spotifyTrackId": "1Ukxccao1BlWrPhYkcXbwZ",
+          "spotifyUrl": "https://open.spotify.com/track/1Ukxccao1BlWrPhYkcXbwZ",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/1Ukxccao1BlWrPhYkcXbwZ",
+          "spotifySearchUrl": "https://open.spotify.com/search/From%20The%20Start%20Laufey",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/1Ukxccao1BlWrPhYkcXbwZ",
+            "sourceRef": "turn619276381search24",
+            "readablePageRetrieved": true,
+            "openRef": "turn439995544view9"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-22",
+      "placeKey": "kaist-international-center",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Best Part (feat. H.E.R.)",
+      "emotion": "romantic",
+      "emotionKeyForDisplay": "romantic",
+      "note": "A warm accompaniment for a quiet conversation.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Best Part (feat. H.E.R.)",
+          "artist": "Daniel Caesar, H.E.R.",
+          "spotifyTrackId": "1Q7EgiMOuwDcB0PJC6AzON",
+          "spotifyUrl": "https://open.spotify.com/track/1Q7EgiMOuwDcB0PJC6AzON",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/1Q7EgiMOuwDcB0PJC6AzON",
+          "spotifySearchUrl": "https://open.spotify.com/search/Best%20Part%20%28feat.%20H.E.R.%29%20Daniel%20Caesar%2C%20H.E.R.",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/1Q7EgiMOuwDcB0PJC6AzON",
+            "sourceRef": "turn619276381search17",
+            "readablePageRetrieved": true,
+            "openRef": "turn295664635view1"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-23",
+      "placeKey": "kaist-international-center",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Show Me How",
+      "emotion": "sad",
+      "emotionKeyForDisplay": "sad",
+      "note": "For a solo coffee when your thoughts are elsewhere.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Show Me How",
+          "artist": "Men I Trust",
+          "spotifyTrackId": "75IQVo8hqI1iwVZyvkN2VT",
+          "spotifyUrl": "https://open.spotify.com/track/75IQVo8hqI1iwVZyvkN2VT",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/75IQVo8hqI1iwVZyvkN2VT",
+          "spotifySearchUrl": "https://open.spotify.com/search/Show%20Me%20How%20Men%20I%20Trust",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/75IQVo8hqI1iwVZyvkN2VT",
+            "sourceRef": "turn619276381search9",
+            "readablePageRetrieved": true,
+            "openRef": "turn295664635view2"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-24",
+      "placeKey": "kaist-international-center",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Espresso",
+      "emotion": "happy",
+      "emotionKeyForDisplay": "happy",
+      "note": "A bright lift for stepping outside with a coffee.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Espresso",
+          "artist": "Sabrina Carpenter",
+          "spotifyTrackId": "1vLqigPHwiFnXsfrLMehV1",
+          "spotifyUrl": "https://open.spotify.com/track/1vLqigPHwiFnXsfrLMehV1",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/1vLqigPHwiFnXsfrLMehV1",
+          "spotifySearchUrl": "https://open.spotify.com/search/Espresso%20Sabrina%20Carpenter",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/1vLqigPHwiFnXsfrLMehV1",
+            "sourceRef": "turn329759887search0",
+            "readablePageRetrieved": true,
+            "openRef": "turn295664635view3"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-25",
+      "placeKey": "kaist-international-center",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Love Lee",
+      "emotion": "happy",
+      "emotionKeyForDisplay": "happy",
+      "note": "A cheerful pick for an ordinary afternoon with someone you like.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Love Lee",
+          "artist": "AKMU",
+          "spotifyTrackId": "1qosh64U6CR5ki1g1Rf2dZ",
+          "spotifyUrl": "https://open.spotify.com/track/1qosh64U6CR5ki1g1Rf2dZ",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/1qosh64U6CR5ki1g1Rf2dZ",
+          "spotifySearchUrl": "https://open.spotify.com/search/Love%20Lee%20AKMU",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/1qosh64U6CR5ki1g1Rf2dZ?theme=0",
+            "sourceRef": "turn929324550search8",
+            "readablePageRetrieved": true,
+            "openRef": "turn776823819view3"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": [
+        "러브 리",
+        "악뮤",
+        "악동뮤지션"
+      ]
+    },
+    {
+      "seedKey": "kaist-beta-v1-26",
+      "placeKey": "kaist-main-gate",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Welcome to the Black Parade",
+      "emotion": "nostalgic",
+      "emotionKeyForDisplay": "nostalgic",
+      "note": "For the feeling of leaving one chapter and starting another.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Welcome to the Black Parade",
+          "artist": "My Chemical Romance",
+          "spotifyTrackId": "5wQnmLuC1W7ATsArWACrgW",
+          "spotifyUrl": "https://open.spotify.com/track/5wQnmLuC1W7ATsArWACrgW",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/5wQnmLuC1W7ATsArWACrgW",
+          "spotifySearchUrl": "https://open.spotify.com/search/Welcome%20to%20the%20Black%20Parade%20My%20Chemical%20Romance",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://embed.spotify.com/?uri=spotify%3Atrack%3A5wQnmLuC1W7ATsArWACrgW",
+            "sourceRef": "turn591792744search2",
+            "readablePageRetrieved": true,
+            "openRef": "turn776823819view4"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-27",
+      "placeKey": "kaist-main-gate",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Good day",
+      "emotion": "excited",
+      "emotionKeyForDisplay": "excited",
+      "note": "An upbeat start as you step into campus.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Good day",
+          "artist": "IU",
+          "spotifyTrackId": "1SwZVVH9BnXtLRLi2cbFhw",
+          "spotifyUrl": "https://open.spotify.com/track/1SwZVVH9BnXtLRLi2cbFhw",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/1SwZVVH9BnXtLRLi2cbFhw",
+          "spotifySearchUrl": "https://open.spotify.com/search/Good%20day%20IU",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/track/1SwZVVH9BnXtLRLi2cbFhw",
+            "sourceRef": "turn929324550search4",
+            "readablePageRetrieved": false,
+            "openRef": null,
+            "secondarySourceRef": "turn441845481search5"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": [
+        "좋은 날",
+        "아이유"
+      ]
+    },
+    {
+      "seedKey": "kaist-beta-v1-28",
+      "placeKey": "kaist-main-gate",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "eight(Prod.&Feat. SUGA of BTS)",
+      "emotion": "nostalgic",
+      "emotionKeyForDisplay": "nostalgic",
+      "note": "For remembering a version of yourself from an earlier semester.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "eight(Prod.&Feat. SUGA of BTS)",
+          "artist": "IU, SUGA",
+          "spotifyTrackId": "0pYacDCZuRhcrwGUA5nTBe",
+          "spotifyUrl": "https://open.spotify.com/track/0pYacDCZuRhcrwGUA5nTBe",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/0pYacDCZuRhcrwGUA5nTBe",
+          "spotifySearchUrl": "https://open.spotify.com/search/eight%28Prod.%26Feat.%20SUGA%20of%20BTS%29%20IU%2C%20SUGA",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/intl-pt/track/0pYacDCZuRhcrwGUA5nTBe",
+            "sourceRef": "turn441845481search13",
+            "readablePageRetrieved": false,
+            "identityCorroborationUrl": "https://open.spotify.com/embed/artist/3HqSLMAZ3g3d5poNaI7GOU",
+            "identityCorroborationRef": "turn441845481view0",
+            "note": "Exact selected track/artist/ID appears together in the primary Spotify search listing. Its direct page yielded no readable lines; album/artist listing corroborates IU and SUGA. Playback remains untested."
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": [
+        "에잇",
+        "eight",
+        "아이유"
+      ]
+    },
+    {
+      "seedKey": "kaist-beta-v1-29",
+      "placeKey": "kaist-main-gate",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Dreams - 2004 Remaster",
+      "emotion": "nostalgic",
+      "emotionKeyForDisplay": "nostalgic",
+      "note": "A familiar groove for the first few minutes of the walk home.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Dreams - 2004 Remaster",
+          "artist": "Fleetwood Mac",
+          "spotifyTrackId": "0ofHAoxe9vBkTCp2UQIavz",
+          "spotifyUrl": "https://open.spotify.com/track/0ofHAoxe9vBkTCp2UQIavz",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/0ofHAoxe9vBkTCp2UQIavz",
+          "spotifySearchUrl": "https://open.spotify.com/search/Dreams%20-%202004%20Remaster%20Fleetwood%20Mac",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/0ofHAoxe9vBkTCp2UQIavz",
+            "sourceRef": "turn329759887search4",
+            "readablePageRetrieved": true,
+            "openRef": "turn295664635view8"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-30",
+      "placeKey": "kaist-main-gate",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Adventure of a Lifetime",
+      "emotion": "happy",
+      "emotionKeyForDisplay": "happy",
+      "note": "For arriving with the feeling that today could be a good day.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Adventure of a Lifetime",
+          "artist": "Coldplay",
+          "spotifyTrackId": "69uxyAqqPIsUyTO8txoP2M",
+          "spotifyUrl": "https://open.spotify.com/track/69uxyAqqPIsUyTO8txoP2M",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/69uxyAqqPIsUyTO8txoP2M",
+          "spotifySearchUrl": "https://open.spotify.com/search/Adventure%20of%20a%20Lifetime%20Coldplay",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/69uxyAqqPIsUyTO8txoP2M",
+            "sourceRef": "turn329759887search6",
+            "readablePageRetrieved": true,
+            "openRef": "turn295664635view9"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-31",
+      "placeKey": "kaist-auditorium",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Love poem",
+      "emotion": "sad",
+      "emotionKeyForDisplay": "sad",
+      "note": "A gentle song to sit with after a demanding day.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Love poem",
+          "artist": "IU",
+          "spotifyTrackId": "7HrE6HtYNBbGqp5GmHbFV0",
+          "spotifyUrl": "https://open.spotify.com/track/7HrE6HtYNBbGqp5GmHbFV0",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/7HrE6HtYNBbGqp5GmHbFV0",
+          "spotifySearchUrl": "https://open.spotify.com/search/Love%20poem%20IU",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/7HrE6HtYNBbGqp5GmHbFV0",
+            "sourceRef": "turn548491870search15",
+            "readablePageRetrieved": true,
+            "openRef": "turn295664635view9"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": [
+        "러브 포엠",
+        "아이유"
+      ]
+    },
+    {
+      "seedKey": "kaist-beta-v1-32",
+      "placeKey": "kaist-auditorium",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Beautiful Things",
+      "emotion": "romantic",
+      "emotionKeyForDisplay": "romantic",
+      "note": "For noticing the people and moments you want to hold onto.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Beautiful Things",
+          "artist": "Benson Boone",
+          "spotifyTrackId": "3xkHsmpQCBMytMJNiDf3Ii",
+          "spotifyUrl": "https://open.spotify.com/track/3xkHsmpQCBMytMJNiDf3Ii",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/3xkHsmpQCBMytMJNiDf3Ii",
+          "spotifySearchUrl": "https://open.spotify.com/search/Beautiful%20Things%20Benson%20Boone",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/3xkHsmpQCBMytMJNiDf3Ii",
+            "sourceRef": "turn591792744search0",
+            "readablePageRetrieved": true,
+            "openRef": "turn387033684view1"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-33",
+      "placeKey": "kaist-auditorium",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Someone Like You",
+      "emotion": "sad",
+      "emotionKeyForDisplay": "sad",
+      "note": "For a quiet pause when a memory returns unexpectedly.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Someone Like You",
+          "artist": "Adele",
+          "spotifyTrackId": "3bNv3VuUOKgrf5hu3YcuRo",
+          "spotifyUrl": "https://open.spotify.com/track/3bNv3VuUOKgrf5hu3YcuRo",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/3bNv3VuUOKgrf5hu3YcuRo",
+          "spotifySearchUrl": "https://open.spotify.com/search/Someone%20Like%20You%20Adele",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/3bNv3VuUOKgrf5hu3YcuRo",
+            "sourceRef": "turn826669063search0",
+            "readablePageRetrieved": true,
+            "openRef": "turn387033684view2"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-34",
+      "placeKey": "kaist-auditorium",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "The Scientist",
+      "emotion": "sad",
+      "emotionKeyForDisplay": "sad",
+      "note": "A reflective choice for walking away from the auditorium.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "The Scientist",
+          "artist": "Coldplay",
+          "spotifyTrackId": "75JFxkI2RXiU7L9VXzMkle",
+          "spotifyUrl": "https://open.spotify.com/track/75JFxkI2RXiU7L9VXzMkle",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/75JFxkI2RXiU7L9VXzMkle",
+          "spotifySearchUrl": "https://open.spotify.com/search/The%20Scientist%20Coldplay",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/75JFxkI2RXiU7L9VXzMkle",
+            "sourceRef": "turn826669063search1",
+            "readablePageRetrieved": true,
+            "openRef": "turn387033684view3"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-35",
+      "placeKey": "kaist-auditorium",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "A Thousand Years",
+      "emotion": "romantic",
+      "emotionKeyForDisplay": "romantic",
+      "note": "A sentimental pick for a moment you want to keep.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "A Thousand Years",
+          "artist": "Christina Perri",
+          "spotifyTrackId": "4qefHyLKbyW3yeqk5Jrjey",
+          "spotifyUrl": "https://open.spotify.com/track/4qefHyLKbyW3yeqk5Jrjey",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/4qefHyLKbyW3yeqk5Jrjey",
+          "spotifySearchUrl": "https://open.spotify.com/search/A%20Thousand%20Years%20Christina%20Perri",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/4qefHyLKbyW3yeqk5Jrjey",
+            "sourceRef": "turn663221828search13",
+            "readablePageRetrieved": true,
+            "openRef": "turn387033684view4"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-36",
+      "placeKey": "kaist-east-stadium",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Drowning",
+      "emotion": "anger",
+      "emotionKeyForDisplay": "anger",
+      "note": "For releasing a tense day into one big chorus.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Drowning",
+          "artist": "WOODZ",
+          "spotifyTrackId": "4xeugB5MqWh0jwvXZPxahq",
+          "spotifyUrl": "https://open.spotify.com/track/4xeugB5MqWh0jwvXZPxahq",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/4xeugB5MqWh0jwvXZPxahq",
+          "spotifySearchUrl": "https://open.spotify.com/search/Drowning%20WOODZ",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/4xeugB5MqWh0jwvXZPxahq",
+            "sourceRef": "turn663221828search7",
+            "readablePageRetrieved": true,
+            "openRef": "turn387033684view5"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": [
+        "드라우닝",
+        "우즈"
+      ]
+    },
+    {
+      "seedKey": "kaist-beta-v1-37",
+      "placeKey": "kaist-east-stadium",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Numb",
+      "emotion": "anger",
+      "emotionKeyForDisplay": "anger",
+      "note": "A forceful soundtrack for letting frustration move through you.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Numb",
+          "artist": "Linkin Park",
+          "spotifyTrackId": "2nLtzopw4rPReszdYBJU6h",
+          "spotifyUrl": "https://open.spotify.com/track/2nLtzopw4rPReszdYBJU6h",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/2nLtzopw4rPReszdYBJU6h",
+          "spotifySearchUrl": "https://open.spotify.com/search/Numb%20Linkin%20Park",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/2nLtzopw4rPReszdYBJU6h",
+            "sourceRef": "turn826669063search2",
+            "readablePageRetrieved": true,
+            "openRef": "turn387033684view6"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-38",
+      "placeKey": "kaist-east-stadium",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Misery Business - Single Version",
+      "emotion": "anger",
+      "emotionKeyForDisplay": "anger",
+      "note": "For a fast-paced lap when you need to shake off irritation.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Misery Business - Single Version",
+          "artist": "Paramore",
+          "spotifyTrackId": "2GnMqOzDPMWTiWGkC8uvIw",
+          "spotifyUrl": "https://open.spotify.com/track/2GnMqOzDPMWTiWGkC8uvIw",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/2GnMqOzDPMWTiWGkC8uvIw",
+          "spotifySearchUrl": "https://open.spotify.com/search/Misery%20Business%20-%20Single%20Version%20Paramore",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/2GnMqOzDPMWTiWGkC8uvIw",
+            "sourceRef": "turn529994365search18",
+            "readablePageRetrieved": true,
+            "openRef": "turn387033684view7"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-39",
+      "placeKey": "kaist-east-stadium",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "good 4 u",
+      "emotion": "anger",
+      "emotionKeyForDisplay": "anger",
+      "note": "For a cathartic walk after something did not go your way.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "good 4 u",
+          "artist": "Olivia Rodrigo",
+          "spotifyTrackId": "6P4d1NWBCNIYZjzF9k1mVN",
+          "spotifyUrl": "https://open.spotify.com/track/6P4d1NWBCNIYZjzF9k1mVN",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/6P4d1NWBCNIYZjzF9k1mVN",
+          "spotifySearchUrl": "https://open.spotify.com/search/good%204%20u%20Olivia%20Rodrigo",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/6P4d1NWBCNIYZjzF9k1mVN",
+            "sourceRef": "turn529994365search36",
+            "readablePageRetrieved": true,
+            "openRef": "turn387033684view8"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-40",
+      "placeKey": "kaist-east-stadium",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "MIC Drop (feat. Desiigner) [Steve Aoki Remix]",
+      "emotion": "excited",
+      "emotionKeyForDisplay": "excited",
+      "note": "A confident finish for the last stretch around the field.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "MIC Drop (feat. Desiigner) [Steve Aoki Remix]",
+          "artist": "BTS, Desiigner, Steve Aoki",
+          "spotifyTrackId": "6XxpvCj3eLWs3lYowSgC4G",
+          "spotifyUrl": "https://open.spotify.com/track/6XxpvCj3eLWs3lYowSgC4G",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/6XxpvCj3eLWs3lYowSgC4G",
+          "spotifySearchUrl": "https://open.spotify.com/search/MIC%20Drop%20%28feat.%20Desiigner%29%20%5BSteve%20Aoki%20Remix%5D%20BTS%2C%20Desiigner%2C%20Steve%20Aoki",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/6XxpvCj3eLWs3lYowSgC4G",
+            "sourceRef": "turn826669063search7",
+            "readablePageRetrieved": true,
+            "openRef": "turn387033684view9"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": [
+        "방탄소년단"
+      ]
+    },
+    {
+      "seedKey": "kaist-beta-v1-41",
+      "placeKey": "kaist-sports-complex",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Dynamite",
+      "emotion": "excited",
+      "emotionKeyForDisplay": "excited",
+      "note": "A lively start for meeting friends outside the sports complex.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Dynamite",
+          "artist": "BTS",
+          "spotifyTrackId": "5QDLhrAOJJdNAmCTJ8xMyW",
+          "spotifyUrl": "https://open.spotify.com/track/5QDLhrAOJJdNAmCTJ8xMyW",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/5QDLhrAOJJdNAmCTJ8xMyW",
+          "spotifySearchUrl": "https://open.spotify.com/search/Dynamite%20BTS",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/5QDLhrAOJJdNAmCTJ8xMyW",
+            "sourceRef": "turn404863511search0",
+            "readablePageRetrieved": true,
+            "openRef": "turn387033684view9"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": [
+        "방탄소년단"
+      ]
+    },
+    {
+      "seedKey": "kaist-beta-v1-42",
+      "placeKey": "kaist-sports-complex",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Super Shy",
+      "emotion": "excited",
+      "emotionKeyForDisplay": "excited",
+      "note": "For finding a light rhythm on the way to practice.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Super Shy",
+          "artist": "NewJeans",
+          "spotifyTrackId": "5sdQOyqq2IDhvmx2lHOpwd",
+          "spotifyUrl": "https://open.spotify.com/track/5sdQOyqq2IDhvmx2lHOpwd",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/5sdQOyqq2IDhvmx2lHOpwd",
+          "spotifySearchUrl": "https://open.spotify.com/search/Super%20Shy%20NewJeans",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/5sdQOyqq2IDhvmx2lHOpwd",
+            "sourceRef": "turn841293979search15",
+            "readablePageRetrieved": true,
+            "openRef": "turn198563904view1"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": [
+        "뉴진스"
+      ]
+    },
+    {
+      "seedKey": "kaist-beta-v1-43",
+      "placeKey": "kaist-sports-complex",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Can't Stop",
+      "emotion": "excited",
+      "emotionKeyForDisplay": "excited",
+      "note": "For carrying some momentum into the next part of your day.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Can't Stop",
+          "artist": "Red Hot Chili Peppers",
+          "spotifyTrackId": "3ZOEytgrvLwQaqXreDs2Jx",
+          "spotifyUrl": "https://open.spotify.com/track/3ZOEytgrvLwQaqXreDs2Jx",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/3ZOEytgrvLwQaqXreDs2Jx",
+          "spotifySearchUrl": "https://open.spotify.com/search/Can%27t%20Stop%20Red%20Hot%20Chili%20Peppers",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/3ZOEytgrvLwQaqXreDs2Jx",
+            "sourceRef": "turn841293979search39",
+            "readablePageRetrieved": true,
+            "openRef": "turn198563904view2"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-44",
+      "placeKey": "kaist-sports-complex",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Levitating",
+      "emotion": "happy",
+      "emotionKeyForDisplay": "happy",
+      "note": "A buoyant track for the walk after a good session.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Levitating",
+          "artist": "Dua Lipa",
+          "spotifyTrackId": "39LLxExYz6ewLAcYrzQQyP",
+          "spotifyUrl": "https://open.spotify.com/track/39LLxExYz6ewLAcYrzQQyP",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/39LLxExYz6ewLAcYrzQQyP",
+          "spotifySearchUrl": "https://open.spotify.com/search/Levitating%20Dua%20Lipa",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/39LLxExYz6ewLAcYrzQQyP",
+            "sourceRef": "turn841293979search11",
+            "readablePageRetrieved": true,
+            "openRef": "turn198563904view3"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-45",
+      "placeKey": "kaist-sports-complex",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Don't Stop Me Now - Remastered 2011",
+      "emotion": "excited",
+      "emotionKeyForDisplay": "excited",
+      "note": "For celebrating a small win before heading back.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Don't Stop Me Now - Remastered 2011",
+          "artist": "Queen",
+          "spotifyTrackId": "5T8EDUDqKcs6OSOwEsfqG7",
+          "spotifyUrl": "https://open.spotify.com/track/5T8EDUDqKcs6OSOwEsfqG7",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/5T8EDUDqKcs6OSOwEsfqG7",
+          "spotifySearchUrl": "https://open.spotify.com/search/Don%27t%20Stop%20Me%20Now%20-%20Remastered%202011%20Queen",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/5T8EDUDqKcs6OSOwEsfqG7",
+            "sourceRef": "turn745279726search8",
+            "readablePageRetrieved": true,
+            "openRef": "turn198563904view4"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-46",
+      "placeKey": "kaist-east-gate",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Ditto",
+      "emotion": "nostalgic",
+      "emotionKeyForDisplay": "nostalgic",
+      "note": "For the familiar route that feels different at the end of a term.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Ditto",
+          "artist": "NewJeans",
+          "spotifyTrackId": "3r8RuvgbX9s7ammBn07D3W",
+          "spotifyUrl": "https://open.spotify.com/track/3r8RuvgbX9s7ammBn07D3W",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/3r8RuvgbX9s7ammBn07D3W",
+          "spotifySearchUrl": "https://open.spotify.com/search/Ditto%20NewJeans",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/3r8RuvgbX9s7ammBn07D3W?theme=0",
+            "sourceRef": "turn745279726search35",
+            "readablePageRetrieved": true,
+            "openRef": "turn198563904view5"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": [
+        "뉴진스"
+      ]
+    },
+    {
+      "seedKey": "kaist-beta-v1-47",
+      "placeKey": "kaist-east-gate",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Palette (feat. G-DRAGON)",
+      "emotion": "nostalgic",
+      "emotionKeyForDisplay": "nostalgic",
+      "note": "A reflective pick for working out what feels like you these days.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Palette (feat. G-DRAGON)",
+          "artist": "IU, G-DRAGON",
+          "spotifyTrackId": "3y7ByLZ05tluscOTRgEJ9Y",
+          "spotifyUrl": "https://open.spotify.com/track/3y7ByLZ05tluscOTRgEJ9Y",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/3y7ByLZ05tluscOTRgEJ9Y",
+          "spotifySearchUrl": "https://open.spotify.com/search/Palette%20%28feat.%20G-DRAGON%29%20IU%2C%20G-DRAGON",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/3y7ByLZ05tluscOTRgEJ9Y",
+            "sourceRef": "turn745279726search20",
+            "readablePageRetrieved": true,
+            "openRef": "turn198563904view6"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": [
+        "팔레트",
+        "아이유",
+        "지드래곤"
+      ]
+    },
+    {
+      "seedKey": "kaist-beta-v1-48",
+      "placeKey": "kaist-east-gate",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Space Song",
+      "emotion": "nostalgic",
+      "emotionKeyForDisplay": "nostalgic",
+      "note": "For letting the lights and the evening walk become a memory.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Space Song",
+          "artist": "Beach House",
+          "spotifyTrackId": "1ZgMsA55GIY7ICkQh5MILA",
+          "spotifyUrl": "https://open.spotify.com/track/1ZgMsA55GIY7ICkQh5MILA",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/1ZgMsA55GIY7ICkQh5MILA",
+          "spotifySearchUrl": "https://open.spotify.com/search/Space%20Song%20Beach%20House",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/1ZgMsA55GIY7ICkQh5MILA",
+            "sourceRef": "turn745279726search6",
+            "readablePageRetrieved": true,
+            "openRef": "turn198563904view7"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-49",
+      "placeKey": "kaist-east-gate",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "Sunset Lover",
+      "emotion": null,
+      "emotionKeyForDisplay": "unspecified",
+      "note": "An instrumental choice for a short walk before leaving campus.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "Sunset Lover",
+          "artist": "Petit Biscuit",
+          "spotifyTrackId": "0hNduWmlWmEmuwEFcYvRu1",
+          "spotifyUrl": "https://open.spotify.com/track/0hNduWmlWmEmuwEFcYvRu1",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/0hNduWmlWmEmuwEFcYvRu1",
+          "spotifySearchUrl": "https://open.spotify.com/search/Sunset%20Lover%20Petit%20Biscuit",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/0hNduWmlWmEmuwEFcYvRu1",
+            "sourceRef": "turn881655508search4",
+            "readablePageRetrieved": true,
+            "openRef": "turn198563904view8"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": []
+    },
+    {
+      "seedKey": "kaist-beta-v1-50",
+      "placeKey": "kaist-east-gate",
+      "fieldKey": "kaist",
+      "kind": "moment",
+      "context": "for_this_spot",
+      "title": "夜に駆ける",
+      "emotion": "excited",
+      "emotionKeyForDisplay": "excited",
+      "note": "A vivid, fast-moving track for the evening walk to the gate.",
+      "publisherKind": "curator",
+      "alias": "Soundscape Picks",
+      "provenanceLabel": "Curated for the KAIST beta",
+      "seedVersion": "kaist-beta-v1",
+      "createdAtPolicy": "Record actual first seed timestamp once; preserve it on idempotent reruns.",
+      "originPolicy": "Curated published content with full pickup behavior, not sample-only fixture state.",
+      "tracks": [
+        {
+          "title": "夜に駆ける",
+          "artist": "YOASOBI",
+          "spotifyTrackId": "6MCjmGYlw6mQVWRFVgBRvB",
+          "spotifyUrl": "https://open.spotify.com/track/6MCjmGYlw6mQVWRFVgBRvB",
+          "spotifyEmbedUrl": "https://open.spotify.com/embed/track/6MCjmGYlw6mQVWRFVgBRvB",
+          "spotifySearchUrl": "https://open.spotify.com/search/%E5%A4%9C%E3%81%AB%E9%A7%86%E3%81%91%E3%82%8B%20YOASOBI",
+          "previewUrl": null,
+          "albumArtUrl": null,
+          "durationMs": null,
+          "explicit": null,
+          "metadataVerification": {
+            "status": "identity_verified_in_primary_spotify_listing",
+            "checkedOn": "2026-12-03",
+            "sourceUrl": "https://open.spotify.com/embed/track/6MCjmGYlw6mQVWRFVgBRvB",
+            "sourceRef": "turn404863511search1",
+            "readablePageRetrieved": true,
+            "openRef": "turn198563904view9"
+          },
+          "playbackVerification": {
+            "status": "not_runtime_tested",
+            "note": "A valid identity/link does not guarantee regional playback, full-track access, preview availability, or successful embed playback."
+          }
+        }
+      ],
+      "activity": {
+        "pickupCount": 0,
+        "listenIntentCount": 0,
+        "verifiedPlaybackCount": 0
+      },
+      "emotionProvenance": "Editorial interpretation for this place/moment; editable and not a Spotify mood classification.",
+      "noteProvenance": "Original proposed curation copy; not a quotation, lyric, or claim that anyone experienced this event.",
+      "contentSource": "curated",
+      "publicSearchAliases": [
+        "밤을 달리다",
+        "Yoru ni Kakeru",
+        "요아소비"
+      ]
+    }
+  ],
+  "sources": {
+    "campusIdentity": [
+      "https://kaist.ac.kr/en/img/content/Campus_map.pdf",
+      "https://www.kaist.ac.kr/en/html/kaist/01.html",
+      "https://www.kaist.ac.kr/en/html/campus/053605.html",
+      "https://sports.kaist.ac.kr/pages/sub/sub_0301"
+    ],
+    "coordinatePolicy": "Building identities verified through KAIST; numeric anchors are provisional from cited OSM-derived positions, other cited evidence, or marked schematic estimates.",
+    "musicIdentityPolicy": "Each record links the primary Spotify listing retrieved for the selected title/artist/ID. Availability and playback have not been certified."
+  },
+  "verificationSummary": {
+    "identityEvidence": "50 of 50 chosen title/artist/track-ID combinations have primary Spotify evidence.",
+    "readableTrackOrEmbedPages": 48,
+    "primarySearchListingOnly": 2,
+    "runtimePlaybackTests": 0,
+    "actualPlaybackAvailability": "Not tested; account/region/browser access may vary.",
+    "placeIdentity": "Names/building codes supported by official KAIST sources.",
+    "placeCoordinates": "10 provisional approximate hub anchors; exterior walking points require visual verification.",
+    "publicationPolygon": "Not finalized by this planning task; preview rectangle is not the authorization boundary.",
+    "moodAndNotes": "Original editorial proposals, not measured campus sentiment or Spotify classifications."
+  },
+  "researchRevision": [
+    {
+      "seedKey": "kaist-beta-v1-09",
+      "previousId": "3Udp9cUOkuhqY50pM4HMTK",
+      "selectedId": "2agBDIr9MYDUducQPC1sFU",
+      "reason": "Selected a readable official Spotify track embed identifying River Flows In You and Yiruma together; audio remains untested."
+    },
+    {
+      "seedKey": "kaist-beta-v1-28",
+      "previousId": "1AtX51Q2ISqIgfYKqBcvmp",
+      "selectedId": "0pYacDCZuRhcrwGUA5nTBe",
+      "reason": "Previous indexed listing had conflicting duration. Selected the standard eight single listing with IU and SUGA corroborated by the official artist page. Duration stays null and regional playback is not certified."
+    }
+  ],
+  "importMapping": {
+    "note": "PublicDrop.message (public curation text)",
+    "tracks": "PublicDrop.items with positions",
+    "spotifyTrackId": "TrackInfo.spotifyId",
+    "albumArtUrl": "TrackInfo.artworkUrl",
+    "publisherKind:curator": "contentSource:curated",
+    "fieldKey": "Resolve shared_fields key kaist",
+    "unknownTrackInfoMetadata": "null",
+    "sourceEvidence": "Keep in checked-in seed source/import audit, not arbitrary public payload fields"
+  }
+}

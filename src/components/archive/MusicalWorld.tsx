@@ -1,6 +1,8 @@
 "use client";
 
-import { emotionColor, emotionLabel } from "@/lib/domain/emotions";
+import { emotionLabel } from "@/lib/domain/emotions";
+import { core, depthFor, moodKey } from "@/lib/mood/rules";
+import { SvgOrb } from "../ui";
 import { hashString } from "@/lib/domain/fieldLayout";
 import { EMOTIONS, type Emotion, type Soundmark } from "@/lib/domain/types";
 
@@ -42,9 +44,9 @@ export function MusicalWorld({
     <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full rounded-[16px]" role="group" aria-label="My Musical World: your memories grouped by the feelings you recorded">
       <rect width={W} height={H} fill="var(--field)" />
       {[0.55, 1].map((t) => (
-        <ellipse key={t} cx={cx} cy={cy} rx={290 * t} ry={(H / 2 - 40) * t} fill="none" stroke="var(--field-ring)" strokeOpacity=".22" strokeDasharray="2 6" />
+        <ellipse key={t} cx={cx} cy={cy} rx={290 * t} ry={(H / 2 - 40) * t} fill="none" stroke="var(--map-ring)" strokeDasharray="3 5" />
       ))}
-      <text x="18" y="26" fontSize="11" letterSpacing="1.2" fill="var(--field-muted)">MY MUSICAL WORLD · FEELINGS YOU RECORDED</text>
+      <text x="18" y="26" fontSize="10.5" letterSpacing="1.2" fill="var(--field-muted)" fontFamily="var(--font-mono)">MY MUSICAL WORLD · FEELINGS YOU RECORDED</text>
       {groups.length === 0 && (
         <text x={cx} y={cy} textAnchor="middle" fontSize="14" fill="var(--field-muted)">Save memories with a feeling to see your world take shape.</text>
       )}
@@ -53,10 +55,11 @@ export function MusicalWorld({
         const x = slots[i].x;
         const y = slots[i].y + jitter;
         const r = 16 + 18 * Math.sqrt(g.items.length / max);
-        const c = emotionColor(g.k === "none" ? null : g.k);
         const label = g.k === "none" ? "Unspecified" : emotionLabel(g.k);
         const sel = selected === g.k;
-        const songs = g.items.slice(0, 7);
+        const emo = g.k === "none" ? null : g.k;
+        const depth = depthFor(g.items.length, g.items.length / Math.max(1, memories.length));
+        const orb = Math.round(((r + 8) * 2) / 0.867);
         return (
           <g
             key={g.k}
@@ -74,18 +77,11 @@ export function MusicalWorld({
               }
             }}
           >
-            <circle className="halo" r={r + 14} fill={c} />
-            <circle className="focus-ring" r={r + 17} fill="none" stroke="transparent" />
-            {songs.map((m, j) => {
-              const h = hashString(m.id);
-              const aa = (j / songs.length) * Math.PI * 2 + (h % 30) / 30;
-              const rr = r + 3 + (h % 5);
-              return <circle key={m.id} cx={Math.cos(aa) * rr} cy={Math.sin(aa) * rr} r="5" fill="var(--disc)" stroke={c} strokeWidth="1.4" />;
-            })}
-            <circle className="hit" r={r} fill={c} stroke={c} strokeWidth="1.2" />
-            <circle r={r * 0.72} fill="var(--disc)" />
-            <path d={`M0 ${-r * 0.72}A${r * 0.72} ${r * 0.72} 0 0 1 ${r * 0.72} 0H0Z`} fill={c} />
-            <circle r="4" fill="var(--disc-center)" />
+            <circle className="halo" r={r + 14} />
+            <circle className="sel-ring" r={r + 16} stroke={core(moodKey(emo), depth)} />
+            <circle className="focus-ring" r={r + 19} fill="none" stroke="transparent" />
+            {/* mood orb: the body fills 87 % of the square, so size the square to the cluster radius */}
+            <SvgOrb emotion={emo} depth={depth} size={orb} />
             <text y={r + 30} textAnchor="middle" fontSize="13.5" fontWeight="650" fill="var(--field-ink)">{label}</text>
             <text y={r + 45} textAnchor="middle" fontSize="11.5" fill="var(--field-muted)">
               {g.items.length} {g.items.length === 1 ? "memory" : "memories"}
@@ -93,7 +89,7 @@ export function MusicalWorld({
           </g>
         );
       })}
-      <text x="18" y={H - 14} fontSize="10.5" fill="var(--field-muted)">Feeling clusters · not geography · not an assessment of you</text>
+      <text x="18" y={H - 14} fontSize="10" fill="var(--field-muted)" fontFamily="var(--font-mono)">Feeling clusters · not geography · not an assessment of you</text>
     </svg>
   );
 }

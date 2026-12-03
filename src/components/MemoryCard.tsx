@@ -1,5 +1,6 @@
 "use client";
 
+import { emotionLabel } from "@/lib/domain/emotions";
 import Link from "next/link";
 import { memoryTitle } from "@/lib/domain/drops";
 import { formatRadius } from "@/lib/domain/geo";
@@ -7,7 +8,7 @@ import { formatDateTime } from "@/lib/domain/time";
 import type { Soundmark } from "@/lib/domain/types";
 import { useApp } from "./AppProvider";
 import { ListenLinks } from "./ListenLinks";
-import { cx, EmotionTag, Icon, PhotoImg, SongArt } from "./ui";
+import { cx, EmotionDot, EmotionTag, Icon, PhotoImg, SongArt } from "./ui";
 
 export function placeText(m: Soundmark): string {
   if (m.pickup) return `From ${m.pickup.placeName ?? "a shared Drop"}`;
@@ -18,7 +19,7 @@ export function placeText(m: Soundmark): string {
 }
 
 export function originText(m: Soundmark): string {
-  if (m.pickup) return `Picked up${m.pickup.alias ? ` · ${m.pickup.alias}` : ""}${m.collection === "sample" ? " · sample" : ""}`;
+  if (m.pickup) return `Picked up${m.pickup.contentSource === "curated" ? " · Soundscape Picks" : m.pickup.alias ? ` · ${m.pickup.alias}` : ""}${m.pickup.placeName ? ` · ${m.pickup.placeName.replace(/ · KAIST$/, "")}` : ""}${m.collection === "sample" ? " · sample" : ""}`;
   if (m.captureSource === "later" || !m.track) return "Song not identified yet";
   if (m.captureSource === "sample") return "Sample memory";
   return "My moment";
@@ -39,7 +40,7 @@ export function MemoryRow({ m, href, className, trailing }: { m: Soundmark; href
         <b className="block break-words text-[15px] font-semibold leading-snug">{memoryTitle(m)}</b>
         {m.track && m.memoryTitle && <span className="block truncate text-[12.5px] text-muted">{m.track.title} — {m.track.artist}</span>}
         <span className="meta block">
-          {placeText(m)} · {m.emotion ? <span className="inline-flex items-center gap-1"><span aria-hidden className="inline-block h-2 w-2 rounded-full" style={{ background: `var(--emo-${m.emotion}, #9CA3AF)` }} />{m.emotion[0].toUpperCase() + m.emotion.slice(1)}</span> : "No feeling"}
+          {placeText(m)} · <span className="inline-flex items-center gap-1"><EmotionDot emotion={m.emotion} size={8} />{emotionLabel(m.emotion)}</span>
           <br />
           {originText(m)} · {formatDateTime(m.capturedAt).replace(/ at /, ", ")}
         </span>

@@ -8,6 +8,7 @@ import { PinPickerDialog } from "@/components/PinPickerDialog";
 import { locationLine, type LocStatus } from "@/components/PlaceFields";
 import { BackButton, Button, ButtonLink, cx, EmotionPicker, Icon, Notice, Panel, PhotoImg, SongArt, Spinner } from "@/components/ui";
 import { randomSampleTrack } from "@/fixtures/sampleSoundmarks";
+import { fieldKeyFor } from "@/lib/fields/runtime";
 import { geoPreviouslyDenied, permissionState, requestPosition } from "@/lib/capture/geolocation";
 import { RECORD_MS, useRecognizer } from "@/lib/capture/useRecognizer";
 import { blankTrack, memoryTitle } from "@/lib/domain/drops";
@@ -78,7 +79,7 @@ function clearStoredDraft() {
 }
 
 export function CaptureFlow() {
-  const { repo, mode, config, log, ensureSession } = useApp();
+  const { repo, mode, config, collection, log, ensureSession } = useApp();
   const [step, setStep] = useState<Step>({ kind: "start" });
   const [loc, setLoc] = useState<{ status: LocStatus; point: GeoPoint | null }>({ status: "idle", point: null });
   const [restore, setRestore] = useState<StoredDraft | null>(null);
@@ -226,14 +227,15 @@ export function CaptureFlow() {
 
   const s = rec.state;
   const active = s.phase === "permission" || s.phase === "recording" || s.phase === "identifying";
-  const showSample = mode === "demo" || config.testTools;
+  // the fictional sample song is a research shortcut only (it saves to the legacy sample collection)
+  const showSample = config.testTools && collection === "sample";
 
   return (
     <div className="mx-auto grid max-w-[760px] gap-5">
       <section>
-        <div className="eyebrow">01 / Capture a Soundmark</div>
-        <h1 className="mt-2.5 text-[40px] sm:text-[56px]">Keep this moment.</h1>
-        <p className="mt-2 text-[15px] text-muted">One song, one place, one feeling. The rest is optional.</p>
+        <div className="eyebrow">Drop · Capture a Soundmark</div>
+        <h1 className="mt-2 text-[28px] sm:text-[36px] lg:text-[40px]">Keep this moment.</h1>
+        <p className="mt-2 text-[15px] text-muted">One song, one place, one feeling. It&apos;s saved privately anywhere in the world — then, inside the KAIST Shared Field, you can choose to Drop it for others.</p>
       </section>
 
       {restore && (
@@ -726,7 +728,7 @@ function SavedPanel({ soundmark: initial, photoFailed, onAnother }: { soundmark:
           </Notice>
         )}
         {published ? (
-          <Notice tone="ok" title="Dropped on the shared field">
+          <Notice tone="ok" title="Dropped on the KAIST Shared Field">
             Your private note stays private. <Link className="font-semibold underline" href={`/drop/${published}`}>Open the public Drop</Link>
           </Notice>
         ) : sample ? (
@@ -735,7 +737,10 @@ function SavedPanel({ soundmark: initial, photoFailed, onAnother }: { soundmark:
           <>
             <div>
               <h2 className="text-[20px]">Leave this sound for someone else?</h2>
-              <p className="meta mt-1">You choose exactly what appears on the shared field. Nothing private is published automatically.</p>
+              <p className="meta mt-1">You choose exactly what appears on the KAIST Shared Field. Nothing private is published automatically.</p>
+              {(!m.location || !fieldKeyFor(m.location.lat, m.location.lng)) && (
+                <p className="meta mt-1">{m.location ? "This memory was saved outside the KAIST beta field, so it stays private here." : "This memory has no place yet."} You can still share it at any point inside the field.</p>
+              )}
             </div>
             <Button block onClick={() => setPublishOpen(true)}>Drop on the shared field</Button>
           </>
