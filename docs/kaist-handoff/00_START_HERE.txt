@@ -1,0 +1,62 @@
+SOUNDSCAPE — KAIST SHARED FIELD UPGRADE HANDOFF
+2026-12-03 / prepared from the two supplied archives
+
+QUICK START — CLAUDE에 전달할 명령
+
+Please unpack this handoff and start with 01_CLAUDE_PROMPT_EN.txt. Use project/ as the current Soundscape source and latest-design-reference/ as the visual reference. Read the Korean plan, acceptance checklist and researched 50-track catalog in the stated order, then implement the upgrade in the existing app through working code, additive migrations and validation. Make routine implementation decisions yourself, preserve existing memories and features, and deliver the complete updated project with exact setup commands and test results. Do not stop at an implementation plan. If an external service cannot be verified, finish the local implementation and identify the specific remaining check.
+
+RECOMMENDED ATTACHMENT
+
+Upload only this integrated ZIP for the planned upgrade:
+Soundscape_KAIST_Claude_Handoff.zip
+
+It contains:
+- project/: the provided current service source, copied without application edits.
+- latest-design-reference/: the latest kit's HANDOFF, tokens, rendering reference, fonts, grain, all 28 original orbs and six map reference images.
+- 01_CLAUDE_PROMPT_EN.txt: complete implementation instructions.
+- 02_UX_UI_TECH_PLAN_KO.txt: Korean explanation of the agreed UX/UI and technical decisions.
+- 03_ACCEPTANCE_AND_COMMANDS.txt: verification scenarios and existing/new command distinctions.
+- 04_KAIST_SEED_CATALOG.json: 10 places, 50 unique real songs, source URLs, editorial notes/moods and verification flags.
+- 05_SOURCE_AUDIT_AND_REFERENCES.txt: code evidence, current architecture and external documentation.
+- 06_TRACK_CATALOG_READABLE.txt: human-readable 10-place/50-song list.
+- INPUT_MANIFEST.json: original file identities, exact-copy checks and included/omitted design assets.
+
+The original design archive contains very large album-render samples and composite review images. Those rendered examples are omitted from this compact implementation package because this task changes map discovery and lists. The album implementation and rendering recipe in the current source are preserved. All included original assets are byte-for-byte copies. If a later task specifically redesigns album exports, also supply the original complete mood-kit archive.
+
+ORIGINAL UPLOAD IDENTITIES
+
+The actual supplied names are:
+1. soundscape-update-mood-v2 (1)(1).zip — current application.
+2. soundscape-mood-kit-v2-(1).zip — latest design reference.
+
+The user's shortened names refer to these files. Do not mistake the design kit for the application or build a new disconnected static HTML prototype. If an existing working checkout contains newer edits than project/, compare them before proceeding and retain the user's newer work.
+
+READ IN ORDER
+
+00 → 01 → current source and latest-design-reference/HANDOFF.md → 02 → 03 → 04 → 05.
+
+Important settled decisions:
+- Single KAIST shared field plus one personal Archive.
+- Ten starter hubs are not a restriction on arbitrary in-field public pins.
+- Global private capture remains available; no physical GPS presence gate for pickup.
+- 10 x 5 individual song Drops, with place playlists derived from those records.
+- Real curated tracks, quiet provenance badge, no fictional people or invented activity.
+- Preserve current mood map/zoom/day/night, upgrade the navigation and track rows.
+- Search only registered public content; compute rankings from real Soundscape activity.
+- A single official Spotify Embed with external-link fallback, without requiring Spotify API/OAuth for discovery/pickup.
+
+WHAT TO EXPECT BACK FROM CLAUDE
+
+A complete updated source project, additive migration/seed files, exact commands and environment requirements, actual test outcomes, and running mobile/desktop day/night screenshots. A written plan alone does not complete implementation.
+
+WHEN THE CODING ENVIRONMENT HAS A CONTEXT LIMIT
+
+Ask Claude to keep IMPLEMENTATION_STATUS.md inside its working project and continue the same work in ordered phases A–E from the main prompt. Keep this prompt and the source in the same workspace. Do not repeat full source uploads or restart implementation from scratch after every phase.
+
+CONTINUATION COMMAND
+
+Continue from IMPLEMENTATION_STATUS.md and the existing working tree. Re-read 01_CLAUDE_PROMPT_EN.txt and 03_ACCEPTANCE_AND_COMMANDS.txt, complete the next unfinished phase, and preserve all finished work. Do not restart or replace the project. Update the status with changed files, checks actually run and remaining blockers, then continue until the requested upgrade is complete.
+
+LOCAL RUN COMMANDS
+
+See section B of 03_ACCEPTANCE_AND_COMMANDS.txt. Existing npm scripts are verified against the supplied package.json. Seed script names in section D are contracts for Claude to implement, not commands already shipped in the unchanged baseline.

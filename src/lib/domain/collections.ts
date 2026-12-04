@@ -1,7 +1,9 @@
-import { emotionLabel } from "./emotions";
+import { moodOf, type Depth } from "@/lib/mood/rules";
+import { dominantMood, emotionLabel } from "./emotions";
 import { normalizeLabel } from "./matching";
 import { monthKey, monthLabel, STUDY_TIMEZONE, zonedParts } from "./time";
 import { EMOTIONS, type Emotion, type PublicDrop, type Soundmark, type TrackInfo } from "./types";
+import { memoryDepth } from "@/lib/mood/intensity";
 
 /**
  * Rule-based personal collections. Every rule reads only stored memory data and the current date.
@@ -12,7 +14,6 @@ export type AutoCollectionId =
   | "week"
   | "journey"
   | "places"
-  | "calm"
   | "late_night"
   | "found"
   | "semester"
@@ -24,7 +25,10 @@ export interface AutoCollection {
   title: string;
   rule: string;
   memories: Soundmark[];
+  /** cover orb: the most-recorded feeling of these memories (or the collection's theme when empty) */
   coverEmotion: Emotion | null;
+  /** cover depth from the mood kit depth rule (count and share of that feeling) */
+  coverDepth: Depth;
 }
 
 /** Track identity for de-duplication: provider ids first, then normalized metadata. */
@@ -80,19 +84,9 @@ function dayKeyIn(iso: string): string {
   return `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`;
 }
 
+/** Most-recorded feeling across memories — same rule as places (ties → most recent; unspecified never wins). */
 export function dominantEmotion(ms: Soundmark[]): Emotion | null {
-  const counts = new Map<Emotion, number>();
-  for (const m of ms) if (m.emotion) counts.set(m.emotion, (counts.get(m.emotion) ?? 0) + 1);
-  let best: Emotion | null = null;
-  let n = 0;
-  for (const e of EMOTIONS) {
-    const c = counts.get(e) ?? 0;
-    if (c > n) {
-      n = c;
-      best = e;
-    }
-  }
-  return best;
+  return dominantMood(ms.map((m) => ({ emotion: m.emotion, at: m.capturedAt }))) ?? null;
 }
 
 export function topPlaces(ms: Soundmark[], limit = 3): { label: string; count: number }[] {
@@ -113,7 +107,7 @@ const chrono = (ms: Soundmark[]) => [...ms].sort((a, b) => a.capturedAt.localeCo
 export function autoCollections(all: Soundmark[], now: Date = new Date()): AutoCollection[] {
   const weekAgo = now.getTime() - 7 * 86_400_000;
   const sem = currentSemester(now);
-  const list: AutoCollection[] = [
+  const list: Omit<AutoCollection, "coverDepth">[] = [
     {
       id: "week",
       title: "My Week in Music",
@@ -129,13 +123,6 @@ export function autoCollections(all: Soundmark[], now: Date = new Date()): AutoC
       coverEmotion: null,
     },
     {
-      id: "calm",
-      title: "My Calm Collection",
-      rule: "Memories you tagged Calm",
-      memories: chrono(all.filter((m) => m.emotion === "calm")),
-      coverEmotion: "calm",
-    },
-    {
       id: "late_night",
       title: "Late-Night Memories",
       rule: "Captured between 22:00 and 04:59",
@@ -147,7 +134,7 @@ export function autoCollections(all: Soundmark[], now: Date = new Date()): AutoC
       title: "Found Along the Way",
       rule: "Music you picked up from other people's Drops",
       memories: chrono(all.filter((m) => m.pickup)),
-      coverEmotion: "bittersweet",
+      coverEmotion: "romantic",
     },
     {
       id: "semester",
@@ -161,7 +148,7 @@ export function autoCollections(all: Soundmark[], now: Date = new Date()): AutoC
     },
   ];
   const dom = dominantEmotion(all);
-  if (dom && dom !== "calm") {
+  if (dom) {
     list.push({
       id: `emotion:${dom}`,
       title: `My ${emotionLabel(dom)} Collection`,
@@ -179,7 +166,20 @@ export function autoCollections(all: Soundmark[], now: Date = new Date()): AutoC
       coverEmotion: dominantEmotion(all.filter((m) => normalizeLabel(m.placeLabel) === normalizeLabel(p.label))),
     });
   }
-  return list;
+  return list.map((c) => ({ ...c, ...coverMood(c.memories, c.coverEmotion) }));
+}
+
+/** Props for <SongArt> covering a set of memories (playlists, collections). */
+export function coverProps(ms: Soundmark[]): { emotion: Emotion | null; depth: Depth } {
+  const c = coverMood(ms);
+  return { emotion: c.coverEmotion, depth: c.coverDepth };
+}
+
+/** Cover orb for any set of memories: dominant feeling + depth (mood kit v2); `fallback` when empty. */
+export function coverMood(ms: Soundmark[], fallback: Emotion | null = null): { coverEmotion: Emotion | null; coverDepth: Depth } {
+  const m = moodOf(ms.map((x) => ({ emotion: x.emotion, at: x.capturedAt, depth: memoryDepth(x) })));
+  if (!m) return { coverEmotion: fallback, coverDepth: 1 };
+  return { coverEmotion: m.key === "unspecified" ? null : m.key, coverDepth: m.depth };
 }
 
 export function findAutoCollection(all: Soundmark[], id: string, now: Date = new Date()): AutoCollection | null {

@@ -1,0 +1,231 @@
+SOUNDSCAPE — KAIST SHARED FIELD UPGRADE
+Implementation prompt for Claude Opus 5.5
+Prepared 2026-12-03 (Asia/Seoul)
+
+You are the senior product designer and full-stack engineer implementing this upgrade in the supplied, already-working Soundscape application. Inspect the actual repository, then implement and verify the changes. Deliver modified source, additive migrations, seed tooling, and a clear verification report. Do not stop at a plan or a static mockup.
+
+READING ORDER AND SOURCE OF TRUTH
+1. Read 00_START_HERE.txt and this prompt completely.
+2. Inspect project/package.json, README.md, docs/IMPLEMENTATION_REPORT.md, the source files listed below, and migrations 0001–0004. Treat project/ as the current application, not as a reference to rebuild.
+3. Read latest-design-reference/HANDOFF.md, tokens/palette.json, reference/soundscape-mood.js and the six map zoom images. Compare them with the application's already-ported mood renderer.
+4. Read 02_UX_UI_TECH_PLAN_KO.txt, 03_ACCEPTANCE_AND_COMMANDS.txt, 04_KAIST_SEED_CATALOG.json, and 05_SOURCE_AUDIT_AND_REFERENCES.txt.
+5. Inspect INPUT_MANIFEST.json for original archive identities, unchanged-source verification and reference-file coverage.
+
+This prompt is the approved product change. The latest kit controls visual tokens and map rendering. Existing code controls actual interfaces and behavior until deliberately upgraded. Historical comments that insist on a visible fictional-sample mode are obsolete for this change; preserve data compatibility without retaining that main-product UI. This is Soundscape (song + place + memory), not the separate MOODSCAPE running application. Do not introduce running routes, exercise check-ins or a different palette.
+
+1. OUTCOME
+
+Turn the current sample-versus-personal experience into one coherent product:
+- KAIST is the first and only active Shared Field in this beta.
+- The initial Shared Field contains 10 public campus hubs and exactly 50 distinct real-song starter Drops: 5 single-track Drops at each hub. A location's five tracks can appear as a place playlist without duplicating them as five more records.
+- Starter curation and subsequent real community Drops coexist on the same map and in the same lists.
+- Picking up either kind saves to the person's single personal Archive.
+- Personal capture and manual map pinning remain global. Public sharing is enabled only for points within the KAIST beta field.
+- Home is an immersive map. Pick up and Drop are prominent, adjacent actions immediately below the map. On mobile, places and tracks open real navigable pages. On desktop, the same content can occupy a bounded panel beside the map.
+- Search and Spotify-inspired interactive track lists make the place's music, public notes, moods and actual community activity easy to discover.
+
+The initial population should feel complete and usable. Identify starter entries unobtrusively as “Soundscape Picks” / “Curated for the KAIST beta,” with context “For this spot.” Do not recreate the fictional sample-mode experience, invent people, imply that curated notes are actual visits, or fabricate popularity/plays/pickups. This is provenance within one field, not a mode switch.
+
+2. KEEP AND EXTEND THE EXISTING STACK
+
+The supplied project declares Next.js 16.4.6 App Router, React 19.3.1, TypeScript, Tailwind 4, Leaflet 1.9.4 and Supabase JS. It already contains:
+- DemoRepository using localStorage/IndexedDB and LiveRepository using Supabase.
+- AudD recognition via a server API, recognition quotas, manual correction and identify-later.
+- Private Soundmarks, public Drop snapshots, Moment and 3–5-song Playlist Drops.
+- Supabase guest/anonymous persistence created lazily on the first save.
+- Public sharing/reporting/withdrawal, pickup snapshots, archive filters, collections, playlists and album exports.
+- A custom Leaflet mood layer already implementing the latest kit's zones, clusters and near-place orbs.
+
+Reuse these foundations. Keep demo/live as deployment modes; remove sample/personal as a user-facing product split. Keep Leaflet and the current configurable OSM tiles. Kakao in this repository is optional server-side place lookup, not the map renderer. No map-provider migration, Spotify OAuth/Web API account integration, new paid search service, recommendation API, LLM or vector database is needed for this upgrade. Retain package-lock and do not upgrade the framework merely to implement this brief.
+
+3. REPAIR THE EXISTING DATA SPLIT BEFORE RELABELING UI
+
+Read these paths together:
+src/components/AppProvider.tsx
+src/components/AppShell.tsx
+src/components/explore/ExploreScreen.tsx
+src/lib/domain/types.ts
+src/lib/domain/drops.ts
+src/lib/repo/types.ts
+src/lib/repo/demoRepo.ts
+src/lib/repo/liveRepo.ts
+src/lib/repo/sampleField.ts
+src/fixtures/sampleDrops.ts
+src/components/drops/DropSheets.tsx
+src/components/archive/ArchiveScreen.tsx
+
+Current traps that must be fixed:
+- AppProvider defaults demo to collection=sample and restores soundscape.collection. Both repositories route sample pickups into the sample collection. Hiding the toggle alone is incorrect.
+- NearbyQuery selects either sample or community. Replace the main query with field-scoped curated + community inventory.
+- The current default is radius=1000 and period=week. Fixed seeds must not disappear seven days later or be hidden by an arbitrary starting radius. Default inventory is the entire KAIST field, all time; initial viewport fits all 10 hubs. Time-based charts are a separate filter from inventory visibility.
+- groupByPlace groups by place.id. Curated and community entries at a named hub must use one canonical place identity, not old sample-place-* duplicates.
+- alreadyCollected currently uses .some even though its comment says “every song.” Add per-item source identity and correct partial-playlist saved state.
+- Reopening pickup generates a new request UUID and currently permits duplicates. The new one-tap Saved behavior must deduplicate independently of request UUID.
+
+Set the main archive to personal in both deployment modes. Version the stored local preferences/state and migrate safely. Preserve private memories, playlists, photos, ownership history and legacy sample data; do not clear storage, truncate tables or promote fictional history to personal visits. Keep a recoverable legacy/test path if needed, outside ordinary navigation. Do not auto-seed fictional private memories on first use.
+
+4. GEOGRAPHY, PUBLICATION AND PICKUP RULES
+
+Add a SharedField model with stable key kaist, active status, name, versioned beta-footprint polygon and initial view. GeoJSON coordinates are [longitude, latitude]. Treat the provided polygon and anchor points according to their verification flags; the beta footprint is an app-defined service area, not a claim about official property boundaries.
+
+The ten catalog places are starter hubs, not the only permissible publishing pins. Preserve arbitrary user pins:
+- Any location worldwide: a private Soundmark can be saved.
+- An arbitrary point inside the active KAIST field: the user may explicitly publish a public Drop.
+- Outside the active field: finish saving the private memory; explain that public sharing is currently available in KAIST. Never lose the private save because a subsequent publication attempt fails.
+- Merely panning the map outside the field does not change the field or the person's actual location. Offer “Back to KAIST.”
+- Browsing and pickup are remote-friendly. Eligibility depends on the source Drop's active field, not the recipient's GPS, GPS permission or physical proximity.
+
+Use a common TypeScript geometry helper for preview and authoritative server/database validation for writes and public reads. Include polygon edges/vertices consistently. Preserve existing optional-PostGIS support; if introducing a fallback, test it against the same point fixtures. Validate catalog keys against server-owned coordinates; do not trust client field IDs or a forged curated flag.
+
+Existing user public places may round coordinates to approximately 100 m. Validate the intended point before rounding and choose an in-field display approximation; rounding must not silently convert an outside point into an allowed one or move an allowed point out of the service area. Do not expose private capture GPS to implement this. Do not snap a user point to a distant hub. If grouping nearby points for discovery, retain each source place and label the grouping accurately.
+
+Keep old outside-field published data and owner history. Exclude it from new public field listing/search/detail/pickup, while owners can still review or withdraw it through an explicitly owner-only archive endpoint/view. Do not weaken public get_drop to preserve owner history. A direct /drop/[id] URL or RPC must not bypass the field rule. Existing saved snapshots stay in the recipient's archive under the existing privacy rules.
+
+5. TEN-PLACE / FIFTY-TRACK SEED
+
+Use 04_KAIST_SEED_CATALOG.json as the canonical researched input. It contains real song identities, exact Spotify links where verified, editorial notes/moods, stable keys, public-place candidates and evidence. Mood assignments are curation, not facts supplied by Spotify or claims about KAIST listeners.
+
+The handoff JSON is a research/import schema, not an existing TypeScript PublicDrop object. Implement an explicit adapter: note -> public message, tracks -> items, spotifyTrackId -> spotifyId, albumArtUrl -> artworkUrl, publisherKind=curator -> contentSource=curated, and fieldKey -> the resolved field. Populate missing nullable TrackInfo fields as null. Do not spread unvalidated research metadata into database or public payloads. Preserve source evidence in the checked-in catalog/import audit.
+
+Implement 10 hubs x 5 distinct single-track Moment Drops = 50 Drops and 50 distinct songs. Preserve user-created 3–5-track Playlist Drops. Do not accidentally create 50 five-track playlists or duplicate starter songs to pad the count. Keep meaningful mood variety at each place, including sad; cover all six existing emotions across the field. Unspecified is emotion:null, not a newly invented domain emotion. Existing calm/bittersweet compatibility stays as currently mapped unless explicitly migrated.
+
+Verify all place anchors against the real basemap and cited campus sources. The current Outdoor Theater coordinate is materially inconsistent with W9 on the west side; do not copy it uncritically. The exact outdoor pin can remain labelled approximate, but check that it is at the intended venue and inside the field. Keep verification metadata honest. Correct catalog presentation without rewriting a user's historical GPS, private label or existing pickup snapshot. The specific café candidate is a new/refined hub identity; do not silently move every old “Campus cafés” memory to it.
+
+Use stable seed keys, fixed creation dates and a seed version. Do not fabricate “just now” dates on every load. Create deterministic stable IDs or a stable seed-key-to-ID mapping. Demo and live share semantic identity through catalog/seed keys; preserve existing live place UUIDs and resolve their catalog_key rather than rewriting primary keys to match demo IDs. A repeatable seed import may update seed-owned content only, with no user-content deletion and no duplicate rows or reset of real engagement. Do not run a privileged seed import from browser startup.
+
+Existing drops.user_id is NOT NULL and references auth.users. Resolve editorial ownership deliberately. A suitable minimal design permits user_id=NULL only for constrained curated rows with unique seed_key; ordinary community rows require an owner. An admin-only migration/import creates curated records, and public clients cannot create or alter curated origin. Audit and test all RLS policies, owner RPCs and public payload mappings affected by this change. Make SQL _drop_json return boolean isOwn=false for a NULL editorial owner (COALESCE), update demo toPublic's current isOwn:true hardcoding, and update live toDrop's current origin:community hardcoding. Do not invent Supabase users or hard-code an unknown auth UUID.
+
+Default engagement counters are zero. Curated rows are included in inventory and can earn real pickup/play activity after launch; their insertion is excluded from community “Most dropped,” contributor scores and claims about people's mood. All exact song/artist/ID associations must be checked; verification of an indexed listing is not proof that audio is playable in every region. Do not guess cover URLs, durations, preview MP3s, IDs or album metadata. Use the mood-art fallback when licensed/verified artwork is unavailable.
+
+Add a seed validator and dry run: exactly 10 seed hubs, 50 unique songs, 5 per hub, valid provider identifiers, valid mood values, original editorial notes within limits, coordinates/boundary consistency, stable keys and no invented engagement fields. No Spotify API key is required to use the provided exact links and official embeds.
+
+6. RESPONSIVE ROUTES AND NAVIGATION
+
+Use these routes or a documented equivalent that preserves existing public URLs:
+- /explore — immersive map home.
+- /explore/pickup — search and field discovery.
+- /explore/places/[placeId] — place header, mood mix and track lists.
+- /drop/[id] — existing public Drop detail, upgraded.
+- /capture — existing recording/manual flow presented as the Drop task.
+- /archive — the single personal archive.
+
+Map home:
+- Compact header with logo, KAIST Shared Field label, Archive access, and compact theme/settings.
+- Small search entry and one compact horizontally scrollable feeling filter row.
+- Map fills the remaining viewport using 100dvh with safe-area support.
+- A dock immediately below the map has adjacent, prominent Pick up and Drop buttons, at least 48 px high. Both search entry and Pick up navigate to /explore/pickup, carrying applicable place/mood context; Drop navigates to /capture. They navigate to tasks, not to different scroll positions.
+- No large PageIntro, sample banner, default open detail, stacked lower-page sections or repeated Capture CTA on first arrival.
+- No overlapping second bottom navigation bar. Archive remains easy to reach from the compact header/navigation.
+- Keep zoom controls, scale and provider attribution unobscured. Do not lock document scrolling globally for all other pages.
+
+Mobile (<1024 px):
+- Far zone / mid cluster taps keep zooming as now. Near-place tap navigates to its place page; remove scrollIntoView as the navigation mechanism.
+- The place page shows title, count, curated/community provenance where relevant, mood mix and the five initial track rows; it can scroll naturally.
+- A track row/title opens its Drop page. Play/Listen and Pick up are separate controls, not nested interactive elements.
+- Single-track Pick up can save immediately with optional reflection afterward/expandable; do not force the user through a long form. The mobile Drop-detail primary Pick up action stays in a safe-area sticky footer; inline list-row pickup remains available. Playlist pickup allows choosing unsaved items and reports the actual newly saved count. Account for the visible player so it does not overlap the sticky action.
+- Browser Back returns to the exact prior map center/zoom, emotion filter, search query, selected place and relevant list scroll. Direct refresh/deep links must work.
+
+Desktop (>=1024 px):
+- Home initially emphasizes the full map; selecting a place or Pick up opens a right panel within the same viewport. Target map 58–65%, panel 35–42%, with usable panel width rather than a narrow decorative card.
+- Reuse the same route-backed place/discovery components; the map stays visible while the panel/list scrolls independently.
+- Selecting a map place updates the list; selecting a result highlights/focuses its source place. Do not recreate the Leaflet instance for every hover or search keystroke.
+- Keep URL/state unified. A simple shared Explore layout is acceptable; intercepting routes are not required. Avoid duplicated AppShell headers.
+
+7. PRESERVE THE LATEST MOOD KIT, UPGRADE THE LIST
+
+Preserve the existing token-driven renderer, orbs, blur/grain, depth and zoom transitions. Day is #FFF6EF; Night is warm #241C17 with cream text. Use Geist/Geist Mono as currently configured. Do not replace the kit with Spotify green, generic neon gradients, plain black, or a static map screenshot.
+
+Retain the existing map rules in src/lib/map/moodLayer.ts and src/lib/mood/rules.ts:
+- Far (>3 km visible map width): mood zones.
+- Mid (0.8–3 km): clustered/single pins and faded zones.
+- Near (<0.8 km): existing 56 px orb, 76 px halo, song-count badge and mono place label.
+These are visual stages with existing blending; do not substitute arbitrary Leaflet zoom integers. Preserve cluster badge semantics (places) versus near badge semantics (songs/moments). With active filters, explain matched/total counts instead of silently implying every place contains the same total.
+
+Create a reusable rich TrackList/TrackRow, not only gradient cards above the old passive list:
+- Desktop: rank only for a real ranking, 44–48 px artwork or mood fallback, title/artist, concise public-note excerpt, place/mood, accurate metric, clear Pick up/In Archive state, and listening/overflow controls.
+- Mobile: 48 px art, readable title/artist, brief context and 44 px action target in approximately 76–88 px rows. Adapt heights for larger text.
+- Distinct hover/focus, selected, saving, saved, playing and unavailable states.
+- Subtle themed row surface and emotion accent; no low-contrast text over saturated gradients.
+- Keyboard-accessible controls, visible focus, text labels in addition to emotion color, sensible headings and reduced-motion support.
+- Stable art fallback, lazy-loaded covers, cached orbs, and short transitions. Fifty rows do not need virtualization or fifty active audio players.
+- Show a place's row list beside the map on desktop and in the place page on mobile. Track art must not be confused with audio progress.
+
+8. REGISTERED-CONTENT SEARCH AND THEMED LISTS
+
+The field search searches stored public content, not the entire Spotify catalog:
+track title, artist, public Drop title/message, place names/aliases, mood labels and curated public tags. Never index a private Soundmark note, private photo, recipient reflection, auth ID or email. Support Korean/English Unicode normalization, case-insensitive matching, whitespace normalization and documented aliases. Use a deterministic pure helper and debounce around 200–250 ms; parameterize any SQL. No AI service is needed for 50 songs.
+
+Scope by active field, optional place/mood and list theme. Keep query/filter/sort in URL state. Display actual results and matching public excerpts, maintain selection on refresh where valid, and show an honest no-results state with clear-filter actions. Selecting a result identifies a specific Drop/item/source place. Aggregate repeated tracks for charts using a canonical identity with verified provider-ID/ISRC aliases, without collapsing distinct memory contexts in the Archive. Existing trackKey picks the first available identifier; a seed with only Spotify ID and an AudD result with the same Spotify ID plus ISRC can therefore get different keys. Resolve common verified IDs to the same recording identity, and test that case. Use normalized title/artist only as a documented fallback; do not merge distinct recordings blindly.
+
+Implement these list families with explicit definitions:
+1) Soundscape Picks / For this place: deterministic editorial order and public text/tag matches; present from day one without activity numbers.
+2) Trending here: distinct other-user pickups per canonical track in the last 7 days, within selected field/place. A real user saving the same track from two Drops counts once in this track chart/window. Ties use latest qualifying activity, then stable track key.
+3) Most picked up: the same metric over all time. Item-level saved/attribution behavior remains distinct from chart deduplication.
+4) Most dropped: distinct community creator + canonical track + source place contributions in the selected window. Exclude starter seed insertion and repeat repost inflation. An author's own publication is a legitimate Drop contribution. Show the time window and unit.
+5) Top shared feeling: one mood contribution per eligible community Drop (a five-track playlist counts once); show sample size and percentages. Exclude null from the percentage denominator and show an untagged count. At zero community data, display “Curated mood mix” based on starter content; do not call that the emotions of campus users. Keep the existing song-weighted visual orb algorithm separately labelled as the displayed collection's mood mix.
+6) Most played in Soundscape: count observed embed playback starts, not play-button attempts or external link opens. See playback section. Label the metric “in-app play starts.” Keep external opens separate as “Most opened on Spotify.”
+7) Contributors: real community authors only, based on pickup impact, not merely number of posted Drops. Definition for the last 30 days: distinct (other collector, source Drop) pickup pairs for that author's Drops created within the same window, divided by the number of those Drops published within the window. Keep later-withdrawn Drops in the denominator so deleting poorly performing Drops does not boost the score. Exclude self-pickups and curated seed attribution. Require at least 3 eligible Drops and 3 distinct other collectors for a ranked position; show newcomers separately. Display “2.4 pickups per Drop,” raw counts and timeframe; this is not a percentage. Use stable private creator identity internally and a safe opaque public contributor identity, never alias-as-identity or exposed auth UUIDs/emails.
+
+At zero activity show useful unranked curated tracks and “Activity is just getting started.” Do not manufacture #1, badge counts, fake listeners or change editorial order into apparent popularity. Rank only eligible positive metrics, with deterministic tie handling. Curated songs can earn actual user pickups/plays; the editorial seed creator never competes as a community contributor.
+
+9. LISTENING THAT ACTUALLY WORKS
+
+The current ListenLinks only opens external URLs. Add one lazy, official Spotify Embed player/controller for a selected verified track, while keeping exact Open in Spotify and labelled search fallbacks. No custom full-catalog streaming service is required.
+
+Use the current official Embed/iFrame documentation linked in the references. The inspected reference documents loadEntity for new integrations and playback_started / playback_update events. Re-check exact behavior in the implementation environment. Keep the official player UI visible and usable (new compact placement target 152 px high, minimum 280 px width); do not crop/overlay its controls. Keep required iframe permissions including encrypted-media. Mount only one player, after a user selects listening. Pause/destroy the previous controller when switching or leaving its intended scope. Do not autoplay on page load.
+
+A selected row may show a real playing state only when a matching playback event is received. A progress display must derive from real player data; do not animate elapsed time with a synthetic timer. Attribute playback_started to the current source Drop/item only when playingURI matches the loaded entity; ignore stale callbacks after a selection/controller change. Deduplicate one actor + canonical track + calendar day in Asia/Seoul for field-wide charts; when scoped to a place, use actor + track + place + day and label the unit. Keep a minimal signed visitor ID stable for that window without fingerprinting or building another authentication system. This is not a completed listen and is not Spotify-wide listening activity. Native iframe fallback without events remains playable but does not contribute fabricated play metrics. If events/player are blocked or unsupported, show the official external link and accurate unavailable/preview state; keep pickup available and report the provider limitation without blocking core delivery.
+
+Playback may vary by account, browser, region and Spotify availability. Never promise all 50 tracks can play in full for every visitor. Exact-link verification establishes identity only. Do not scrape/download/rehost audio, invent preview URLs or use Spotify recommendations/audio features as a dependency for curation.
+
+10. PERSISTENT PICKUP AND DATABASE CONTRACT
+
+Keep Soundmark as the private record and PublicDrop as the public snapshot. New curated/community pickups use collection=personal and captureSource=pickup. Preserve source field, Drop ID, item position, canonical track identity, original public place/label, content provenance, original public message/alias and original Drop time as source attribution. Recipient note/emotion stays private. Pickup time is when the item was saved; it does not assert a physical visit. location remains null for remote pickups, as in the existing design.
+
+Extend the existing transactional pickup RPC rather than trusting client-provided track payloads. Validate Drop visibility, field membership and selected source items on the server. Uniqueness is at least (recipient, source Drop, item position), plus existing request idempotency. Use database constraints/locking and conflict handling for concurrency. Return actual created versus existing items, and implement optimistic UI with error rollback/retry. A playlist with one saved track must permit saving the other tracks. Do not globally deduplicate the Archive by song title: different source memories are legitimate.
+
+Define archive removal versus pickup ledger explicitly: keep historical distinct engagement so removal/re-saving does not inflate charts; restore the canonical saved item or create a controlled replacement without a new popularity event. Current pickup_items.soundmark_id has ON DELETE CASCADE, so it cannot alone be the permanent fact/uniqueness registry. Use a durable pickup fact or canonical registry independent of the currently saved Soundmark. Existing duplicate historical memories can remain; do not delete them or add a failing unique constraint directly over them merely to implement new semantics.
+
+Additive schema after 0004 should cover the shared field, place association, curated provenance/ownership, stable seed keys, per-item pickup identity, safe engagement aggregates and public contributor identity if needed. Extend SQL RPC/grants/RLS and repository types coherently. Public reads expose only published allowed-field content and aggregate stats. Do not expose raw actor events or bypass ownership on private records.
+
+Demo mode implements the same semantics using the checked-in manifest and local storage. Its activity is local to the browser and must not be presented as cross-user production statistics. Live mode persists curated/community data in Supabase. Missing live configuration produces an explicit error, not a silent demo fallback. Existing anonymous-session creation stays lazy on save; browsing should not force signup. For browsing play/open telemetry, a short-lived server-validated session can be used without creating an account; record only minimal IDs and timestamps. Validate event types/source items, suppress duplicate events and apply reasonable request limits; client-supplied counters are not authoritative.
+
+11. IMPLEMENTATION MAP
+
+Update the existing files selectively:
+- AppShell.tsx / AppProvider.tsx: immersive shell, navigation, personal default, obsolete-preference migration.
+- ExploreScreen.tsx / MoodMap.tsx / PlaceSummary.tsx: field query, URL state, map selection, reusable place/discovery panel.
+- Add Explore route pages/layout and reusable MapActionDock, FieldSearch, FieldCharts, PlaceDetail and TrackList components where useful.
+- DropParts.tsx / DropSheets.tsx / PublicDropView.tsx: rich rows, route-friendly details, per-item Saved feedback and source attribution.
+- PublishSheet.tsx / CaptureFlow.tsx: field-aware explicit sharing while preserving global private capture.
+- ListenLinks.tsx plus a focused SpotifyEmbed component: verified listening with correct metrics/fallback.
+- ArchiveScreen.tsx / domain/collections.ts: canonical personal content, new provenance, preserved playlists/albums.
+- places/catalog.ts, domain/types.ts, domain/drops.ts, repo/types.ts, demoRepo.ts and liveRepo.ts: shared contract.
+- Small fields/discovery modules: boundary geometry, public search, pure ranking definitions, seed validation.
+- New additive SQL migration(s), seed importer/manifest and README update.
+- tests/unit/helpers/pg.ts: include the new migration(s), not just old schema.
+- Existing tests: update assertions that intentionally require removed sample UI, without disabling unrelated coverage.
+- globals.css: immersive layout, row interaction styles, safe areas and reduced motion; preserve kit styles.
+
+12. IMPLEMENTATION ORDER AND COMPLETION
+
+Proceed in reviewable increments:
+A. Inspect/run the baseline when possible; record actual source/layout behavior. Verify seed identities/anchors and create field/seed validation.
+B. Implement compatible data/schema/repository changes and canonical personal pickup first.
+C. Implement map-only home and mobile routes/desktop panel with reliable Back restoration.
+D. Add public search, themed lists, interactive rows, Spotify embed/fallback and real event aggregates.
+E. Verify migration preservation, field authorization, retry/concurrent pickup, partial playlists, zero-data rankings and critical capture/archive regressions; inspect day/night responsive screenshots.
+
+Use the actual package scripts. Run npm ci, npm run typecheck, npm test, npm run build, npm run check:secrets and the focused Playwright journeys in 03_ACCEPTANCE_AND_COMMANDS.txt. Respect environment/provider limitations and report tests or playback checks that could not be run. Add meaningful tests for the changed invariants; do not create superficial tests that only mirror CSS or disable failing tests to report success.
+
+Do local, reversible work without stopping to reconfirm routine layout decisions. If a credential or remote service is unavailable, complete the local/demo implementation, migration files and precise setup steps; identify the specific blocked live verification. Do not ask the user to redesign settled requirements. Do not run scripts/ss/keep.sh, auto-publish, push to production, overwrite secrets, or apply migrations to an unknown production database as part of this local source upgrade.
+
+Final delivery must contain:
+1. The complete updated project or exact patch against the supplied project.
+2. A concise change summary and route map.
+3. Exact added/changed file list and migration/seed commands.
+4. Verified 10-place/50-track count, evidence/coordinate/playback caveats and repeat-seed result.
+5. Results of tests actually run and responsive day/night screenshots.
+6. Required environment variables and remaining live integration checks, with no secret values.
+
+Begin by inspecting the supplied files, state your concrete implementation sequence briefly, and then carry out the changes through validation and delivery.

@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Soundscape mood — example generator</title>
+<style>body{font:14px system-ui;margin:24px;background:#eee}img{max-width:100%;display:block;margin:12px 0;border-radius:8px}</style></head>
+<body><p>Serve the kit folder over http (e.g. <code>npx serve soundscape-mood-kit-v2</code>) and open <code>/reference/example/</code>. This page re-renders the review sheet, map mockups and album examples with <code>soundscape-mood.js</code>.</p>
+<div id="out"></div>
+<script type="module">
+import * as G from './generator.js';
+await G.init();
+const add = (label, url) => { const p = document.createElement('p'); p.textContent = label; out.append(p); const i = new Image(); i.src = url; out.append(i); };
+add('review · day', G.review('day'));
+for (const m of ['far','mid','near']) add(`map · ${m} · night`, G.mapScreen(m, 'night'));
+for (const e of [1,2,3]) add(`album card · example ${e} · day`, G.album('card', e, 'day'));
+</script></body></html>

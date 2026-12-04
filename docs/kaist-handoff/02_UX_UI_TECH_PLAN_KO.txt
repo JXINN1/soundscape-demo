@@ -1,0 +1,259 @@
+SOUNDSCAPE — KAIST SHARED FIELD UX/UI · 기술 개선 기획
+작성 기준: 2026-12-03 / 제공된 현재 코드와 mood-kit v2
+
+01. 이번 수정의 중심
+
+현재의 Sample / My memories 전환을 없애고, KAIST Shared Field 하나에서 음악을 발견하고 개인 Archive로 가져오는 흐름으로 정리한다.
+
+첫 진입: KAIST 지도
+발견: 감정 선택 → 지도 확대 → 장소 → 트랙 목록 → 곡 상세
+수집: Pick up → 내 Archive 저장
+기록: Drop → 음악 인식 또는 직접 입력 → 위치·감정·메모 → 개인 저장 → KAIST 안에서는 선택적으로 공개 공유
+재방문: Archive → 기억·곡·장소·Playlist·Album 확인
+
+핵심 결정은 '10개 장소 × 서로 다른 5곡 = 50개 단일곡 Drop'이다. 장소별 다섯 곡을 하나의 Place Playlist처럼 보여준다. 이 화면을 위해 동일한 곡을 별도 Playlist Drop으로 다시 복제하지 않는다. 사용자가 직접 만드는 기존 3–5곡 Playlist Drop 기능은 유지한다.
+
+02. 실제 코드에서 확인한 상태
+
+프레임워크: Next.js App Router + React + TypeScript + Tailwind.
+지도: Leaflet + OSM 타일 + 자체 mood layer.
+저장: DemoRepository(localStorage/IndexedDB), LiveRepository(Supabase).
+음악 인식: 서버의 AudD API.
+장소 검색: Kakao는 선택적인 서버 측 장소 검색/역지오코딩에 사용된다.
+음악 재생: 현재 ListenLinks는 Spotify/Apple Music 외부 링크 또는 검색 링크를 연다.
+기존 기능: private Soundmark, public Drop, Pick up, Archive, 개인 Playlist, Album 생성·내보내기.
+
+현재 코드에 이미 있는 지도 확대 효과와 감정 렌더링을 재사용하면 된다. 주요 수정 대상은 페이지 구성, 공개 콘텐츠 데이터 경로, 저장 위치, 검색·목록·활동 집계다.
+
+특히 아래 네 부분은 함께 수정해야 한다.
+1) AppProvider는 demo에서 sample collection을 기본으로 복원한다.
+2) ExploreScreen은 sample과 community 중 하나를 조회한다.
+3) sample Drop을 Pick up하면 두 repository 모두 sample collection에 저장한다.
+4) 모바일 지도 클릭은 상세 페이지 이동 대신 scrollIntoView를 실행한다.
+
+따라서 'Browse sample drops' 문구와 토글만 삭제하면 요구한 서비스가 완성되지 않는다. 조회 경로·저장 경로·모바일 이동을 같이 변경한다.
+
+03. 하나의 Shared Field와 하나의 개인 Archive
+
+공개 지도:
+- 이름: KAIST Shared Field.
+- 최초이자 유일한 활성 공유 지역.
+- Soundscape가 준비한 실제 곡 50개와 사용자가 새로 공유한 Drop을 같은 지도·목록에서 표시.
+- Seed 출처는 'Soundscape Picks' / 'Curated for the KAIST beta'로 작게 표시.
+- 허구 사용자나 가상 기록을 고르는 별도 모드는 없다.
+
+개인 Archive:
+- 내가 기록한 곡과 Pick up한 곡이 같은 personal 저장소에 들어간다.
+- 기존 My Moments / Picked Up / To identify / My Drops는 Archive 안의 필터로 유지할 수 있다.
+- 내가 적은 감정·메모, 개인 사진, 원래 GPS는 비공개다.
+- 가져온 곡은 원본 장소·공개 메모·작성자/큐레이터를 출처로 남긴다.
+- 가져온 장소를 내가 실제로 방문한 곳처럼 표시하지 않는다. pickup의 개인 location은 기존 원칙대로 null을 유지하고 원본 장소는 출처 필드로 저장한다.
+
+demo/live는 개발·운영 설정으로 유지한다. 실제 여러 사람의 데이터가 공유되는 것은 Supabase live 설정에서다. demo의 저장·활동은 해당 브라우저 범위라는 안내를 설정/보존 안내에 간결하게 둔다. main 지도에 큰 sample 모드 배너를 다시 만들지 않는다.
+
+04. Drop 위치와 Pick up 범위
+
+| 상황 | 동작 |
+| --- | --- |
+| 전 세계 어느 위치에 개인 핀 기록 | 기존처럼 가능 |
+| KAIST Field 안의 임의 지점에 공개 Drop | 공개 미리보기와 명시적인 공유 선택 후 가능 |
+| KAIST Field 밖에서 기록 | 개인 Archive에 저장, 공개 공유는 베타 범위 안내 |
+| KAIST 공개 Drop을 다른 지역에서 보기/Pick up | 가능 |
+| 위치 권한 거절 | 공유 지도 탐색·검색·Pick up 가능 |
+
+열 개의 장소는 초기 콘텐츠가 모인 허브다. 사용자가 공개 Drop할 수 있는 지점을 그 열 개 핀으로 제한하지 않는다. KAIST Field 안에서는 직접 선택한 다른 위치도 유지한다.
+
+공유 범위는 버전이 있는 폴리곤으로 정의한다. 클라이언트는 안내용으로, 서버는 실제 게시·조회·Pick up 허가를 위해 검사한다. 베타 서비스 영역은 앱이 정한 영역이며 공식 캠퍼스 지적 경계라고 표현하지 않는다. 카탈로그의 사각형 fitBounds는 초기 화면 범위다. 최종 공개 허가용 폴리곤은 실제 지도에 맞춰 별도로 확인한다.
+
+원래 코드의 약 100m 공개 좌표 반올림을 유지할 경우, 경계 근처의 좌표가 반올림 때문에 안/밖으로 바뀌는 경우를 처리한다. 개인 GPS를 공개 응답에 추가하거나, 사용자가 찍은 위치를 멀리 있는 허브로 이동시키면 안 된다.
+
+05. 첫 화면과 페이지 구조
+
+첫 화면 /explore
+- 작은 헤더: soundscape / KAIST Shared Field / Archive / 테마·설정.
+- 지도 상단의 검색 진입점과 간결한 감정 칩.
+- 남은 높이를 채우는 지도.
+- 지도 바로 아래 같은 줄의 Pick up / Drop 버튼.
+- 큰 소개 문구, sample 전환 배너, 자동 열린 상세, 아래로 이어지는 여러 섹션은 정리한다.
+- 일반 스마트폰 첫 화면에서 페이지를 스크롤하지 않아도 지도와 두 버튼이 보인다.
+
+모바일
+1. 멀리 보이는 감정 영역 탭 → 확대.
+2. 중간 단계의 cluster 탭 → 확대.
+3. 근거리 장소 핀 탭 → /explore/places/[placeId].
+4. 장소의 5곡 목록 → 곡을 누르면 기존 /drop/[id].
+5. 단일곡 Pick up → 저장 중 → In Archive. 필요한 경우 개인 메모·감정을 추가.
+6. 뒤로 가기 → 이전 지도 위치, 줌, 감정 필터를 복원.
+
+데스크톱
+- 처음에는 지도 중심.
+- 장소/검색/Pick up을 선택하면 지도 옆 패널에 해당 목록이 열린다.
+- 지도는 약 58–65%, 목록은 약 35–42%를 출발점으로 잡는다.
+- 패널 내부만 스크롤되고 지도는 계속 보인다.
+- 지도 선택과 트랙 목록 선택이 같은 장소를 강조한다.
+- 모바일과 같은 데이터를 사용하는 컴포넌트를 재사용한다.
+
+권장 경로
+| 경로 | 역할 |
+| --- | --- |
+| /explore | 지도 홈 |
+| /explore/pickup | 등록된 공유 곡 검색·테마 목록 |
+| /explore/places/[placeId] | 장소별 5곡 및 이후 추가 곡 |
+| /drop/[id] | 곡/Drop 상세·재생·Pick up |
+| /capture | 기존 인식·직접 입력을 활용한 Drop 작업 |
+| /archive | 통합 개인 Archive |
+
+지도 홈에는 새로운 action dock과 기존 큰 하단 navigation이 겹치지 않게 한다. Archive는 작은 헤더/일관된 navigation에서 바로 접근할 수 있어야 한다. 다른 상세 페이지까지 전부 overflow:hidden으로 만들지는 않는다.
+
+06. 최신 디자인에서 유지할 것
+
+Day 배경: #FFF6EF.
+Night 배경: #241C17의 따뜻한 코코아 계열.
+폰트: 기존 Geist / Geist Mono.
+감정: Sad, Anger, Romantic, Happy, Nostalgic, Excited + Unspecified 표시.
+Unspecified는 DB의 emotion:null이다.
+
+지도 렌더러는 이미 latest kit의 색·노이즈·blur·깊이 규칙을 반영하고 있다. 확대 단계별 감정 영역, cluster, 장소 orb, halo, 숫자 badge, label을 유지한다. 첨부 디자인 이미지는 시각 참고이며 실제 좌표 지도는 현재 Leaflet 타일을 사용한다.
+
+시각 확대 기준:
+- 가로 지도 범위 3km 초과: 감정 영역.
+- 0.8–3km: cluster와 개별 핀.
+- 0.8km 미만: 56px orb, 76px halo, 곡 수와 장소 이름.
+
+지도 예시의 도로/건물을 실제 KAIST 좌표로 해석하지 않는다. 기존 실제 지도 위의 mood layer가 서비스의 기반이다.
+
+07. 카드뿐 아니라 Track List 자체를 개선
+
+목록 한 줄에 필요한 정보:
+곡 artwork 또는 mood art / 제목 / 아티스트 / 장소·감정 / 짧은 공개 메모 / 실제 지표 / 듣기 / Pick up 또는 In Archive.
+
+Desktop:
+- 행 높이 약 64–72px를 출발점으로 하고 긴 내용은 조정.
+- 랭킹인 경우에만 순위 표시.
+- 44–48px cover, title+artist, 짧은 note, trailing 저장 action.
+
+Mobile:
+- 48px cover와 읽기 쉬운 두 줄 정보.
+- 최소 44px 터치 타깃.
+- 행 탭은 상세 이동, 듣기와 Pick up은 별도 버튼.
+- 긴 곡명은 필요한 줄 수를 허용하고 접근성 이름은 전체 제목 유지.
+
+인터랙션:
+- hover/focus: 은은한 배경 변화와 감정색 accent.
+- 선택됨: 지도 핀의 선택 ring과 같은 맥락.
+- 저장 중: 중복 탭 방지와 짧은 진행 상태.
+- 저장됨: check + In Archive.
+- 실제 재생 중: 플레이어의 확인된 상태일 때만 표시.
+- 네트워크 오류: 선택·검색·스크롤 유지 후 재시도.
+
+50개 행 전체에 계속 움직이는 그라데이션이나 iframe을 생성하지 않는다. 활성 플레이어 하나만 사용한다. 기본 목록은 가볍고 안정적으로 유지한다.
+
+08. 검색과 테마별 목록
+
+검색 대상은 KAIST Shared Field에 등록된 공개 데이터다.
+- 곡명, 아티스트.
+- 장소 이름과 별칭.
+- 공개 Drop 제목과 공개 메모.
+- 감정·큐레이션 tag.
+
+한글·영문 정규화, 대소문자/공백 처리, 간단한 keyword 매칭으로 충분하다. 초기 50곡 규모에서는 AI/벡터 검색이나 별도 유료 서비스 없이 구현한다. 개인 note와 Pick up한 사람의 reflection은 검색 대상에서 제외한다.
+
+| 목록 | 계산/표시 |
+| --- | --- |
+| Soundscape Picks | 장소에 맞춰 준비한 큐레이션, 최초부터 풍부하게 표시 |
+| Trending here | 최근 7일간 같은 곡을 Pick up한 서로 다른 사람 수 |
+| Most picked up | 같은 기준의 전체 기간 누적 |
+| Most dropped | 선택 기간에 같은 곡을 올린 서로 다른 실제 기여자 수, 장소별 집계 |
+| Top shared feeling | 실제 공개 Drop의 감정 분포, playlist도 1개 Drop으로 집계 |
+| Most played in Soundscape | Embed가 실제 시작을 알린 앱 내부 재생 시작 수 |
+| Most opened on Spotify | 외부 Spotify 링크 열기 수, 재생과 분리 |
+| Contributors | 실제 기여자의 Drop당 타인 Pick up 성과 |
+
+초기 수치가 0이면 장소 큐레이션 목록을 보여주고 community 순위 영역에는 활동이 쌓이는 상태를 안내한다. 곡 번호나 editor order를 실제 인기 1위처럼 표시하지 않는다. 기존 감정 orb의 곡 수 가중치와 '사람들이 공유한 감정' 통계는 분모가 다르므로 설명을 구분한다.
+
+기여자 순위
+- 기본 기간: 최근 30일.
+- 분자: 그 기간에 게시한 Drop을 같은 기간에 다른 사람이 가져간 (사람, Drop) 고유 조합 수.
+- 분모: 같은 기간 게시한 Drop 수. 이후 철회한 Drop도 분모에는 남겨 삭제로 점수가 올라가지 않게 한다.
+- 자기 Pick up, 시스템 큐레이터, 동일인의 반복 수집 제외.
+- 최소 3개 Drop, 서로 다른 타인 3명 이상부터 순위. 이전에는 New contributor.
+- 표기 예: 2.4 pickups per Drop · 5 Drops · 8 collectors.
+- 퍼센트가 아니다. 이름이 같은 사람을 합치지 않도록 내부 creator identity로 집계하고 공개용 pseudonymous ID만 반환한다.
+
+09. Spotify 재생 계획
+
+현재 외부 링크 방식에서, 검증한 곡의 공식 Spotify Embed를 선택 시 한 개 불러오는 방식으로 확장한다.
+- 목록에서 듣기를 선택하면 공식 플레이어 표시.
+- 실제 재생 시작 event가 와야 playing 표시와 재생 시작 집계.
+- 외부 링크를 누른 것은 open 이벤트.
+- 진행 시간은 실제 플레이어 정보가 있을 때만 표시.
+- 계정/지역/브라우저에 따라 미리듣기 또는 외부 열기가 나타날 수 있으므로 fallback 유지.
+- 목록을 탐색·저장하는 동작은 Spotify 로그인이나 재생 성공에 의존하지 않는다.
+
+공식 문서 기준 새 compact Embed는 152px 높이와 최소 280px 너비가 권장된다. 컨트롤을 임의로 가리지 않는다. iFrame API의 playback_started와 playback_update, 새 통합의 loadEntity를 구현 시 다시 확인한다. Web Playback SDK/OAuth/Spotify 전체 카탈로그 검색은 이번 핵심 흐름에 추가하지 않아도 된다.
+
+10. 서버와 데이터 수정 계획
+
+유지할 모델
+- Soundmark = 개인 기록.
+- PublicDrop = 공개로 공유한 snapshot.
+- Pickup = 공개 콘텐츠를 개인 Archive로 가져온 관계.
+
+추가할 개념
+- shared_fields: kaist, 활성 여부, 버전이 있는 서비스 경계.
+- places.field_id: 공개 장소가 속하는 field.
+- curated/community 출처와 stable seed_key.
+- source Drop + item position을 보관하는 pickup 정보.
+- 실제 activity의 검증/중복 제거와 aggregate 조회.
+- 기여자의 공개용 식별자.
+
+Seed 소유권
+현재 drops.user_id는 필수다. 큐레이션 row만 제한적으로 NULL을 허용하고 seed_key를 필수로 만들거나 동등하게 명시적인 editorial ownership을 구현한다. 일반 사용자가 curated로 위장해 만들 수 없어야 한다. seed는 서버 관리 권한 또는 migration으로 한 번 반영하고, 브라우저 초기화 때 관리자 작업을 실행하지 않는다.
+
+Pick up 중복 처리
+- 요청 ID 재시도뿐 아니라 (사용자, 원본 Drop, 곡 위치)를 기준으로 중복 방지.
+- 같은 곡이라도 다른 사람의 다른 순간에서 수집한 기록은 출처가 다르므로 유지 가능.
+- playlist에서 이미 1곡 저장했으면 나머지 곡을 가져올 수 있어야 한다.
+- 동일한 저장 버튼을 여러 번 누르거나 새로고침해도 중복 기록·순위 부풀리기가 없어야 한다.
+- 삭제 후 재저장과 활동 집계도 분리한다.
+
+Migration
+- 0001–0004를 덮어쓰지 않고 이후 additive migration을 추가.
+- 기존 개인 기록·사진·playlist·소유권 이력을 유지.
+- 새 migration을 tests/unit/helpers/pg.ts에도 연결.
+- 필드 제한은 UI뿐 아니라 공개 상세 URL과 RPC에도 적용.
+- live 설정 실패를 demo 저장으로 조용히 바꾸지 않는다.
+
+11. 실제 수정할 파일
+
+| 기존 위치 | 수정 목적 |
+| --- | --- |
+| AppShell.tsx, AppProvider.tsx | 지도 홈 전용 layout, sample 전환 제거, personal 저장 기본값 |
+| ExploreScreen.tsx | 전체 field 조회, 지도만 있는 초기 화면, route 상태 |
+| MoodMap.tsx, PlaceSummary.tsx | 장소 선택·map state 복원·동기화된 목록 |
+| DropParts.tsx, DropSheets.tsx, PublicDropView.tsx | 풍부한 track row, 저장 state, 상세·Pick up 흐름 |
+| PublishSheet.tsx, CaptureFlow.tsx | 글로벌 개인 기록 + KAIST 공개 공유 |
+| ListenLinks.tsx + 새 Embed 컴포넌트 | 공식 플레이어, 실제 이벤트, 외부 링크 fallback |
+| ArchiveScreen.tsx, domain/collections.ts | 새 pickup의 통합 Archive와 기존 album/playlist 연결 |
+| domain/types.ts, domain/drops.ts, repo/*.ts | field/content source, item별 저장, 조회/집계 계약 |
+| places/catalog.ts | 10개 장소, 실제 좌표 검토, 기존 기록 보호 |
+| 새 fields/discovery/seed 모듈 | 경계·검색·랭킹 규칙·seed 검증 |
+| 새 Supabase migration | 필드·seed·중복 저장·공개 aggregate |
+| globals.css, e2e/unit 테스트 | 반응형·접근성·핵심 회귀 검증 |
+
+12. 구현 순서와 완료 기준
+
+1단계: 현재 프로젝트 실행 기준 확인, 10개 장소/50곡과 데이터 모델 정리.
+2단계: Supabase/demo 동일 계약, field 제한, 개인 Archive로 저장, 중복 처리.
+3단계: 지도 홈, 모바일 장소/곡 페이지, desktop 패널, Back 상태 복원.
+4단계: 실제 검색·테마 목록·인터랙티브 row·Embed·활동 집계.
+5단계: 모바일/desktop Day/Night 검수, migration/pickup/원래 capture·album 회귀 확인.
+
+화면만 완성한 상태로 종료하지 않는다. 실제 저장과 새로고침, 공개/비공개 경계, 50곡 seed 반복 실행, 검색·순위 0건 상태까지 확인한다. 상세 체크리스트와 실행 명령은 03_ACCEPTANCE_AND_COMMANDS.txt에 있다.
+
+13. 자료의 확인 범위
+
+기술 구조는 제공된 소스 코드를 읽고 확인했다. 본 패키지는 수정 실행을 위한 기획·프롬프트이며 project/에는 분석한 원본 코드를 그대로 넣었다.
+곡/Spotify ID는 primary Spotify 목록을 기준으로 검증한 수준을 각 곡에 기록했다. 실제 오디오 재생·계정·지역 제한은 아직 실행 검증 대상이다.
+장소 이름/건물 코드는 KAIST 공식 자료로 확인했다. 지도 anchor 좌표와 공유 경계는 구현 시 실제 지도에서 최종 확인할 항목으로 표시했다.
+모든 출처와 코드 근거는 05_SOURCE_AUDIT_AND_REFERENCES.txt 및 04_KAIST_SEED_CATALOG.json에 포함한다.

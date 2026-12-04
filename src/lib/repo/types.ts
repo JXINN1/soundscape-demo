@@ -1,8 +1,9 @@
 import type {
-  AppMode, Collection, CreatePlaylistRequest, CreatePlaylistResult, MemoryPlaylist, NearbyQuery, NewSoundmarkInput,
+  AppMode, Collection, CreatePlaylistRequest, CreatePlaylistResult, FieldQuery, MemoryPlaylist, NearbyQuery, NewSoundmarkInput,
   PickupRequest, PickupResult, PublicDrop, PublishDropRequest, RecognitionStatus, ReportReason, Soundmark, SoundmarkPatch,
   UsageState,
 } from "@/lib/domain/types";
+import type { ChartsQuery, FieldCharts } from "@/lib/discovery/rankings";
 
 export const EVENT_NAMES = [
   // capture
@@ -34,11 +35,26 @@ export const EVENT_NAMES = [
   "premium_interest",
   "edition_previewed",
   "account_link_started",
+  // shared field
+  "place_opened",
+  "field_search",
+  "chart_viewed",
+  "player_opened",
 ] as const;
 export type EventName = (typeof EVENT_NAMES)[number];
 
 /** Events a signed-out visitor may record (live mode). */
-export const PUBLIC_EVENTS: EventName[] = ["explore_opened", "location_changed", "distance_filter_changed", "drop_opened", "share_link_opened"];
+export const PUBLIC_EVENTS: EventName[] = [
+  "explore_opened", "location_changed", "distance_filter_changed", "drop_opened", "share_link_opened",
+  "place_opened", "field_search", "chart_viewed", "player_opened",
+];
+
+/** Observed listening activity. play_start = the official embed reported playback_started for the loaded track. */
+export interface ActivityEvent {
+  kind: "play_start" | "external_open";
+  dropId: string;
+  position: number;
+}
 
 /** Minimal, non-identifying properties only: no audio, precise coordinates, photos or full notes. */
 export type EventProps = Record<string, string | number | boolean | null>;
@@ -65,6 +81,30 @@ export interface AccountInfo {
   email: string | null;
   /** live: email linking available (Supabase); demo: never */
   canLink: boolean;
+  /** the study account's ID (username) when signed in with one */
+  username?: string | null;
+}
+
+/** A signed-in study account (ID + password). Anonymous guest sessions are not accounts. */
+export interface StudyAccount {
+  userId: string;
+  username: string;
+}
+
+/** Study account IDs: 3–20 characters, lowercase letters, digits, dot, underscore, hyphen; starts with a letter/digit. */
+export const USERNAME_RE = /^[a-z0-9][a-z0-9._-]{2,19}$/;
+export const PASSWORD_MIN = 8;
+export const PASSWORD_MAX = 72; // bcrypt limit on the server
+export function normalizeUsername(raw: string): string {
+  return raw.normalize("NFKC").trim().toLowerCase();
+}
+/** Problem with an ID / password pair, or null when it's acceptable. Same rules in demo and live. */
+export function credentialProblem(username: string, password: string, confirm?: string): string | null {
+  if (!USERNAME_RE.test(username)) return "ID: 3–20 characters — lowercase letters, numbers, . _ - (start with a letter or number).";
+  if (password.length < PASSWORD_MIN) return `Password: at least ${PASSWORD_MIN} characters.`;
+  if (password.length > PASSWORD_MAX) return `Password: at most ${PASSWORD_MAX} characters.`;
+  if (confirm !== undefined && confirm !== password) return "The two passwords don't match.";
+  return null;
 }
 
 export interface Repository {
@@ -80,6 +120,14 @@ export interface Repository {
   signInWithEmail(email: string, redirectTo: string): Promise<void>;
   signOut(): Promise<void>;
   getAccessToken(): Promise<string | null>;
+
+  /* study accounts (ID + password). Every personal record belongs to the signed-in account. */
+  /** The signed-in study account, or null (signed out, or only an old guest session). */
+  currentAccount(): Promise<StudyAccount | null>;
+  /** Create an account and sign in. Errors: username_taken, invalid_credentials_format, … (RepoError). */
+  signUpWithUsername(username: string, password: string): Promise<StudyAccount>;
+  /** Sign in. Error: wrong_credentials (RepoError). */
+  signInWithUsername(username: string, password: string): Promise<StudyAccount>;
 
   /* personal memories */
   ensureSampleSeeded(): Promise<void>;
@@ -98,7 +146,14 @@ export interface Repository {
   /** public drop photo → URL */
   resolveDropPhoto(path: string): Promise<string | null>;
 
-  /* shared Sound Field */
+  /* shared field */
+  /** Main inventory: every visible Drop in the field (curated + community, all time). */
+  fieldDrops(q: FieldQuery): Promise<PublicDrop[]>;
+  /** Activity-based lists (see src/lib/discovery/rankings.ts for the definitions). */
+  fieldCharts(q: ChartsQuery): Promise<FieldCharts>;
+  /** Report an observed play start / external open. Never blocks listening; returns whether it counted. */
+  recordActivity(e: ActivityEvent): Promise<{ recorded: boolean; reason: string | null }>;
+  /** Legacy radius query (field-visible Drops only). */
   nearbyDrops(q: NearbyQuery): Promise<PublicDrop[]>;
   getDrop(id: string): Promise<PublicDrop | null>;
   myDrops(): Promise<PublicDrop[]>;

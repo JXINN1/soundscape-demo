@@ -53,10 +53,10 @@ interface Row {
 
 const ROWS: Row[] = [
   { daysAgo: 1, time: [19, 12], song: "lanterns", place: "seongsu", jitter: [0.0006, -0.0009], emotion: "nostalgic", note: "It was raining when I first heard this song." },
-  { daysAgo: 2, time: [21, 40], song: "tide", place: "hangang", emotion: "calm", note: "Sat by the river after class." },
-  { daysAgo: 3, time: [18, 30], song: "glasshouse", place: "seongsu", jitter: [-0.0008, 0.0012], emotion: "calm", note: "Rain on the café window, quiet table by the door." },
+  { daysAgo: 2, time: [21, 40], song: "tide", place: "hangang", emotion: "romantic", note: "Sat by the river after class." },
+  { daysAgo: 3, time: [18, 30], song: "glasshouse", place: "seongsu", jitter: [-0.0008, 0.0012], emotion: "sad", note: "Rain on the café window, quiet table by the door." },
   { daysAgo: 4, time: [13, 5], song: "amber", place: "hongdae", emotion: "excited", note: "Busker crowd on the main street." },
-  { daysAgo: 5, time: [23, 10], song: "lastBus", place: "euljiro", emotion: "bittersweet", note: null },
+  { daysAgo: 5, time: [23, 10], song: "lastBus", place: "euljiro", emotion: "anger", note: null },
   { daysAgo: 6, time: [8, 20], song: "cafe", place: "seongsu", jitter: [0.0011, 0.0004], emotion: "happy", note: "Morning coffee before the studio." },
   { daysAgo: 7, time: [20, 15], song: "lanterns", place: "hongdae", jitter: [0.0009, 0.0007], emotion: "nostalgic", note: "Same song, different street." },
   { daysAgo: 8, time: [16, 45], song: "bloom", place: "gangnam", emotion: null, note: null },
@@ -65,13 +65,13 @@ const ROWS: Row[] = [
   { daysAgo: 11, time: [17, 30], song: "amber", place: { pin: [37.5556, 126.9019] }, emotion: "excited", note: null },
   { daysAgo: 12, time: [18, 55], song: "tide", place: "hangang", jitter: [0.0012, -0.0015], emotion: "nostalgic", note: null },
   { daysAgo: 13, time: [12, 10], song: "amber", place: "itaewon", emotion: "happy", note: null },
-  { daysAgo: 14, time: [19, 20], song: "glasshouse", place: "euljiro", jitter: [0.0007, 0.0005], emotion: "bittersweet", note: "Rain and neon signs." },
+  { daysAgo: 14, time: [19, 20], song: "glasshouse", place: "euljiro", jitter: [0.0007, 0.0005], emotion: "romantic", note: "Rain and neon signs." },
   { daysAgo: 16, time: [1, 30], song: "lastBus", place: "hongdae", jitter: [-0.0012, 0.0003], emotion: "sad", note: "Missed the last bus." },
-  { daysAgo: 18, time: [15, 0], song: "cafe", place: null, emotion: "calm", note: "Heard it in a friend's car. Not sure where we were." },
+  { daysAgo: 18, time: [15, 0], song: "cafe", place: null, emotion: "happy", note: "Heard it in a friend's car. Not sure where we were." },
   { daysAgo: 20, time: [20, 40], song: "lanterns", place: "seongsu", jitter: [0.0002, 0.0016], emotion: "nostalgic", note: null },
   { daysAgo: 33, time: [19, 5], song: "persimmon", place: "hangang", jitter: [-0.0009, 0.0011], emotion: "excited", note: "Fireworks practice over the river." },
   { daysAgo: 38, time: [10, 30], song: "bloom", place: { labelOnly: "Grandma's house" }, emotion: null, note: null },
-  { daysAgo: 45, time: [21, 0], song: "smallHours", place: "gangnam", jitter: [0.0008, -0.0007], emotion: "calm", note: "Late library session." },
+  { daysAgo: 45, time: [21, 0], song: "smallHours", place: "gangnam", jitter: [0.0008, -0.0007], emotion: "anger", note: "Late library session." },
   { daysAgo: 52, time: [18, 10], song: "tide", place: "seongsu", jitter: [0.0014, -0.0003], emotion: "happy", note: "The rain stopped just as the song ended." },
 ];
 

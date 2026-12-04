@@ -7,7 +7,7 @@ import type { AppMode, Collection, MemoryPlaylist, Soundmark } from "@/lib/domai
 import { localPhotos, localPhotoUrl } from "@/lib/photos/localStore";
 import { DemoRepository, uuid } from "@/lib/repo/demoRepo";
 import { LiveRepository, liveConfigFromEnv } from "@/lib/repo/liveRepo";
-import { RepoError, type EventName, type EventProps, type Repository } from "@/lib/repo/types";
+import { RepoError, type EventName, type EventProps, type Repository, type StudyAccount } from "@/lib/repo/types";
 
 export interface AppConfig {
   testTools: boolean;
@@ -52,13 +52,32 @@ interface AppCtx {
   toast: (msg: string) => void;
   resolvePhoto: (p: string) => Promise<string | null>;
   resolveDropPhoto: (p: string) => Promise<string | null>;
+  /** the signed-in study account; undefined while checking, null when signed out */
+  account: StudyAccount | null | undefined;
+  signIn: (username: string, password: string) => Promise<void>;
+  signUp: (username: string, password: string) => Promise<void>;
+  signOut: () => Promise<void>;
 }
 
 const Ctx = createContext<AppCtx | null>(null);
 
-const COLLECTION_KEY = "soundscape.collection";
 const ORIGIN_KEY = "soundscape.origin";
 const SESSION_KEY = "soundscape.sessionId";
+/** Local preference schema. v3 = KAIST Shared Field: one personal Archive; the sample/personal switch is retired. */
+const PREFS_VERSION_KEY = "soundscape.prefsVersion";
+const PREFS_VERSION = "3";
+/** Obsolete preference keys (not user data): the old collection switch and the radius/period Explore filters. */
+const OBSOLETE_PREF_KEYS = ["soundscape.collection", "soundscape.explorePrefs"];
+
+/**
+ * Migrate stored PREFERENCES only. Memories, playlists, photos and the legacy sample collection itself are untouched
+ * (they live in the repository); the sample collection simply isn't the default view any more.
+ */
+export function migratePrefs(storage: Pick<Storage, "getItem" | "setItem" | "removeItem">) {
+  if (storage.getItem(PREFS_VERSION_KEY) === PREFS_VERSION) return;
+  for (const k of OBSOLETE_PREF_KEYS) storage.removeItem(k);
+  storage.setItem(PREFS_VERSION_KEY, PREFS_VERSION);
+}
 
 export const APP_MODE: AppMode = process.env.NEXT_PUBLIC_APP_MODE === "live" ? "live" : "demo";
 const DEFAULT_ORIGIN: ExploreOrigin = { kind: "preset", name: ORIGIN_PRESETS[0].name, lat: ORIGIN_PRESETS[0].lat, lng: ORIGIN_PRESETS[0].lng };
@@ -103,7 +122,8 @@ export function AppProvider({ config, children }: { config: AppConfig; children:
   const [status, setStatus] = useState<Status>({ kind: "ready" });
   const [booted, setBooted] = useState(false);
   const [sessionId, setSessionId] = useState("");
-  const [collection, setCollectionState] = useState<Collection>(APP_MODE === "demo" ? "sample" : "personal");
+  // One personal Archive in both deployment modes. "sample" is reachable only from Settings → research tools.
+  const [collection, setCollectionState] = useState<Collection>("personal");
   const [data, setData] = useState<CollectionData | null>(null);
   const [dataLoading, setDataLoading] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
@@ -112,14 +132,14 @@ export function AppProvider({ config, children }: { config: AppConfig; children:
   const [appearance, setAppearanceState] = useState<AppearancePref>("auto");
   const [theme, setTheme] = useState<Theme>("day");
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [account, setAccount] = useState<StudyAccount | null | undefined>(undefined);
   const loadSeq = useRef(0);
 
   /* boot */
   useEffect(() => {
     setSessionId(readSessionId());
     try {
-      const c = localStorage.getItem(COLLECTION_KEY);
-      if (c === "personal" || c === "sample") setCollectionState(c);
+      migratePrefs(localStorage);
       const o = JSON.parse(localStorage.getItem(ORIGIN_KEY) ?? "null") as ExploreOrigin | null;
       if (o && Number.isFinite(o.lat) && Number.isFinite(o.lng) && o.name) setOriginState(o);
       const p = localStorage.getItem(APPEARANCE_KEY);
@@ -140,7 +160,7 @@ export function AppProvider({ config, children }: { config: AppConfig; children:
       setTheme(t);
       document.documentElement.dataset.theme = t;
       document.documentElement.dataset.appearance = appearance;
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "night" ? "#09090B" : "#FFFFFF");
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "night" ? "#241C17" : "#FFF6EF");
     };
     apply();
     const iv = window.setInterval(apply, 30_000);
@@ -193,14 +213,43 @@ export function AppProvider({ config, children }: { config: AppConfig; children:
     if (repo) void load(repo, collection);
   }, [repo, collection, load]);
 
-  const setCollection = useCallback((c: Collection) => {
-    setCollectionState(c);
-    try {
-      localStorage.setItem(COLLECTION_KEY, c);
-    } catch {
-      /* ignore */
+  /* study account: check once the repository exists */
+  useEffect(() => {
+    if (!repo) {
+      if (booted) setAccount(null);
+      return;
     }
-  }, []);
+    let live = true;
+    repo.currentAccount().then((a) => live && setAccount(a)).catch(() => live && setAccount(null));
+    return () => {
+      live = false;
+    };
+  }, [repo, booted]);
+
+  /** after any account change: that account's own Archive (RLS in live, its own storage key in demo) */
+  const afterAccountChange = useCallback(async (a: StudyAccount | null) => {
+    setData(null);
+    setAccount(a);
+    if (repo) await load(repo, collection);
+  }, [repo, collection, load]);
+
+  const signIn = useCallback(async (username: string, password: string) => {
+    if (!repo) throw new RepoError("not_configured", "Accounts need the study database.");
+    await afterAccountChange(await repo.signInWithUsername(username, password));
+  }, [repo, afterAccountChange]);
+
+  const signUp = useCallback(async (username: string, password: string) => {
+    if (!repo) throw new RepoError("not_configured", "Accounts need the study database.");
+    await afterAccountChange(await repo.signUpWithUsername(username, password));
+  }, [repo, afterAccountChange]);
+
+  const signOut = useCallback(async () => {
+    if (repo) await repo.signOut();
+    await afterAccountChange(null);
+  }, [repo, afterAccountChange]);
+
+  /** Research tools only; never persisted, so every visit starts in the personal Archive. */
+  const setCollection = useCallback((c: Collection) => setCollectionState(c), []);
 
   const setOrigin = useCallback((o: ExploreOrigin) => {
     setOriginState(o);
@@ -227,7 +276,8 @@ export function AppProvider({ config, children }: { config: AppConfig; children:
       setHasSession(true);
       return true;
     } catch (e) {
-      toast(e instanceof RepoError ? e.message : "Couldn't start a guest session.");
+      if (e instanceof RepoError && e.code === "signed_out") setAccount(null); // shows the sign-in screen again
+      toast(e instanceof RepoError ? e.message : "Couldn't save — sign in again.");
       return false;
     }
   }, [repo, toast]);
@@ -249,16 +299,17 @@ export function AppProvider({ config, children }: { config: AppConfig; children:
       mode: APP_MODE, config, repo, status, sessionId, collection, setCollection,
       data: data && data.collection === collection ? data : null,
       dataLoading: dataLoading || !booted, dataError, hasSession, refresh, ensureSession, origin, setOrigin,
-      appearance, theme, setAppearance, log, toast, resolvePhoto, resolveDropPhoto,
+      appearance, theme, setAppearance, log, toast, resolvePhoto, resolveDropPhoto, account, signIn, signUp, signOut,
     }),
     [config, repo, status, sessionId, collection, setCollection, data, dataLoading, booted, dataError, hasSession, refresh,
-      ensureSession, origin, setOrigin, appearance, theme, setAppearance, log, toast, resolvePhoto, resolveDropPhoto],
+      ensureSession, origin, setOrigin, appearance, theme, setAppearance, log, toast, resolvePhoto, resolveDropPhoto, account, signIn,
+      signUp, signOut],
   );
 
   return (
     <Ctx.Provider value={value}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(96px+var(--safe-bottom))] z-[1200] flex justify-center px-4 md:bottom-8">
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(96px+var(--safe-bottom)+var(--player-h,0px))] z-[1200] flex justify-center px-4">
         {toastMsg && (
           <div className="pointer-events-auto max-w-[90vw] rounded-full bg-primary px-5 py-3 text-center text-[13px] font-medium text-on-primary shadow-lg fade-in">{toastMsg}</div>
         )}

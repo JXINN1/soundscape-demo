@@ -24,7 +24,7 @@ const FILTER_KEY = "soundscape.mapFilter";
  * (never as a place the person visited).
  */
 export function SoundMapScreen({ onBack }: { onBack?: () => void }) {
-  const { data, dataLoading, dataError, refresh, collection, log, hasSession } = useApp();
+  const { data, dataLoading, dataError, refresh, collection, log, hasSession, theme } = useApp();
   const params = useSearchParams();
   const focusId = params.get("focus");
   const [view, setView] = useState<"map" | "list">(params.get("view") === "list" ? "list" : "map");
@@ -109,7 +109,7 @@ export function SoundMapScreen({ onBack }: { onBack?: () => void }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="eyebrow">My Places · only you</div>
-          <h1 className="mt-2 text-[38px] sm:text-[48px]">My sound map</h1>
+          <h1 className="mt-2 text-[28px] sm:text-[36px]">My sound map</h1>
         </div>
         <div role="group" aria-label="View" className="flex rounded-xl border border-line bg-soft p-[3px] lg:hidden">
           {(["map", "list"] as const).map((v) => (
@@ -182,7 +182,7 @@ export function SoundMapScreen({ onBack }: { onBack?: () => void }) {
           <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-5">
             <div className={cx(view === "list" && "hidden lg:block")}>
               {tilesFailed && <Notice tone="warn" className="mb-2">Map tiles couldn&apos;t load (offline or blocked). Your memories are still listed and can be opened.</Notice>}
-              <div className="relative h-[52vh] min-h-[320px] overflow-hidden rounded-[20px] border border-line shadow-[var(--shadow)] lg:h-[64vh]">
+              <div className="relative h-[52vh] min-h-[320px] overflow-hidden rounded-[24px] border border-line shadow-[var(--shadow)] lg:h-[64vh]">
                 <SoundMapView
                   soundmarks={placed}
                   sourceIds={sourceIds}
@@ -196,6 +196,7 @@ export function SoundMapScreen({ onBack }: { onBack?: () => void }) {
                     requestAnimationFrame(() => sheetRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
                   }}
                   onTilesFailed={setTilesFailed}
+                  theme={theme}
                 />
               </div>
               <ul aria-label="Legend" className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 px-1 text-[12px] text-muted">
