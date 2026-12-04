@@ -1,5 +1,5 @@
 // Scans built client assets (.next/static) for server-only secrets.
-// Usage: AUDD_API_TOKEN=<value> KAKAO_REST_API_KEY=<value> npm run build && (same env) npm run check:secrets
+// Usage: AUDD_API_TOKEN=<value> KAKAO_REST_API_KEY=<value> ACTIVITY_SECRET=<value> npm run build && (same env) npm run check:secrets
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
@@ -13,6 +13,12 @@ const needles = [
   ["literal 'service_role'", "service_role"],
   ["literal 'AUDD_API_TOKEN'", "AUDD_API_TOKEN"],
   ["AudD endpoint (client must never call AudD directly)", "api.audd.io"],
+  ["ACTIVITY_SECRET value", process.env.ACTIVITY_SECRET],
+  ["literal 'ACTIVITY_SECRET'", "ACTIVITY_SECRET"],
+  ["SEED_SUPABASE_SERVICE_KEY value", process.env.SEED_SUPABASE_SERVICE_KEY],
+  ["literal 'SEED_SUPABASE_SERVICE_KEY'", "SEED_SUPABASE_SERVICE_KEY"],
+  ["admin seed RPC name (server/admin only)", "import_kaist_seed"],
+  ["activity ingest RPC name (client must use /api/activity)", "record_listen_event"],
 ].filter(([, v]) => v && v.length >= 6);
 
 function* walk(dir) {

@@ -1,14 +1,4 @@
-"use client";
-
-import { AppShell, Ready } from "@/components/AppShell";
-import { ExploreScreen } from "@/components/explore/ExploreScreen";
-
-export default function ExplorePage() {
-  return (
-    <AppShell>
-      <Ready>
-        <ExploreScreen />
-      </Ready>
-    </AppShell>
-  );
+/** Map home: the map, feeling filter and Pick up / Drop dock live in the Explore layout. */
+export default function ExploreHome() {
+  return null;
 }

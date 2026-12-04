@@ -1,4 +1,6 @@
-import { EMOTIONS, type DropContext, type Emotion, type PublicDrop, type Soundmark, type TrackInfo } from "./types";
+import { moodOf, type Depth } from "@/lib/mood/rules";
+import { dominantMood, moodMix } from "./emotions";
+import type { DropContext, Emotion, PublicDrop, Soundmark, TrackInfo } from "./types";
 
 export const CONTEXT_LABELS: Record<DropContext, { label: string; hint: string }> = {
   heard_here: { label: "Heard here", hint: "Music you actually heard at this place" },
@@ -27,19 +29,25 @@ export interface PlaceGroup {
   lng: number;
   distanceM: number;
   drops: PublicDrop[];
-  /** The most frequent feeling among the visible Drops here (ties → most recent). null if none recorded. */
+  /** Most-recorded feeling among the songs here (ties → most recent; null = unspecified). Drives the orb pin. */
   dominant: Emotion | null;
-  /** Share of each feeling (including untagged as "none") among the visible Drops; drives the multicolor ring. */
+  /** Songs per feeling, largest first (null = unspecified). Drives the MOOD MIX bar. */
   mix: { emotion: Emotion | null; count: number }[];
   mixed: boolean;
+  /** identified songs across the visible Drops here */
+  songs: number;
+  /** songs + song-less moments here — the number on the map badge and the zone size */
+  count: number;
+  /** orb depth 1–4 for this place (mood kit v2 depth rule: dominant feeling's count and share) */
+  depth: Depth;
   sample: boolean;
 }
 
 /**
- * Group Drops by public place. Representative color rule: the most frequently recorded feeling among the
- * visible Drops at that place (ties broken by the most recent Drop). When more than one feeling is present the
- * marker shows a proportional multicolor ring and is labelled "mixed feelings" — a place never claims one
- * objectively measured emotion.
+ * Group Drops by public place. Representative feeling: the most recorded among the songs here (ties → the most
+ * recent; unspecified only if nothing else). Depth (1 light → 4 deep) follows the mood kit's depth rule, so a
+ * place deepens as songs accumulate and stays the same on reload. A place never claims one objective emotion:
+ * the sheet shows the full mood mix.
  */
 export function groupByPlace(drops: PublicDrop[]): PlaceGroup[] {
   const map = new Map<string, PublicDrop[]>();
@@ -52,21 +60,11 @@ export function groupByPlace(drops: PublicDrop[]): PlaceGroup[] {
   const groups: PlaceGroup[] = [];
   for (const [key, ds] of map) {
     ds.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    const counts = new Map<Emotion | null, number>();
-    for (const d of ds) counts.set(d.emotion, (counts.get(d.emotion) ?? 0) + 1);
-    let dominant: Emotion | null = null;
-    let best = 0;
-    for (const d of ds) {
-      if (!d.emotion) continue;
-      const c = counts.get(d.emotion)!;
-      if (c > best) {
-        best = c;
-        dominant = d.emotion;
-      }
-    }
-    const mix = [...EMOTIONS, null]
-      .filter((e) => counts.has(e as Emotion | null))
-      .map((e) => ({ emotion: e as Emotion | null, count: counts.get(e as Emotion | null)! }));
+    // Each song at the place counts once (a Playlist Drop = its songs; a moment without a song = 1).
+    const entries = ds.map((d) => ({ emotion: d.emotion, at: d.createdAt, weight: Math.max(1, d.items.length) }));
+    const dominant = dominantMood(entries) ?? null;
+    const mix = moodMix(entries);
+    const mood = moodOf(entries);
     groups.push({
       key,
       name: ds[0].place.name,
@@ -77,6 +75,9 @@ export function groupByPlace(drops: PublicDrop[]): PlaceGroup[] {
       dominant,
       mix,
       mixed: mix.length > 1,
+      songs: ds.reduce((n, d) => n + d.items.length, 0),
+      count: entries.reduce((n, e) => n + e.weight, 0),
+      depth: mood?.depth ?? 1,
       sample: ds.every((d) => d.origin === "sample"),
     });
   }

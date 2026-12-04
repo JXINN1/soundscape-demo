@@ -1,4 +1,5 @@
-export const EMOTIONS = ["calm", "happy", "sad", "excited", "nostalgic", "bittersweet"] as const;
+/** Selectable feelings. "calm" is app-added (dev-derived colours, pending designer review) — see src/lib/mood/palette.calm.json. */
+export const EMOTIONS = ["sad", "anger", "romantic", "happy", "nostalgic", "excited", "calm"] as const;
 export type Emotion = (typeof EMOTIONS)[number];
 
 export type Collection = "personal" | "sample";
@@ -43,8 +44,13 @@ export interface PickupSource {
   pickupId: string | null;
   /** real public Drop id (live / this-browser demo) */
   dropId: string | null;
-  /** fictional sample Drop id (sample collection only) */
+  /** fictional sample Drop id (legacy sample collection only) */
   sampleRef: string | null;
+  /** item position in the source Drop (-1 = song-less moment); null for legacy pickups saved before per-item identity */
+  position?: number | null;
+  /** provenance of the source Drop */
+  contentSource?: ContentSource | null;
+  fieldKey?: string | null;
   dropTitle: string | null;
   placeName: string | null;
   /** public coordinates of the original Drop's place (catalog venue or rounded ~100 m) */
@@ -167,11 +173,18 @@ export interface PublicPlace {
   lng: number;
   kind: "catalog" | "user" | "sample";
   approximate: boolean;
+  /** shared field this public place belongs to (null = outside every active field / legacy) */
+  fieldKey?: string | null;
 }
 
 export interface DropItem extends TrackInfo {
   position: number;
+  /** canonical recording identity (verified provider IDs merged; title/artist only as a fallback) */
+  trackKey?: string | null;
 }
+
+/** community = published by a person · curated = Soundscape Picks starter content (no owner, seed key) */
+export type ContentSource = "community" | "curated";
 
 export interface PublicDrop {
   id: string;
@@ -189,8 +202,26 @@ export interface PublicDrop {
   place: PublicPlace;
   items: DropItem[];
   distanceM?: number;
-  /** community = real shared data · sample = fictional, clearly labeled */
+  /** legacy: community = real shared data (curated or community) · sample = fictional fixtures (legacy only) */
   origin: "community" | "sample";
+  contentSource: ContentSource;
+  seedKey: string | null;
+  /** editorial order within the hub for curated picks */
+  editorialOrder: number | null;
+  /** curated public search tags */
+  tags: string[];
+  /** opaque public contributor id (community only) — never an auth id or alias */
+  contributorId: string | null;
+  fieldKey: string | null;
+  /** visible on an active shared field (owners may still see their own legacy outside-field Drops) */
+  inField: boolean;
+}
+
+/** The whole shared field — the main inventory query (curated + community, all time). */
+export interface FieldQuery {
+  fieldKey: string;
+  emotion: Emotion | null;
+  kind: DropKind | null;
 }
 
 export interface NearbyQuery {
@@ -235,9 +266,17 @@ export interface PickupRequest {
 }
 
 export interface PickupResult {
+  /** created = at least one item newly saved · existing = everything requested was already in the Archive */
   status: "created" | "existing";
+  /** saved memory ids for every requested item, in position order */
   soundmarkIds: string[];
   collection: Collection;
+  /** positions newly saved (a popularity fact was recorded) */
+  created: number[];
+  /** positions already in the Archive (nothing new saved) */
+  existing: number[];
+  /** positions saved again after removal (no new popularity fact) */
+  restored: number[];
 }
 
 export type ReportReason = "spam" | "offensive" | "personal_info" | "copyright" | "other";

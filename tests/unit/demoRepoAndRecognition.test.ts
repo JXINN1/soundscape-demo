@@ -52,7 +52,7 @@ function input(over: Partial<NewSoundmarkInput> = {}): NewSoundmarkInput {
 function publishReq(over: Partial<PublishDropRequest> = {}): PublishDropRequest {
   return {
     requestId: `drop-${Math.random().toString(36).slice(2)}`, kind: "moment", title: "A quiet walk", context: "heard_here",
-    message: "public words", emotion: "calm", alias: "Mina", place: { catalogKey: null, name: "Bench by the pond", lat: 36.36912345, lng: 127.36398765 },
+    message: "public words", emotion: "sad", alias: "Mina", place: { catalogKey: null, name: "Bench by the pond", lat: 36.36912345, lng: 127.36398765 },
     items: [blankTrack("Anchor", "Novo Amor")], sourceSoundmarkId: null, photo: null, ...over,
   };
 }
@@ -129,25 +129,28 @@ describe("demo repository", () => {
     expect(mine.map((m) => m.track?.title).sort()).toEqual(["A", "C"]);
     expect(mine.every((m) => m.location === null && m.captureSource === "pickup" && m.pickup?.placeName === "Bench by the pond")).toBe(true);
     await r.withdrawDrop(drop.id);
-    expect(await r.nearbyDrops({ origin: "community", lat: 36.369, lng: 127.364, radiusM: 3000, since: null, emotion: null, kind: null })).toEqual([]);
+    expect((await r.fieldDrops({ fieldKey: "kaist", emotion: null, kind: null })).map((d) => d.id)).not.toContain(drop.id);
+    expect((await r.nearbyDrops({ origin: "community", lat: 36.369, lng: 127.364, radiusM: 3000, since: null, emotion: null, kind: null })).map((d) => d.id)).not.toContain(drop.id);
     expect((await r.listSoundmarks("personal")).filter((m) => res.soundmarkIds.includes(m.id))).toHaveLength(2);
     await expect(r.pickUpDrop({ requestId: "pickup-2", drop, positions: [1], emotion: null, reflection: null })).rejects.toThrow(/no longer/);
   });
 
-  it("sample Drops are collected only into the Sample collection", async () => {
+  it("legacy fictional sample Drops are not part of the field: not listed, not openable, not collectable", async () => {
     const r = repo();
     const ds = await r.nearbyDrops({ origin: "sample", lat: 36.3707, lng: 127.3628, radiusM: 1000, since: null, emotion: null, kind: null });
-    expect(ds.length).toBeGreaterThan(3);
-    expect(ds.every((d) => d.origin === "sample")).toBe(true);
-    const res = await r.pickUpDrop({ requestId: "pick-sample", drop: ds[0], positions: ds[0].items.map((i) => i.position), emotion: null, reflection: null });
-    expect(res.collection).toBe("sample");
+    expect(ds.length).toBeGreaterThan(3); // the legacy research fixture still exists
+    const field = await r.fieldDrops({ fieldKey: "kaist", emotion: null, kind: null });
+    expect(field.some((d) => d.origin === "sample" || d.id.startsWith("sample-"))).toBe(false);
+    expect(await r.getDrop(ds[0].id)).toBeNull();
+    await expect(r.pickUpDrop({ requestId: "pick-sample", drop: ds[0], positions: ds[0].items.map((i) => i.position), emotion: null, reflection: null })).rejects.toThrow(/no longer available/);
     expect((await r.listSoundmarks("personal")).length).toBe(0);
+    expect((await r.listSoundmarks("sample")).length).toBe(0);
   });
 
   it("upgrades previous (v1) demo data without losing memories or playlists", () => {
     const v1 = { version: 1, userId: "demo-x", soundmarks: [{ id: "a", track: blankTrack("Old", "Song") }], playlists: [{ id: "p", tier: "premium_demo" }], usage: { "personal:2026-10": 3 }, premiumDemo: true };
     const v2 = upgradeDemoState(v1)!;
-    expect(v2.version).toBe(2);
+    expect(v2.version).toBe(3);
     expect(v2.soundmarks[0]).toMatchObject({ id: "a", memoryTitle: null, photoPath: null, pickup: null });
     expect(v2.playlists).toHaveLength(1);
     expect(v2.drops).toEqual([]);

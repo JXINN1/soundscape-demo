@@ -9,7 +9,7 @@ import { formatDate } from "@/lib/domain/time";
 import { EMOTIONS, type PlaceCriterion, type Soundmark } from "@/lib/domain/types";
 import { EmotionDot } from "./ui";
 
-/** Feeling filter chips: All · each feeling · No feeling. Names always visible. */
+/** Feeling filter chips: All · each feeling · Unspecified. Names always visible. */
 export function EmotionChips({
   value,
   onChange,
@@ -27,7 +27,7 @@ export function EmotionChips({
         </button>
       ))}
       <button type="button" className="chip mood" style={{ ["--mood" as string]: "#9CA3AF" }} aria-pressed={value === "none"} onClick={() => onChange(value === "none" ? null : "none")}>
-        <EmotionDot emotion={null} /> No feeling
+        <EmotionDot emotion={null} /> Unspecified
       </button>
     </div>
   );

@@ -22,3 +22,53 @@ sentinel grep in .next/static + server/app pages: done
 $ npm run test:e2e
   17 passed (1.8m)
 exit=0
+
+# Mood layer verification 2026-12-01T13:41:55Z
+$ npm ci
+exit=0
+$ npm run typecheck
+exit=0
+$ npm test
+ Test Files  7 passed (7)
+      Tests  86 passed (86)
+exit=0
+$ npm run build
+exit=0
+$ npm run check:secrets
+✓ Scanned 34 client asset files for 7 patterns — none found.
+exit=0
+$ npm run test:e2e
+  18 passed (1.9m)
+exit=0
+
+# Mood kit v2 verification 2026-12-02T12:05:03Z
+$ npm ci
+found 0 vulnerabilities
+exit=0
+$ npm run typecheck
+exit=0
+$ npm test
+ Test Files  8 passed (8)
+      Tests  101 passed (101)
+exit=0
+$ npm run build
+exit=0
+$ npm run check:secrets
+✓ Scanned 35 client asset files for 7 patterns — none found.
+exit=0
+$ npm run test:e2e
+  18 passed (2.3m)
+exit=0
+mood parity (scripts/mood-parity.mjs vs kit v2): album 18/18 MAE 0.00 · review day/night MAE 0.05 PSNR 58.9
+
+==== KAIST Shared Field (branch kaist-field) — 2026-12-03T01:39Z, this sandbox, Node v22.23.5 ====
+npm ci                      0 vulnerabilities
+npm run typecheck           OK
+npm run seed:validate       VALID — 10 hubs · 50 Drops · 50 distinct songs · 5 per hub · 48 readable / 2 search-only evidence
+npm run seed:kaist -- --dry-run   no target configured → local validation only (no database reachable here)
+npm test                    12 files · 148 tests passed (PGlite with and without PostGIS; includes seed import x2, field auth,
+                            per-item pickup/concurrency/restore, privacy, activity ingest, TS↔SQL chart equality)
+npm run build (+ sentinel AUDD/KAKAO/ACTIVITY secrets)   OK
+npm run check:secrets       37 client files · 12 patterns · none found
+npm run test:e2e            30 passed (demo mode, mocked map tiles, Spotify blocked / iFrame API stand-in for event wiring)
+Not run here: real Supabase migration/seed, Vercel deploy, real Spotify playback, real OSM tiles, physical devices.

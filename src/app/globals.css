@@ -1,16 +1,17 @@
 @import "tailwindcss";
 
 /*
- * Soundscape · Field 04 design system
- * One identity, two atmospheres: Daylight (white canvas) and Nighttime (black canvas).
- * Semantic tokens live on :root / [data-theme="night"]; Tailwind utilities reference them, so every
- * component switches theme atomically. Emotion colors stay the same in both modes.
+ * Soundscape · Field 04 + mood layer (design/mood-kit/HANDOFF.md, tokens/theme.css)
+ * Flat surfaces, one card layer on the page, big radii, no shadows, achromatic UI chrome.
+ * Colour lives only in the mood orbs, feeling chips and mood-mix bars.
+ * Semantic tokens live on :root / [data-theme="night"]; Tailwind utilities reference them.
  */
 
 @custom-variant night (&:where([data-theme="night"], [data-theme="night"] *));
 
 @theme inline {
-  --font-sans: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", Arial, sans-serif;
+  --font-sans: var(--font-geist-sans), "Geist", "Apple SD Gothic Neo", "Noto Sans KR", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), "Geist Mono", "Apple SD Gothic Neo", "Noto Sans KR", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --color-canvas: var(--paper);
   --color-surface: var(--white);
@@ -38,93 +39,107 @@
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
 
-  --radius-card: 20px;
-  --shadow-card: var(--shadow);
+  --radius-card: 24px;
+  --shadow-card: none;
 }
 
 :root {
   color-scheme: light;
-  --paper: #ffffff;
-  --white: #ffffff;
-  --ink: #151519;
-  --muted: #646670;
-  --line: #e2e3e8;
-  --forest: #151519;
+  /* handoff names (tokens/theme.css) */
+  --bg: #fff6ef;
+  --surface: #ffffff;
+  --surface-muted: #f6eee7;
+  --text: #111111;
+  --text-muted: #8a847e;
+  --map-ring: rgba(17, 17, 17, 0.1);
+  --pin-halo: rgba(17, 17, 17, 0.06);
+  --pill-bg: #161616;
+  --pill-text: #ffffff;
+  --pill-muted: rgba(255, 255, 255, 0.6);
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur: 220ms;
+
+  /* app tokens mapped onto the handoff palette */
+  --paper: var(--bg);
+  --white: var(--surface);
+  --ink: var(--text);
+  --muted: var(--text-muted);
+  --line: rgba(17, 17, 17, 0.08);
+  --line-strong: rgba(17, 17, 17, 0.16);
+  --forest: #111111;
   --primary-on: #ffffff;
-  --accent: #6355d8;
+  --accent: #111111; /* UI chrome is achromatic */
   --accent-on: #ffffff;
-  --soft: #f5f5f8;
-  --soft2: #eeeff4;
-  --private-bg: #f2f0fc;
-  --private-ink: #5743a5;
-  --private-line: #dcd6f4;
-  --field: #ffffff;
-  --field-line: #e0e1e7;
-  --field-ink: #151519;
-  --field-muted: #656773;
-  --field-surface: #f5f5f8;
-  --field-label: #ffffff;
-  --field-ring: #a5a7b4;
-  --field-glow: #b8afea;
-  --disc: #272730;
+  --soft: var(--surface-muted);
+  --soft2: #efe5dc;
+  --private-bg: var(--surface-muted);
+  --private-ink: var(--text);
+  --private-line: var(--line);
+  --field: var(--bg);
+  --field-line: var(--line);
+  --field-ink: var(--text);
+  --field-muted: var(--text-muted);
+  --field-surface: var(--surface);
+  --field-label: var(--surface);
+  --field-ring: var(--map-ring);
+  --field-glow: transparent;
+  --disc: #2a2a2a;
   --disc-center: #ffffff;
-  --origin: #6355d8;
-  --count-bg: #151519;
-  --count-ink: #ffffff;
-  --danger: #b42318;
-  --danger-soft: #fdecea;
-  --ok: #17694f;
-  --ok-soft: #e6f4ee;
+  --origin: var(--text);
+  --count-bg: var(--text);
+  --count-ink: var(--bg);
+  --danger: #a3261f;
+  --danger-soft: #fbe7e3;
+  --ok: #2f6b3a;
+  --ok-soft: #e8f1e3;
   --warn: #7a5300;
-  --warn-soft: #fdf4dc;
-  --shadow: 0 14px 46px #17172b0c;
-  --emo-calm: #66b6a3;
-  --emo-happy: #e6b94f;
-  --emo-sad: #76a6e5;
-  --emo-excited: #f08d74;
-  --emo-nostalgic: #a493e7;
-  --emo-bittersweet: #db91b4;
-  --emo-none: #9ca3af;
+  --warn-soft: #fbf0d8;
+  --shadow: none;
+
+  --emotion-sad: #407d93;
+  --emotion-anger: #814942;
+  --emotion-romantic: #dc5082;
+  --emotion-happy: #e4b352;
+  --emotion-nostalgic: #a74586;
+  --emotion-excited: #93c629;
+  --emotion-calm: #6e72b8; /* app-added (palette.calm.json) */
+  --emotion-unspecified: #d3b5ac;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
 }
 
 :root[data-theme="night"] {
+  /* "Cream at night" — palette.json → themes.night (mood kit v2). No pure white, no neutral greys. */
   color-scheme: dark;
-  --paper: #09090b;
-  --white: #111114;
-  --ink: #f6f6f8;
-  --muted: #a7a9b3;
-  --line: #2b2c33;
-  --forest: #f3f3f5;
-  --primary-on: #101014;
-  --accent: #b1a6ff;
-  --accent-on: #131019;
-  --soft: #191a20;
-  --soft2: #24252e;
-  --private-bg: #211c32;
-  --private-ink: #c8b9ff;
-  --private-line: #3d3456;
-  --field: #09090b;
-  --field-line: #292a30;
-  --field-ink: #f6f6f8;
-  --field-muted: #a7a9b3;
-  --field-surface: #18191e;
-  --field-label: #15151a;
-  --field-ring: #575966;
-  --field-glow: #5c4aa5;
-  --disc: #292a34;
-  --disc-center: #ffffff;
-  --origin: #b1a6ff;
-  --count-bg: #f6f6f8;
-  --count-ink: #121217;
-  --danger: #ff9b8f;
-  --danger-soft: #3a1714;
-  --ok: #7fd8b4;
-  --ok-soft: #10261e;
+  --bg: #241c17;
+  --surface: #2e251f;
+  --surface-muted: #382e27;
+  --text: #fff6ef;
+  --text-muted: #a89a8d;
+  --map-ring: rgba(255, 246, 239, 0.1);
+  --pin-halo: rgba(255, 246, 239, 0.07);
+  --pill-bg: #16110d;
+  --pill-text: #fff6ef;
+  --pill-muted: rgba(255, 246, 239, 0.6);
+
+  --line: rgba(255, 246, 239, 0.09);
+  --line-strong: rgba(255, 246, 239, 0.18);
+  --forest: #fff6ef;
+  --primary-on: #241c17;
+  --accent: #fff6ef;
+  --accent-on: #241c17;
+  --soft2: #41362e;
+  --disc: #16110d;
+  --danger: #ff9e8c;
+  --danger-soft: #3d2420;
+  --ok: #b5d69a;
+  --ok-soft: #2a2d1f;
   --warn: #f2cd75;
-  --warn-soft: #2c230d;
-  --shadow: 0 14px 46px #00000035;
+  --warn-soft: #3a2f1c;
 }
 
 html,
@@ -136,23 +151,27 @@ body {
 
 body {
   font-family: var(--font-sans);
-  font-optical-sizing: auto; /* Inter's optical size axis gives display cuts at headline sizes */
-  letter-spacing: -0.015em;
-  font-feature-settings: "cv11", "ss01";
+  letter-spacing: -0.005em;
 }
 
+/* Geist Mono is the primary voice: page titles, place names, pin labels, feeling chips, times, eyebrows. */
+h1,
+h2,
+h3,
+.display,
+.mono {
+  font-family: var(--font-mono);
+}
 h1,
 h2,
 h3,
 .display {
-  letter-spacing: -0.045em;
-  line-height: 1.12;
-  font-weight: 650;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
 }
 h1 {
-  font-weight: 720;
-  letter-spacing: -0.06em;
-  line-height: 1.03;
+  line-height: 1.08;
 }
 
 :focus-visible {
@@ -166,14 +185,14 @@ h1 {
 .panel {
   background: var(--white);
   border: 1px solid var(--line);
-  border-radius: 20px;
-  box-shadow: var(--shadow);
+  border-radius: var(--radius-lg);
 }
 
 .eyebrow {
-  font-size: 10.5px;
-  font-weight: 650;
-  letter-spacing: 0.105em;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -191,9 +210,10 @@ h1 {
   background: var(--soft2);
   color: var(--ink);
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
 }
 .tag-private {
@@ -209,18 +229,18 @@ h1 {
   gap: 8px;
   min-height: 46px;
   padding: 10px 18px;
-  border-radius: 12px;
+  border-radius: 14px;
   border: 1px solid var(--line);
   background: var(--white);
   color: var(--ink);
   font-size: 15px;
   font-weight: 650;
-  transition: transform 0.16s, border-color 0.16s, filter 0.16s, background 0.16s;
+  transition: transform var(--dur) var(--ease), border-color var(--dur) var(--ease), filter var(--dur) var(--ease), background var(--dur) var(--ease);
   cursor: pointer;
   text-align: center;
 }
 .btn:hover {
-  border-color: var(--accent);
+  border-color: var(--line-strong);
 }
 .btn:active {
   transform: translateY(1px);
@@ -270,12 +290,13 @@ h1 {
   gap: 7px;
   min-height: 40px;
   padding: 7px 13px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
   border: 1px solid var(--line);
   background: var(--white);
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 500;
   white-space: nowrap;
   flex-shrink: 0;
   cursor: pointer;
@@ -315,7 +336,7 @@ h1 {
   border: 1px solid var(--line);
   background: var(--white);
   color: var(--ink);
-  border-radius: 11px;
+  border-radius: 14px;
   padding: 11px 13px;
   font-size: 15px;
 }
@@ -353,31 +374,71 @@ select.input {
   cursor: pointer;
   outline: none;
 }
-.field-marker .hit {
-  transition: stroke 0.16s, stroke-width 0.16s;
-}
 .field-marker .halo {
-  transition: opacity 0.2s;
-  opacity: 0.14;
+  fill: var(--pin-halo);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform var(--dur) var(--ease);
 }
-.field-marker:hover .hit,
-.field-marker:focus-visible .hit,
-.field-marker.is-selected .hit {
-  stroke: var(--accent);
-  stroke-width: 2.8;
+.field-marker:hover .halo,
+.field-marker:focus-visible .halo {
+  transform: scale(1.06);
 }
-.field-marker.is-selected .halo,
-.field-marker:hover .halo {
-  opacity: 0.26;
+.field-marker .sel-ring {
+  fill: none;
+  stroke-width: 2;
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease);
+}
+.field-marker.is-selected .sel-ring {
+  opacity: 1;
 }
 .field-marker:focus-visible .focus-ring {
-  stroke: var(--accent);
-  stroke-width: 2;
+  stroke: var(--text);
+  stroke-width: 1.5;
   stroke-dasharray: 3 3;
 }
 .field-marker text {
   pointer-events: none;
-  font-family: var(--font-sans);
+  font-family: var(--font-mono);
+}
+.field-marker image {
+  pointer-events: none;
+}
+
+/* Mood orbs: designer-baked images. No filters, blend modes, opacity or image-rendering — ever. */
+img.orb-img {
+  display: block;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+/* Orb placeholder while the renderer works: a faint disc in the feeling's colour (not an orb imitation). */
+.orb-ph {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+}
+.orb-ph::after {
+  content: "";
+  width: 87%;
+  height: 87%;
+  border-radius: 999px;
+  background: var(--ph);
+  opacity: 0.22;
+}
+
+/* MOOD MIX bar */
+.mood-mix {
+  display: flex;
+  height: 6px;
+  gap: 2px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+.mood-mix > span {
+  display: block;
+  height: 100%;
 }
 
 /* ---------- capture orb ---------- */
@@ -465,7 +526,7 @@ dialog.sheet {
   width: min(560px, calc(100% - 24px));
   max-height: 90dvh;
   overflow: auto;
-  box-shadow: 0 20px 80px #0003;
+  border-radius: var(--radius-lg);
 }
 dialog.sheet[open] {
   animation: sheet 0.24s ease-out;
@@ -489,14 +550,148 @@ dialog.sheet::backdrop {
   font-family: var(--font-sans);
   background: var(--soft);
 }
-/* The basemap is standard OpenStreetMap. In Daylight it is desaturated; in Nighttime it is darkened with a CSS
-   filter so it sits in the black interface. The tiles themselves are not restyled. */
-.geo-map .leaflet-tile-pane {
-  filter: grayscale(0.65) contrast(0.95) brightness(1.03);
+/* Base map = OSM raster tiles toned to the theme through the SVG tables in MapToneFilters (palette.json →
+   basemap colours). No restyled vector map yet — HANDOFF v2 §2-3 leaves that decision open. */
+.geo-map.leaflet-container {
+  z-index: 0; /* keep Leaflet's controls (z 1000) under the sticky header */
+  background: var(--bg);
 }
-[data-theme="night"] .geo-map .leaflet-tile-pane {
-  filter: grayscale(0.8) invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9);
+/* Tiles are recoloured in a canvas by tonedTileLayer (src/lib/map/tone.ts) — same result on phones, where WebKit
+   ignores filter:url() on the composited tile pane. The SVG filter only tones a tile whose pixels can't be read. */
+.geo-map .leaflet-tile.ss-tone-fallback {
+  filter: url(#ss-tone-day);
 }
+[data-theme="night"] .geo-map .leaflet-tile.ss-tone-fallback {
+  filter: url(#ss-tone-night);
+}
+/* ---------- mood kit v2 map: zones, pins, badges (HANDOFF §2) ---------- */
+.mm-zones {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+.mm-pin {
+  --d: 40px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.mm-near {
+  --d: 56px;
+}
+.mm-cluster {
+  --d: 48px;
+}
+.mm-pin .mm-halo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--halo);
+  height: var(--halo);
+  margin: calc(var(--halo) / -2) 0 0 calc(var(--halo) / -2);
+  border-radius: 999px;
+  background: var(--pin-halo);
+  transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.mm-pin:hover .mm-halo,
+.mm-pin.is-selected .mm-halo {
+  transform: scale(1.06);
+}
+.mm-pin.is-selected .mm-halo {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+.mm-pin.is-source .mm-halo {
+  outline: 1.5px dashed var(--text);
+  outline-offset: 1px;
+}
+.mm-pin > .orb-img,
+.mm-pin > .orb-ph {
+  position: relative;
+  z-index: 1;
+}
+.mm-stack {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: -17px 0 0 -17px;
+}
+.mm-badge {
+  position: absolute;
+  z-index: 2;
+  left: calc(50% + var(--d) * 0.36);
+  top: calc(50% - var(--d) * 0.36);
+  transform: translate(-50%, -50%);
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: 0 0 0 2px var(--bg);
+  font: 700 11px/20px var(--font-mono);
+  text-align: center;
+  white-space: nowrap;
+}
+.mm-label {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: calc(50% + 44px);
+  transform: translateX(-50%);
+  padding: 4px 9px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: 700 12px/16px var(--font-mono);
+  white-space: nowrap;
+}
+.mm-zone-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  color: var(--text);
+  font: 700 10px/1 var(--font-mono);
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.mm-origin {
+  position: relative;
+  display: block;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--pin-halo);
+}
+.mm-origin::after {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 9px;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--text);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.mm-radius {
+  stroke: var(--line-strong);
+}
+.geo-map .leaflet-control-scale-line {
+  border-color: var(--text);
+  background: var(--surface);
+  color: var(--text);
+  font: 10px/1.6 var(--font-mono);
+}
+.geo-map .leaflet-moodPins-pane,
+.geo-map .leaflet-moodLabels-pane,
+.geo-map .leaflet-moodZones-pane {
+  transition: opacity var(--dur) var(--ease);
+}
+
 .leaflet-div-icon.ss-icon {
   background: transparent;
   border: 0;
@@ -506,8 +701,8 @@ dialog.sheet::backdrop {
 }
 [data-theme="night"] .leaflet-control-attribution,
 [data-theme="night"] .leaflet-bar a {
-  background: #18191e !important;
-  color: #d7d9e2 !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
 }
 .leaflet-control-zoom a {
   width: 36px !important;
@@ -517,33 +712,21 @@ dialog.sheet::backdrop {
 .ss-marker {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 46px;
+  height: 46px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--dot) 26%, transparent);
-  transition: transform 160ms ease;
+  background: var(--pin-halo);
+  transition: transform var(--dur) var(--ease);
 }
-.ss-marker-core {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
-  background: var(--dot);
-  border: 2px solid #fff;
-  color: #151519;
-  font: 700 11px/1 var(--font-sans);
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+.ss-marker:hover {
+  transform: scale(1.06);
 }
 .ss-marker.is-selected {
-  transform: scale(1.25);
+  box-shadow: 0 0 0 2px var(--dot);
 }
-.ss-marker.is-selected .ss-marker-core {
-  border-color: var(--accent);
-}
-.ss-marker.is-source .ss-marker-core {
-  border-style: dashed;
-  border-color: var(--ink);
+.ss-marker.is-source {
+  outline: 1.5px dashed var(--text);
+  outline-offset: -1px;
 }
 .ss-cluster {
   display: grid;
@@ -552,7 +735,6 @@ dialog.sheet::backdrop {
   height: 46px;
   border-radius: 999px;
   background: var(--ring);
-  box-shadow: 0 4px 14px rgb(0 0 0 / 0.22);
 }
 .ss-cluster-core {
   display: grid;
@@ -562,7 +744,7 @@ dialog.sheet::backdrop {
   border-radius: 999px;
   background: var(--white);
   color: var(--ink);
-  font: 700 14px/1 var(--font-sans);
+  font: 600 13px/1 var(--font-mono);
 }
 .ss-pin {
   display: block;
@@ -578,9 +760,8 @@ dialog.sheet::backdrop {
   height: 24px;
   border-radius: 50% 50% 50% 0;
   transform: rotate(-45deg);
-  background: var(--accent);
-  border: 3px solid #fff;
-  box-shadow: 0 3px 8px rgb(0 0 0 / 0.3);
+  background: var(--text);
+  border: 3px solid var(--surface);
 }
 
 /* ---------- print (Memory Album → Save as PDF) ---------- */
@@ -609,4 +790,414 @@ dialog.sheet::backdrop {
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ===================== KAIST Shared Field — immersive Explore shell ===================== */
+
+.explore-root {
+  background: var(--bg);
+}
+/* map home: exactly one viewport (minus the player when it is open); nothing below the dock */
+.explore-fixed {
+  height: calc(100dvh - var(--player-h, 0px));
+  overflow: hidden;
+}
+/* place / pick-up pages: the document scrolls on phones; on desktop the panel scrolls beside a fixed map */
+.explore-sub {
+  min-height: 100dvh;
+}
+@media (min-width: 1024px) {
+  .explore-sub {
+    height: calc(100dvh - var(--player-h, 0px));
+    min-height: 0;
+    overflow: hidden;
+  }
+  .explore-sub .panel-col {
+    flex: 0 0 clamp(400px, 38%, 620px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-left: 1px solid var(--line);
+    background: var(--bg);
+  }
+}
+.panel-col {
+  flex: 1 1 auto;
+}
+.explore-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: calc(var(--safe-top) + 6px) 12px 6px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  position: relative;
+  z-index: 1000;
+}
+@media (min-width: 640px) {
+  .explore-header {
+    padding-inline: 16px;
+  }
+}
+/* "My location" on the pin picker map (above Leaflet's attribution, under the dialog's own buttons) */
+.map-locate-btn {
+  position: absolute;
+  right: 12px;
+  bottom: 28px;
+  z-index: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+}
+.map-locate-btn:disabled {
+  opacity: 0.7;
+}
+.header-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 11px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 600;
+}
+.search-entry {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 14px;
+}
+.search-entry:hover,
+.search-entry:focus-visible {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.map-caption {
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  padding: 5px 9px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+.mm-field {
+  stroke: var(--text);
+  stroke-opacity: 0.28;
+}
+/* Pick up / Drop — adjacent, prominent, directly under the map */
+.map-dock {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 10px 12px calc(10px + var(--safe-bottom));
+  background: var(--bg);
+}
+@media (min-width: 1024px) {
+  .map-dock {
+    padding-bottom: 12px;
+  }
+}
+.dock-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  border-radius: 16px;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: transform var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.dock-btn:active {
+  transform: scale(0.985);
+}
+.dock-btn-pick {
+  background: var(--forest);
+  color: var(--primary-on);
+}
+.dock-btn-drop {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+}
+.empty-note {
+  border: 1px dashed var(--line-strong);
+  border-radius: 14px;
+  padding: 14px 16px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.tag-quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+
+/* ===================== Track rows ===================== */
+
+.track-list {
+  display: grid;
+  gap: 2px;
+}
+.track-row {
+  --row-accent: var(--mood, var(--line-strong));
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 80px;
+  padding: 10px 10px 10px 12px;
+  border-radius: 14px;
+  background: transparent;
+  transition: background var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.track-row::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 14px;
+  bottom: 14px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--row-accent);
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease);
+}
+.track-row:hover,
+.track-row:focus-within {
+  background: color-mix(in srgb, var(--row-accent) 8%, var(--surface));
+}
+.track-row:hover::before,
+.track-row:focus-within::before,
+.track-row.is-selected::before,
+.track-row.is-playing::before {
+  opacity: 1;
+}
+.track-row.is-selected {
+  background: color-mix(in srgb, var(--row-accent) 12%, var(--surface));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--row-accent) 70%, var(--text));
+}
+.track-link {
+  color: inherit;
+  text-decoration: none;
+}
+/* the whole row opens the Drop page; the two action buttons sit above this layer */
+.track-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+}
+.track-link:focus-visible {
+  outline: none;
+}
+.track-link:focus-visible::after {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.track-rank {
+  width: 22px;
+  flex: none;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+.track-note {
+  color: color-mix(in srgb, var(--text) 78%, var(--bg));
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.track-metric {
+  display: none;
+  flex: none;
+  max-width: 150px;
+  text-align: right;
+  font-size: 11px;
+  color: var(--muted);
+}
+.track-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+.track-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.track-btn:hover {
+  border-color: var(--line-strong);
+}
+.track-btn:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.track-btn.is-on {
+  border-color: var(--row-accent);
+  background: color-mix(in srgb, var(--row-accent) 14%, var(--surface));
+}
+.track-btn-primary {
+  background: var(--forest);
+  border-color: var(--forest);
+  color: var(--primary-on);
+}
+.track-btn.is-saved {
+  background: var(--ok-soft);
+  border-color: color-mix(in srgb, var(--ok) 40%, transparent);
+  color: var(--ok);
+}
+.track-btn.is-error {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.track-btn.is-disabled {
+  color: var(--muted);
+  border-style: dashed;
+}
+.track-btn:disabled {
+  opacity: 0.75;
+  cursor: progress;
+}
+.track-btn-label {
+  display: none;
+}
+@media (min-width: 420px) {
+  .track-btn-label {
+    display: inline;
+  }
+}
+@media (min-width: 1024px) {
+  .track-row {
+    min-height: 72px;
+  }
+  .track-metric {
+    display: block;
+  }
+}
+.spin {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* equalizer shown ONLY when the player reported playback for this row */
+.eq {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+  padding: 2px 3px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+}
+.eq i {
+  width: 3px;
+  height: 100%;
+  background: var(--text);
+  border-radius: 1px;
+  animation: eq 0.9s ease-in-out infinite;
+  transform-origin: bottom;
+}
+.eq i:nth-child(2) {
+  animation-delay: -0.3s;
+}
+.eq i:nth-child(3) {
+  animation-delay: -0.6s;
+}
+@keyframes eq {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eq i {
+    animation: none;
+    transform: scaleY(0.7);
+  }
+}
+
+/* ===================== Drop page: sticky primary action (mobile) ===================== */
+
+.drop-actions {
+  display: grid;
+  gap: 8px;
+}
+.drop-sticky {
+  position: sticky;
+  bottom: calc(var(--player-h, 0px) + var(--safe-bottom));
+  z-index: 900;
+  margin: 0 -16px;
+  padding: 10px 16px calc(10px + var(--safe-bottom));
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  border-top: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+}
+.btn-saved {
+  background: var(--ok-soft) !important;
+  border-color: color-mix(in srgb, var(--ok) 40%, transparent) !important;
+  color: var(--ok) !important;
+}
+.chip[aria-selected="true"] {
+  background: var(--forest);
+  border-color: var(--forest);
+  color: var(--primary-on);
 }
