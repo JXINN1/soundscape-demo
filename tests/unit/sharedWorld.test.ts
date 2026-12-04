@@ -200,7 +200,8 @@ for (const backend of ["postgis", "haversine"] as const) {
     });
 
     it("radius, emotion, kind and time filters bound the query", async () => {
-      await t.as(USER_C, () => publish(t, { req: "drop-req-far1", items: [], name: "Far away", lat: 36.40, lng: 127.40 })); // ~5 km
+      // ~5 km away is outside the KAIST Shared Field: public sharing is refused there (private capture is unaffected)
+      await expect(t.as(USER_C, () => publish(t, { req: "drop-req-far1", items: [], name: "Far away", lat: 36.40, lng: 127.40 }))).rejects.toThrow(/outside_shared_field/);
       const r300 = await t.as(null, () => t.rpc<DropJson[]>(`select public.nearby_drops($1, $2, 300) as r`, [POND.lat, POND.lng]));
       expect(r300.every((d) => (d.distanceM ?? 0) <= 300)).toBe(true);
       const r3k = await t.as(null, () => t.rpc<DropJson[]>(`select public.nearby_drops($1, $2, 3000) as r`, [POND.lat, POND.lng]));

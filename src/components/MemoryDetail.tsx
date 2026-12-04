@@ -17,9 +17,10 @@ import { placeText } from "./MemoryCard";
 import { PinPickerDialog } from "./PinPickerDialog";
 import { PlaceLabelInput } from "./PlaceFields";
 import { BackButton, Button, EmotionPicker, EmotionTag, Icon, Notice, Panel, PhotoImg, SongArt, Spinner } from "./ui";
+import { memoryDepth } from "@/lib/mood/intensity";
 
 function provenance(m: Soundmark): string {
-  if (m.pickup) return m.collection === "sample" ? "Picked up from a fictional sample Drop" : "Picked up from a public Drop";
+  if (m.pickup) return m.collection === "sample" ? "Picked up from a fictional sample Drop" : m.pickup.contentSource === "curated" ? "Picked up from Soundscape Picks" : "Picked up from a public Drop";
   if (m.captureSource === "sample") return "Fictional sample memory";
   if (m.captureSource === "recognized") return "Recognized by AudD";
   if (m.captureSource === "later") return "Saved to identify later";
@@ -178,7 +179,7 @@ export function MemoryDetail({ id }: { id: string }) {
         </div>
         {m.photoPath && <PhotoImg path={m.photoPath} resolve={resolvePhoto} alt="Your memory photo" className="max-h-[360px] w-full rounded-xl object-cover" />}
         <div className="flex items-center gap-4">
-          {m.track ? <SongArt track={m.track} seed={m.id} emotion={m.emotion} size={88} /> : <span className="grid h-[88px] w-[88px] shrink-0 place-items-center rounded-[10px] bg-soft2 text-accent"><Icon name="music" className="h-8 w-8" /></span>}
+          {m.track ? <SongArt track={m.track} seed={m.id} emotion={m.emotion} depth={memoryDepth(m)} size={88} preferArtwork /> : <span className="grid h-[88px] w-[88px] shrink-0 place-items-center rounded-[10px] bg-soft2 text-accent"><Icon name="music" className="h-8 w-8" /></span>}
           <div className="min-w-0">
             <h1 className="break-words text-[30px]">{memoryTitle(m)}</h1>
             {m.track ? (
@@ -204,7 +205,7 @@ export function MemoryDetail({ id }: { id: string }) {
             <p className="meta">Time, place, feeling and note stay the same.</p>
           </div>
         )}
-        {m.pickup && <SourceLine placeName={m.pickup.placeName} alias={m.pickup.alias} droppedAt={m.pickup.droppedAt} />}
+        {m.pickup && <SourceLine placeName={m.pickup.placeName} alias={m.pickup.alias} droppedAt={m.pickup.droppedAt} curated={m.pickup.contentSource === "curated"} />}
         {m.pickup?.context && <p className="meta">Original context: {CONTEXT_LABELS[m.pickup.context].label}{m.pickup.dropTitle ? ` · “${m.pickup.dropTitle}”` : ""}</p>}
         {m.track && m.captureSource !== "sample" && !m.pickup && (
           <button type="button" className="meta justify-self-start underline-offset-2 hover:underline" onClick={() => { setSongTitle(m.track!.title); setSongArtist(m.track!.artist); setIdentifying(true); }}>

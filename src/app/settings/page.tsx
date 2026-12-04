@@ -71,8 +71,8 @@ function Settings() {
 
   const ready = status.kind === "ready" && !!repo;
   const options: { id: Collection; title: string; body: string }[] = [
-    { id: "personal", title: "My memories", body: "Your real captures, pickups from real Drops, and the real shared field. Where everything you capture is saved." },
-    { id: "sample", title: "Sample collection", body: "Fictional memories and fictional Drops for trying Soundscape. Kept completely separate from real community activity." },
+    { id: "personal", title: "My Archive (default)", body: "Your captures and everything you pick up from the KAIST Shared Field. Every visit starts here." },
+    { id: "sample", title: "Legacy sample collection", body: "Fictional memories from earlier test versions, kept for research comparison only. Not shown in ordinary navigation and never mixed into the shared field." },
   ];
 
   return (
@@ -138,6 +138,17 @@ function Settings() {
         )}
       </Panel>
 
+      <SectionTitle id="field">KAIST Shared Field</SectionTitle>
+      <Panel className="grid gap-2 p-5 text-[14px] leading-relaxed">
+        <p>Soundscape&apos;s public map is one beta field: <b>KAIST</b>. You can browse, listen and pick up from anywhere — no location needed.</p>
+        <ul className="ml-5 list-disc text-muted">
+          <li>Private memories can be saved anywhere in the world. Public Drops can be left at any point inside the KAIST beta service area (an app-defined area, not the official campus boundary).</li>
+          <li><b>Soundscape Picks</b> are 50 real songs curated for 10 campus places to start the field. They are editorial suggestions — not anyone&apos;s visit, and they never count as listener activity.</li>
+          <li>Lists like Trending or Most played count only real actions in Soundscape: different listeners&apos; pickups, and play starts reported by the official Spotify player.</li>
+          {mode === "demo" && <li>Demo mode: the field&apos;s picks are built in, and every pickup, play and Drop stays in this browser only.</li>}
+        </ul>
+      </Panel>
+
       <SectionTitle id="privacy">Privacy</SectionTitle>
       <Panel className="grid gap-2 p-5 text-[14px] leading-relaxed">
         <p>New memories are <b>private by default</b>. Nothing is shared unless you publish a Drop and choose its public fields.</p>
@@ -147,13 +158,16 @@ function Settings() {
           <li>Song detection sends a short clip only to identify the song; Soundscape doesn&apos;t keep recordings.</li>
           <li>Location is requested only when you tap it, never tracked in the background. Browsing works without it.</li>
           <li>You can withdraw any Drop. People who picked it up keep their own copy of the song and their own writing.</li>
+          <li>Search covers only public field content (songs, places, public messages, moods) — never private notes, photos or reflections.</li>
+          <li>Listening stats use a random visitor id that changes every day; no account, no fingerprinting.</li>
         </ul>
       </Panel>
 
       {config.testTools && (
         <>
-          <SectionTitle id="collection">Collection</SectionTitle>
-          <div role="radiogroup" aria-label="Active collection" className="grid gap-2.5">
+          <SectionTitle id="collection">Archive view (research)</SectionTitle>
+          <p className="meta -mt-1 mb-3">For moderated sessions only. The choice isn&apos;t remembered — the app always opens on your own Archive.</p>
+          <div role="radiogroup" aria-label="Archive view" className="grid gap-2.5">
             {options.map((o) => (
               <button key={o.id} type="button" role="radio" aria-checked={collection === o.id} disabled={!ready} onClick={() => setCollection(o.id)}
                 className={cx("panel flex items-start gap-3 p-4 text-left", collection === o.id && "!border-[var(--accent)]")}>
@@ -173,10 +187,15 @@ function Settings() {
               <span className="flex-1"><b className="block text-[15px]">Plain song list</b><span className="meta">The same collection as a conventional list, for comparison</span></span>
               <Icon name="chevron" className="h-5 w-5 text-muted" />
             </Link>
+            <Link href="/lab/mood" className="panel flex min-h-14 items-center gap-3 px-4 py-3">
+              <Icon name="sparkle" className="h-5 w-5 text-accent" />
+              <span className="flex-1"><b className="block text-[15px]">Mood kit review</b><span className="meta">Orb sheet and album examples drawn by the app, for checking against the design kit</span></span>
+              <Icon name="chevron" className="h-5 w-5 text-muted" />
+            </Link>
             <Panel className="flex flex-wrap items-center justify-between gap-3 p-4">
               <div>
-                <b className="text-[15px]">Sample collection</b>
-                <p className="meta">Restore the fictional sample memories and remove sample playlists. My memories are never touched.</p>
+                <b className="text-[15px]">Legacy sample collection</b>
+                <p className="meta">Restore the fictional sample memories and remove sample playlists. Your Archive is never touched.</p>
               </div>
               {!confirmReset ? (
                 <Button variant="danger" small disabled={!ready || busy !== null} onClick={() => setConfirmReset(true)}>Reset sample data…</Button>

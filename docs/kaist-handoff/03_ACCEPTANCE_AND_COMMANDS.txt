@@ -1,0 +1,108 @@
+SOUNDSCAPE — IMPLEMENTATION ACCEPTANCE AND COMMANDS
+
+These are completion checks for the implementation agent. The planning package itself has not run or modified the application.
+
+A. ACCEPTANCE MATRIX
+
+1. First-open home
+Fresh demo and configured live show KAIST map + adjacent Pick up/Drop actions. No Sample/My memories switch, fictional sample CTA, large hero, automatically open Drop detail or below-map page stack. At 390x844 and 360x800, normal-text home fits the viewport with scale/attribution/actions visible. At large text or landscape, controls remain reachable rather than clipped.
+
+2. Responsive navigation
+Far zones and mid clusters zoom using the current renderer. Near place click opens a mobile place page; desktop opens the synchronized bounded map/list panel. Track click opens /drop/[id]. Direct refresh works. Back restores center, zoom, mood, search, selected place and list scroll. Map does not remount on every row hover or keystroke. Test 390x844, 768x1024 and 1440x900 in day and night.
+
+3. Content inventory
+10 canonical seed hubs, exactly 5 distinct single-track seed Drops each, 50 distinct canonical songs total. Same shared hub ID for its curated and community records. No fake people/counters and no duplicate place orb caused by sample-place IDs. No seed disappearance after moving the clock forward >7 days. Whole-field default inventory, fitting all hubs.
+
+4. Seed stability
+Dry-run validator reports count, uniqueness, required fields, emotion validity, source/link status and field/coordinate checks. Run seed twice in disposable/test database: same 10/50 identities, no duplicate items, no changed user records, no reset of engagement/first creation time. Browser initialization cannot perform privileged inserts. Curated import stays unavailable to ordinary/anonymous writers.
+
+5. Field boundary
+Same fixture points classify inside, outside, edge and vertex in TypeScript and SQL. Check [lng,lat] vs [lat,lng]. Check a point near a boundary before/after public-coordinate rounding. Catalog-key spoofing and forged field/contentSource fail. Arbitrary valid in-field pins remain supported without snapping to hubs. fitBounds rectangle is not silently used as an official/authenticated campus boundary.
+
+6. Global private save
+Save a manual private pin far outside KAIST. It appears in personal Archive and its own personal map. Public share is unavailable with a clear reason; the private save is preserved. Test GPS denied/no microphone and manual/identify-later routes. No GPS presence requirement for browsing or pickup.
+
+7. Personal pickup
+Pick up one curated song and one real test community song. Each enters personal/Picked Up and remains after reload. Public source place/alias/message are attribution. Recipient note is private. Pickup does not set the recipient GPS to the source place. First save uses existing lazy guest persistence. No forced Spotify login.
+
+8. Duplicate/partial pickup
+Same request retry, two concurrent requests and a new request UUID for the same source item produce one canonical saved item and one qualifying popularity fact. For a 3-track playlist, collecting 1 then the remaining 2 leaves all 3 saved and reports accurate new/existing counts. Missing items are not treated as saved by .some. Archive deletion/re-save does not inflate aggregate history. Existing legitimate historical duplicate memories are not destroyed.
+
+9. Public authorization and privacy
+Unpublished/withdrawn/blocked/outside-field source IDs fail new pickup and public detail/search even via direct RPC/URL. Owners retain allowed legacy review/withdrawal. Private notes/photo paths/GPS/auth UUIDs/email/raw actor events are absent from public responses and aggregates. Public contributor IDs are deliberately separate. Search a unique phrase placed only in a private note/reflection: zero public results.
+
+10. Search
+Search by English/Korean song/artist/place/public note and mood alias. Verify combined q/place/mood filters, zero result, clear filters, pending/stale request handling, URL refresh and Back. Only registered field content appears. The input does not issue Spotify-wide catalog requests as the main field-search behavior.
+
+11. Rankings
+Zero events: curated rows remain useful, community rank state shows no invented #1. Known fixture events produce expected results for duplicate users, self-pickups, same song across Drops, repeated reposts, time windows, ties and withdrawn denominator records. Seed inserts do not become real community contributions. Contributors use >=3 Drops and >=3 different other collectors, display ratio with raw counts, never percentage. Curated attribution is excluded from contributor ranking.
+
+12. Playback
+One official embed, lazy mounted after user listening action. Playback state and play-start counts require actual matching player events; a blocked attempt counts zero plays. External opens are separate. No timer animation pretending playback. Test switching tracks, pause/close/route leave, failed/blocked embed, missing cover and verified external-link fallback. Actual account/region playback limitations are reported, not hidden behind simulated success. No 50 iframes, no rehosted audio.
+
+13. Original functions
+AudD recognized/manual/corrected/identify-later capture, photo handling, explicit public preview, source withdrawal, personal edit, existing Playlist and Album export remain functional. Tests tied to obsolete sample navigation may be rewritten; unrelated regressions are not waived.
+
+14. Visual fidelity and accessibility
+Keep kit palette, grain, orb depth, far/mid/near transitions and badges. Inspect day/night home/place/list/detail/archive. Native controls are focusable, Back and save preserve sensible focus, color has text meaning, minimum 44 px actions, reduced motion, long-title/empty/error/loading states. No overlapping dock/nav/player or obscured OSM attribution.
+
+B. LOCAL COMMANDS FOR THE USER
+
+Recommended: upload Soundscape_KAIST_Claude_Handoff.zip and paste the start command in 00_START_HERE.txt. The application source is inside project/.
+
+To inspect/run it locally in a NEW work folder:
+
+unzip Soundscape_KAIST_Claude_Handoff.zip -d soundscape-kaist-work
+cd soundscape-kaist-work/project
+npm ci
+
+Create .env.local from .env.example only when it does not already exist. Keep existing credentials. The default app mode is demo, so the local UI can run without service credentials.
+
+if [ ! -f .env.local ]; then cp .env.example .env.local; fi
+npm run dev
+
+Open the URL printed by Next.js (normally http://localhost:3000). Do not run the source project's deployment helpers as part of inspection.
+
+C. VERIFICATION COMMANDS AFTER CLAUDE MAKES THE CHANGES
+
+From project/:
+
+npm run typecheck
+npm test
+npm run build
+npm run check:secrets
+npm run test:e2e
+
+The current Playwright configuration runs against next start, so build first. If Chromium is unavailable, use the repository's documented PW_CHROMIUM_PATH or install the required browser in an environment that permits downloads:
+
+npx playwright install chromium
+
+Do not report skipped/browser/provider-blocked checks as passing. Include the reason and the exact remaining verification.
+
+D. REQUIRED NEW SEED SCRIPT CONTRACT
+
+These scripts are NOT present in the supplied baseline. Claude must implement and add them to package.json before presenting them as executable:
+
+npm run seed:validate
+npm run seed:kaist -- --dry-run
+npm run seed:kaist -- --apply
+
+seed:validate checks the local manifest and emits a short report without writes.
+seed:kaist --dry-run validates target schema, exact curated changes and counts without writes.
+seed:kaist --apply is a server-only, idempotent import into the explicitly configured development database. Never call it from client code. Administrator credentials, if required, must be environment-only, never NEXT_PUBLIC_* or logged. State the exact required names and read them from the intended server context. Do not invent an existing seed CLI or require the user to paste real secret values into a report.
+
+If the implementation instead uses a pure SQL curated import, deliver a separate repeatable seed SQL file and the exact safe execution steps; keep the validator and dry-run report. Prefer one consistent documented mechanism over two divergent seeds.
+
+E. DATABASE APPLICATION
+
+Inspect existing applied migration versions. For an existing installation with 0001–0004, supply only new migrations as the upgrade. For a fresh development database, apply the full migration chain in order. Use Supabase SQL Editor or the project's already-configured CLI workflow. Do not blindly initialize/link a remote project or replay old files on production. Use the existing code's README for base Supabase auth/storage setup.
+
+The implementation report must name actual new migration files, seed mechanism, safe rollback/recovery approach and tests run against a disposable/test database. A seed importer is not a substitute for schema migration.
+
+F. REVIEW SNAPSHOTS
+
+Capture home, a sad-filtered map, one five-track place, searched results, zero-data themes, an actual Saved row, a track/embed fallback, outside-field private save result and Archive pickup source. Include mobile and desktop day/night for the core screens, rather than dozens of redundant screenshots. Screenshots must represent running code, not a static mock or copied reference image.
+
+G. FINAL IMPLEMENTATION REPORT
+
+State changes, why they are needed, changed paths, actual test outcomes, original-feature preservation, verified seed counts, unverified venue anchors/audio availability, exact env/seed/migration steps, and deliver the changed source. Never claim that a deployment, production migration or real Spotify playback succeeded unless it actually did.

@@ -1,18 +1,28 @@
+import { isEmotion, normalizeEmotion } from "@/lib/domain/emotions";
 import { applyCreate, usageFor, type PlaylistStore } from "@/lib/domain/allowance";
 import { blankTrack, itemToTrack } from "@/lib/domain/drops";
 import { distanceMeters } from "@/lib/domain/geo";
 import type {
-  AppMode, Collection, CreatePlaylistRequest, CreatePlaylistResult, MemoryPlaylist, NearbyQuery, NewSoundmarkInput,
-  PickupRequest, PickupResult, PublicDrop, PublishDropRequest, ReportReason, Soundmark, SoundmarkPatch, UsageState,
+  AppMode, Collection, ContentSource, CreatePlaylistRequest, CreatePlaylistResult, FieldQuery, MemoryPlaylist, NearbyQuery,
+  NewSoundmarkInput, PickupRequest, PickupResult, PublicDrop, PublicPlace, PublishDropRequest, ReportReason, Soundmark,
+  SoundmarkPatch, UsageState,
 } from "@/lib/domain/types";
+import { computeCharts, seoulDay, type ChartsQuery, type FieldCharts, type RankDrop } from "@/lib/discovery/rankings";
+import { TrackIdentity } from "@/lib/discovery/trackIdentity";
+import { publicPointFor } from "@/lib/fields/geometry";
+import { fieldByKey, KAIST_FIELD } from "@/lib/fields/kaist";
+import { KAIST_HUBS } from "@/lib/fields/kaistSeed.generated";
+import { catalogPlaceId, fieldKeyFor, hubPlace, seedPublicDrops } from "@/lib/fields/runtime";
 import { buildSampleSoundmarks } from "@/fixtures/sampleSoundmarks";
-import { isSampleDropId, sampleDrop, sampleNearby } from "./sampleField";
-import { RepoError, type AccountInfo, type Repository, type ResearchEvent } from "./types";
+import { PLACE_CATALOG } from "@/lib/places/catalog";
+import { sampleNearby } from "./sampleField";
+import { RepoError, type AccountInfo, type ActivityEvent, type Repository, type ResearchEvent } from "./types";
 
 /**
- * Demo repository: everything stays in THIS browser (localStorage + IndexedDB for photos).
- * "Community" Drops in demo mode are only the Drops published in this browser — there is no server, so they are
- * never visible to anyone else. Business rules match the live database functions.
+ * Demo repository: everything stays in THIS browser (localStorage + IndexedDB for photos). The field shows the 50
+ * curated starter picks (from the checked-in manifest, fixed ids and dates) plus Drops published in this browser.
+ * Pickups, plays and opens are this browser's own activity — never presented as cross-user statistics.
+ * Business rules mirror the live database functions (migration 0005).
  */
 
 export interface KeyValueStorage {
@@ -26,28 +36,61 @@ export interface PhotoStore {
   url(key: string): Promise<string | null>;
 }
 
-interface StoredDrop extends Omit<PublicDrop, "distanceM" | "isOwn" | "origin"> {
+interface StoredDrop extends Omit<PublicDrop, "distanceM" | "isOwn" | "origin" | "contentSource" | "seedKey" | "editorialOrder" | "tags" | "contributorId" | "fieldKey" | "inField"> {
   requestId: string;
   sourceSoundmarkId: string | null;
   reports: number;
+  /** always this browser's user for stored Drops */
+  ownerId?: string;
 }
 
-interface DemoStateV2 extends PlaylistStore {
-  version: 2;
+/** Durable (source Drop, position) registry — kept when the saved memory is removed (mirrors public.pickup_facts). */
+interface DemoFact {
+  soundmarkId: string | null;
+  firstAt: string;
+  trackKey: string | null;
+  placeId: string;
+  fieldKey: string | null;
+  dropOwner: string | null;
+  contentSource: ContentSource;
+}
+
+interface DemoActivity {
+  kind: ActivityEvent["kind"];
+  dropId: string;
+  position: number;
+  trackKey: string;
+  placeId: string;
+  fieldKey: string;
+  day: string;
+  at: string;
+}
+
+interface DemoStateV3 extends PlaylistStore {
+  version: 3;
   userId: string;
+  /** 32 hex — this browser's local activity actor */
+  visitorId: string;
   soundmarks: Soundmark[];
   saveKeys: Record<string, string>;
   drops: StoredDrop[];
-  /** pickup requestId → created soundmark ids */
+  /** pickup requestId → saved memory ids */
   pickups: Record<string, string[]>;
+  /** `${dropId}:${position}` → fact */
+  pickupFacts: Record<string, DemoFact>;
+  activity: DemoActivity[];
+  trackAliases: Record<string, string>;
   reported: string[];
   events: ResearchEvent[];
   sampleSeeded: boolean;
 }
 
 const KEY_V1 = "soundscape.demo.v1";
-const KEY = "soundscape.demo.v2";
+const KEY_V2 = "soundscape.demo.v2";
+const KEY = "soundscape.demo.v3";
 const MAX_EVENTS = 3000;
+const MAX_ACTIVITY = 5000;
+const ACTOR_DAILY_CAP = 400;
 
 export function uuid(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
@@ -57,11 +100,53 @@ export function uuid(): string {
   });
 }
 
-/** Older demo data (v1, before Field 04) is upgraded in place: memories and playlists are kept. */
-export function upgradeDemoState(raw: unknown): DemoStateV2 | null {
+const hex32 = () => uuid().replace(/-/g, "");
+
+function emptyState(): DemoStateV3 {
+  return {
+    version: 3, userId: `demo-${uuid()}`, visitorId: hex32(), soundmarks: [], playlists: [], usage: {}, saveKeys: {}, drops: [],
+    pickups: {}, pickupFacts: {}, activity: [], trackAliases: {}, reported: [], events: [], sampleSeeded: false,
+  };
+}
+
+/**
+ * Older demo data is upgraded in place (v1 → v2 → v3). Memories, playlists, photos, Drops and the legacy sample
+ * collection are kept exactly; nothing is cleared and no fictional history is promoted to personal visits.
+ */
+export function upgradeDemoState(raw: unknown): DemoStateV3 | null {
+  const v2 = upgradeToV2(raw);
+  if (!v2) return null;
+  const s = normalizeMoods(v2);
+  if ((s as unknown as { version: number }).version === 3) return s as unknown as DemoStateV3;
+  return toV3(s);
+}
+
+interface DemoStateV2 extends PlaylistStore {
+  version: 2;
+  userId: string;
+  soundmarks: Soundmark[];
+  saveKeys: Record<string, string>;
+  drops: StoredDrop[];
+  pickups: Record<string, string[]>;
+  reported: string[];
+  events: ResearchEvent[];
+  sampleSeeded: boolean;
+}
+
+/** Mood layer: legacy feelings (calm, bittersweet, …) are shown as unspecified; stored text is otherwise kept. */
+function normalizeMoods<T extends { soundmarks: Soundmark[]; drops: StoredDrop[]; playlists: MemoryPlaylist[] }>(s: T): T {
+  return {
+    ...s,
+    soundmarks: s.soundmarks.map((m) => ({ ...m, emotion: normalizeEmotion(m.emotion) })),
+    drops: s.drops.map((d) => ({ ...d, emotion: normalizeEmotion(d.emotion) })),
+    playlists: s.playlists.map((p) => (p.criteria ? { ...p, criteria: { ...p.criteria, emotions: (p.criteria.emotions ?? []).filter(isEmotion) } } : p)),
+  };
+}
+
+function upgradeToV2(raw: unknown): DemoStateV2 | null {
   const v = raw as Record<string, unknown> | null;
   if (!v || typeof v !== "object") return null;
-  if (v.version === 2) return v as unknown as DemoStateV2;
+  if (v.version === 2 || v.version === 3) return v as unknown as DemoStateV2;
   if (v.version !== 1) return null;
   const sms = (v.soundmarks as Soundmark[] | undefined) ?? [];
   return {
@@ -79,9 +164,53 @@ export function upgradeDemoState(raw: unknown): DemoStateV2 | null {
   };
 }
 
+function toV3(s: DemoStateV2): DemoStateV3 {
+  const identity = new TrackIdentity({});
+  seedPublicDrops(identity); // starter picks register their identities first (as the live import does)
+  const drops: StoredDrop[] = [...s.drops]
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .map((d) => ({ ...d, ownerId: d.ownerId ?? s.userId, items: d.items.map((i) => ({ ...i, trackKey: i.trackKey ?? identity.resolve(i) })) }));
+  const byId = new Map(drops.map((d) => [d.id, d]));
+  // Backfill per-item facts from existing personal pickups (earliest wins). Duplicated memories are kept as they are.
+  const facts: Record<string, DemoFact> = {};
+  for (const m of [...s.soundmarks].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
+    if (m.collection !== "personal" || m.captureSource !== "pickup" || !m.pickup?.dropId) continue;
+    const d = byId.get(m.pickup.dropId);
+    if (!d) continue;
+    const item = m.track ? d.items.find((i) => i.title === m.track!.title && i.artist === m.track!.artist) : null;
+    const pos = item ? item.position : d.items.length === 0 ? -1 : null;
+    if (pos == null) continue;
+    const k = `${d.id}:${pos}`;
+    if (facts[k]) continue;
+    facts[k] = {
+      soundmarkId: m.id, firstAt: m.createdAt, trackKey: item?.trackKey ?? null, placeId: d.place.id,
+      fieldKey: fieldKeyFor(d.place.lat, d.place.lng), dropOwner: d.ownerId ?? s.userId, contentSource: "community",
+    };
+  }
+  return {
+    ...s,
+    version: 3,
+    visitorId: hex32(),
+    drops,
+    pickupFacts: facts,
+    activity: [],
+    trackAliases: identity.aliases,
+  };
+}
+
+/** Catalog presentation: a hub's current name/coordinates (like the live places row); other places as stored. */
+function presentPlace(p: PublicPlace): PublicPlace {
+  if (p.catalogKey) {
+    const hub = hubPlace(p.catalogKey);
+    if (hub) return { ...p, name: hub.name, lat: hub.lat, lng: hub.lng, fieldKey: hub.fieldKey };
+  }
+  return { ...p, fieldKey: fieldKeyFor(p.lat, p.lng) };
+}
+
 export class DemoRepository implements Repository {
   readonly mode: AppMode = "demo";
-  private state: DemoStateV2 | null = null;
+  private state: DemoStateV3 | null = null;
+  private seedCache: { aliases: string; drops: PublicDrop[] } | null = null;
 
   constructor(
     private storage: KeyValueStorage,
@@ -89,32 +218,45 @@ export class DemoRepository implements Repository {
     private now: () => Date = () => new Date(),
   ) {}
 
-  private load(): DemoStateV2 {
+  private load(): DemoStateV3 {
     if (this.state) return this.state;
-    let s: DemoStateV2 | null = null;
+    let s: DemoStateV3 | null = null;
     try {
-      const raw = this.storage.getItem(KEY) ?? this.storage.getItem(KEY_V1);
+      const raw = this.storage.getItem(KEY) ?? this.storage.getItem(KEY_V2) ?? this.storage.getItem(KEY_V1);
       if (raw) s = upgradeDemoState(JSON.parse(raw));
     } catch {
       s = null;
     }
     if (!s) {
-      s = {
-        version: 2, userId: `demo-${uuid()}`, soundmarks: [], playlists: [], usage: {}, saveKeys: {}, drops: [],
-        pickups: {}, reported: [], events: [], sampleSeeded: false,
-      };
+      s = emptyState();
+      const identity = new TrackIdentity({});
+      seedPublicDrops(identity);
+      s.trackAliases = identity.aliases;
     }
     this.state = s;
     return s;
   }
 
-  private commit(next: DemoStateV2) {
+  private commit(next: DemoStateV3) {
     try {
       this.storage.setItem(KEY, JSON.stringify(next));
     } catch {
       throw new RepoError("storage_failed", "This browser could not save the change (storage may be full or blocked).");
     }
     this.state = next;
+  }
+
+  private identity() {
+    return new TrackIdentity({ ...this.load().trackAliases });
+  }
+
+  /** Curated starter picks with this browser's canonical track keys. */
+  private seeds(): PublicDrop[] {
+    const aliases = JSON.stringify(this.load().trackAliases);
+    if (this.seedCache?.aliases === aliases) return this.seedCache.drops;
+    const drops = seedPublicDrops(this.identity());
+    this.seedCache = { aliases, drops };
+    return drops;
   }
 
   /* ---------- identity ---------- */
@@ -145,6 +287,7 @@ export class DemoRepository implements Repository {
 
   /* ---------- memories ---------- */
 
+  /** Legacy research path only (Settings → research tools). Never called on first use. */
   async ensureSampleSeeded() {
     const s = this.load();
     if (s.sampleSeeded) return;
@@ -224,7 +367,9 @@ export class DemoRepository implements Repository {
     const s = this.load();
     const m = s.soundmarks.find((x) => x.id === id);
     if (m?.photoPath) await this.photos.delete(m.photoPath).catch(() => undefined);
-    this.commit({ ...s, soundmarks: s.soundmarks.filter((x) => x.id !== id) });
+    // the pickup fact stays (history); only the link to the removed memory is cleared — like ON DELETE SET NULL
+    const facts = Object.fromEntries(Object.entries(s.pickupFacts).map(([k, f]) => [k, f.soundmarkId === id ? { ...f, soundmarkId: null } : f]));
+    this.commit({ ...s, soundmarks: s.soundmarks.filter((x) => x.id !== id), pickupFacts: facts });
   }
 
   /* ---------- photos ---------- */
@@ -248,18 +393,46 @@ export class DemoRepository implements Repository {
     return this.photos.url(path);
   }
 
-  /* ---------- shared Sound Field (this browser only) ---------- */
+  /* ---------- shared field ---------- */
 
   private toPublic(d: StoredDrop): PublicDrop {
-    const { requestId: _r, sourceSoundmarkId: _s, reports: _n, ...pub } = d;
-    return { ...pub, isOwn: true, origin: "community" };
+    const { requestId: _r, sourceSoundmarkId: _s, reports: _n, ownerId, ...pub } = d;
+    const place = presentPlace(pub.place);
+    const fk = place.fieldKey ?? null;
+    return {
+      ...pub, place, isOwn: (ownerId ?? this.load().userId) === this.load().userId, origin: "community", contentSource: "community",
+      seedKey: null, editorialOrder: null, tags: [], contributorId: "c-this-browser", fieldKey: fk, inField: !!fieldByKey(fk),
+    };
+  }
+
+  private visible(d: StoredDrop): boolean {
+    const p = presentPlace(d.place);
+    return d.status === "published" && d.reports < 3 && !!fieldByKey(p.fieldKey);
+  }
+
+  /** Every publicly visible Drop in the field: curated + this browser's, all time. */
+  private allVisible(fieldKey: string): PublicDrop[] {
+    const local = this.load().drops.filter((d) => this.visible(d)).map((d) => this.toPublic(d));
+    return [...this.seeds(), ...local].filter((d) => d.fieldKey === fieldKey);
+  }
+
+  async fieldDrops(q: FieldQuery) {
+    if (!fieldByKey(q.fieldKey)) throw new RepoError("unknown_field", "This shared field isn't available.");
+    return this.allVisible(q.fieldKey)
+      .filter((d) => !q.emotion || d.emotion === q.emotion)
+      .filter((d) => !q.kind || d.kind === q.kind)
+      .sort((a, b) =>
+        a.place.id.localeCompare(b.place.id) ||
+        (a.contentSource === "curated" ? 0 : 1) - (b.contentSource === "curated" ? 0 : 1) ||
+        (a.editorialOrder ?? 99) - (b.editorialOrder ?? 99) ||
+        b.createdAt.localeCompare(a.createdAt) ||
+        a.id.localeCompare(b.id));
   }
 
   async nearbyDrops(q: NearbyQuery) {
     if (q.origin === "sample") return sampleNearby(q, this.now());
-    return this.load()
-      .drops.filter((d) => d.status === "published" && d.reports < 3)
-      .map((d) => ({ ...this.toPublic(d), distanceM: Math.round(distanceMeters(q, d.place)) }))
+    return this.allVisible(KAIST_FIELD.key)
+      .map((d) => ({ ...d, distanceM: Math.round(distanceMeters(q, d.place)) }))
       .filter((d) => d.distanceM <= q.radiusM)
       .filter((d) => !q.since || d.createdAt >= q.since)
       .filter((d) => !q.emotion || d.emotion === q.emotion)
@@ -268,7 +441,9 @@ export class DemoRepository implements Repository {
   }
 
   async getDrop(id: string) {
-    if (isSampleDropId(id)) return sampleDrop(id, this.now());
+    const seed = this.seeds().find((d) => d.id === id);
+    if (seed) return seed;
+    // Owner branch (like get_drop): this browser's own Drops, including withdrawn / outside-field legacy ones.
     const d = this.load().drops.find((x) => x.id === id);
     return d ? this.toPublic(d) : null;
   }
@@ -284,6 +459,24 @@ export class DemoRepository implements Repository {
     validateDrop(req);
     const recent = s.drops.filter((d) => this.now().getTime() - new Date(d.createdAt).getTime() < 86_400_000).length;
     if (recent >= 20) throw new RepoError("drop_rate_limited", "You've left 20 Drops today. Try again tomorrow.");
+
+    let place: PublicPlace;
+    if (req.place.catalogKey) {
+      // server-owned coordinates for catalog venues
+      const hub = hubPlace(req.place.catalogKey);
+      const legacy = PLACE_CATALOG.find((p) => p.key === req.place.catalogKey);
+      if (!hub && !legacy) throw new RepoError("unknown_catalog_place", "Choose a public place for this Drop.");
+      place = hub ?? { id: catalogPlaceId(legacy!.key), catalogKey: legacy!.key, name: legacy!.name, lat: legacy!.lat, lng: legacy!.lng, kind: "catalog", approximate: true };
+      if (!fieldKeyFor(place.lat, place.lng)) throw outsideField();
+    } else {
+      const fk = fieldKeyFor(req.place.lat, req.place.lng);
+      if (!fk) throw outsideField();
+      const pt = publicPointFor(req.place.lat, req.place.lng, fieldByKey(fk)!.boundary);
+      if (!pt.ok) throw pt.reason === "outside_field" ? outsideField() : tooCloseToEdge();
+      const name = req.place.name.trim();
+      place = { id: `user-${name.toLowerCase()}-${pt.lat.toFixed(3)}-${pt.lng.toFixed(3)}`, catalogKey: null, name, lat: pt.lat, lng: pt.lng, kind: "user", approximate: true };
+    }
+
     const id = uuid();
     let photoPath: string | null = null;
     if (req.photo) {
@@ -292,20 +485,16 @@ export class DemoRepository implements Repository {
         throw new RepoError("photo_failed", "The public photo couldn't be stored. Publish without it or try again.");
       });
     }
-    const place = req.place.catalogKey
-      ? { id: `catalog-${req.place.catalogKey}`, catalogKey: req.place.catalogKey, name: req.place.name, lat: req.place.lat, lng: req.place.lng, kind: "catalog" as const, approximate: true }
-      : {
-          id: `user-${req.place.name.toLowerCase()}-${req.place.lat.toFixed(3)}-${req.place.lng.toFixed(3)}`,
-          catalogKey: null, name: req.place.name.trim(), lat: round3(req.place.lat), lng: round3(req.place.lng), kind: "user" as const, approximate: true,
-        };
+    const identity = this.identity();
     const drop: StoredDrop = {
       id, requestId: req.requestId, kind: req.kind, title: req.title.trim().slice(0, 80), context: req.context,
       message: req.message?.trim() || null, emotion: req.emotion, alias: req.alias?.trim() || null, photoPath,
       status: "published", createdAt: this.now().toISOString(), withdrawnAt: null, place,
-      items: req.items.map((t, position) => ({ ...itemToTrack(t), position })),
-      sourceSoundmarkId: req.sourceSoundmarkId, reports: 0,
+      items: req.items.map((t, position) => ({ ...itemToTrack(t), position, trackKey: identity.resolve(t) })),
+      sourceSoundmarkId: req.sourceSoundmarkId, reports: 0, ownerId: s.userId,
     };
-    this.commit({ ...this.load(), drops: [drop, ...this.load().drops] });
+    const cur = this.load();
+    this.commit({ ...cur, drops: [drop, ...cur.drops], trackAliases: identity.aliases });
     return { status: "created" as const, drop: this.toPublic(drop) };
   }
 
@@ -329,34 +518,130 @@ export class DemoRepository implements Repository {
   async pickUpDrop(req: PickupRequest): Promise<PickupResult> {
     const s = this.load();
     const prior = s.pickups[req.requestId];
-    const collection: Collection = req.drop.origin === "sample" ? "sample" : "personal";
-    if (prior) return { status: "existing", soundmarkIds: prior, collection };
+    if (prior) {
+      const existing = Object.entries(s.pickupFacts).filter(([, f]) => f.soundmarkId && prior.includes(f.soundmarkId)).map(([k]) => Number(k.split(":")[1]));
+      return { status: "existing", soundmarkIds: prior, collection: "personal", created: [], existing, restored: [] };
+    }
     const drop = await this.getDrop(req.drop.id);
-    if (!drop || drop.status !== "published") throw new RepoError("drop_unavailable", "This Drop is no longer available.");
+    const stored = s.drops.find((d) => d.id === req.drop.id);
+    if (!drop || drop.status !== "published" || !drop.inField || (stored && !this.visible(stored))) {
+      throw new RepoError("drop_unavailable", "This Drop is no longer available.");
+    }
     const positions = [...new Set(req.positions)].sort((a, b) => a - b);
     if (drop.items.length === 0 && positions.length > 0) throw new RepoError("invalid_positions", "This moment has no songs to choose.");
     if (drop.items.length > 0 && positions.length === 0) throw new RepoError("choose_song", "Choose at least one song.");
     if (!positions.every((p) => drop.items.some((i) => i.position === p))) throw new RepoError("invalid_positions", "Some songs are not part of this Drop.");
+    const wanted = drop.items.length === 0 ? [-1] : positions;
 
-    const pickupId = uuid();
-    const source = {
-      pickupId, dropId: drop.origin === "sample" ? null : drop.id, sampleRef: drop.origin === "sample" ? drop.id : null,
-      dropTitle: drop.title, placeName: drop.place.name, placeLat: drop.place.lat, placeLng: drop.place.lng, alias: drop.alias, context: drop.context, droppedAt: drop.createdAt,
-    };
-    const ts = this.now().toISOString();
-    const make = (track: Soundmark["track"]): Soundmark => ({
-      id: uuid(), collection, captureSource: collection === "sample" ? "sample" : "pickup", correctedFromRecognition: false,
-      track, memoryTitle: track ? null : drop.title, capturedAt: ts, timezone: "Asia/Seoul", location: null, placeLabel: null,
-      emotion: req.emotion, note: req.reflection?.trim() || null, photoPath: null, pickup: source, identifiedAt: null,
-      createdAt: ts, updatedAt: ts,
-    });
-    const created = drop.items.length === 0 ? [make(null)] : drop.items.filter((i) => positions.includes(i.position)).map((i) => make(itemToTrack(i)));
+    const live = new Set(s.soundmarks.map((m) => m.id));
+    const existing: number[] = [];
+    const toCreate: number[] = [];
+    for (const p of wanted) {
+      const f = s.pickupFacts[`${drop.id}:${p}`];
+      if (f?.soundmarkId && live.has(f.soundmarkId)) existing.push(p);
+      else toCreate.push(p);
+    }
+
+    const created: number[] = [];
+    const restored: number[] = [];
+    const facts = { ...s.pickupFacts };
+    const newMemories: Soundmark[] = [];
+    if (toCreate.length) {
+      const pickupId = uuid();
+      const ts = this.now().toISOString();
+      const ownerId = drop.contentSource === "curated" ? null : stored?.ownerId ?? s.userId;
+      for (const p of toCreate) {
+        const item = p >= 0 ? drop.items.find((i) => i.position === p)! : null;
+        const m: Soundmark = {
+          id: uuid(), collection: "personal", captureSource: "pickup", correctedFromRecognition: false,
+          track: item ? itemToTrack(item) : null, memoryTitle: item ? null : drop.title, capturedAt: ts, timezone: "Asia/Seoul",
+          location: null, placeLabel: null, emotion: req.emotion, note: req.reflection?.trim() || null, photoPath: null,
+          pickup: {
+            pickupId, dropId: drop.id, sampleRef: null, dropTitle: drop.title, placeName: drop.place.name, placeLat: drop.place.lat,
+            placeLng: drop.place.lng, alias: drop.alias, context: drop.context, droppedAt: drop.createdAt, position: p,
+            contentSource: drop.contentSource, fieldKey: drop.fieldKey,
+          },
+          identifiedAt: null, createdAt: ts, updatedAt: ts,
+        };
+        newMemories.push(m);
+        const k = `${drop.id}:${p}`;
+        if (facts[k]) {
+          facts[k] = { ...facts[k], soundmarkId: m.id };
+          restored.push(p);
+        } else {
+          facts[k] = {
+            soundmarkId: m.id, firstAt: ts, trackKey: item?.trackKey ?? null, placeId: drop.place.id, fieldKey: drop.fieldKey,
+            dropOwner: ownerId, contentSource: drop.contentSource,
+          };
+          created.push(p);
+        }
+      }
+    }
+    const ids = wanted.map((p) => facts[`${drop.id}:${p}`]!.soundmarkId!);
+    const cur = this.load();
     this.commit({
-      ...this.load(),
-      soundmarks: [...created, ...this.load().soundmarks],
-      pickups: { ...this.load().pickups, [req.requestId]: created.map((m) => m.id) },
+      ...cur,
+      soundmarks: [...newMemories, ...cur.soundmarks],
+      pickupFacts: facts,
+      pickups: toCreate.length ? { ...cur.pickups, [req.requestId]: newMemories.map((m) => m.id) } : cur.pickups,
     });
-    return { status: "created", soundmarkIds: created.map((m) => m.id), collection };
+    return { status: toCreate.length ? "created" : "existing", soundmarkIds: ids, collection: "personal", created, existing, restored };
+  }
+
+  /* ---------- charts & activity (this browser only) ---------- */
+
+  private rankDrops(): RankDrop[] {
+    const s = this.load();
+    const mk = (d: PublicDrop, ownerId: string | null, visible: boolean): RankDrop => ({
+      id: d.id, ownerId, contentSource: d.contentSource, status: d.status, visible, placeId: d.place.id, placeKey: d.place.catalogKey,
+      placeName: d.place.name, fieldKey: d.fieldKey, createdAt: d.createdAt, emotion: d.emotion, alias: d.alias, editorialOrder: d.editorialOrder,
+      items: d.items.map((i) => ({ position: i.position, title: i.title, artist: i.artist, artworkUrl: i.artworkUrl, spotifyId: i.spotifyId, spotifyUrl: i.spotifyUrl, trackKey: i.trackKey ?? null })),
+    });
+    return [
+      ...this.seeds().map((d) => mk(d, null, true)),
+      ...s.drops.map((d) => mk(this.toPublic(d), d.ownerId ?? s.userId, this.visible(d))),
+    ];
+  }
+
+  async fieldCharts(q: ChartsQuery): Promise<FieldCharts> {
+    if (!fieldByKey(q.fieldKey)) throw new RepoError("unknown_field", "This shared field isn't available.");
+    const s = this.load();
+    const drops = this.rankDrops();
+    let placeId: string | null = null;
+    if (q.place) {
+      const hit = drops.find((d) => d.fieldKey === q.fieldKey && (d.placeKey === q.place || d.placeId === q.place));
+      placeId = hit?.placeId ?? (KAIST_HUBS.some((h) => h.key === q.place) ? catalogPlaceId(q.place) : null);
+      if (!placeId) throw new RepoError("unknown_place", "This place isn't part of the field.");
+    }
+    return computeCharts(
+      {
+        drops,
+        facts: Object.entries(s.pickupFacts).map(([k, f]) => {
+          const [dropId, pos] = [k.slice(0, k.lastIndexOf(":")), Number(k.slice(k.lastIndexOf(":") + 1))];
+          return { userId: s.userId, dropId, position: pos, trackKey: f.trackKey, placeId: f.placeId, fieldKey: f.fieldKey, dropOwner: f.dropOwner, firstAt: f.firstAt };
+        }),
+        events: s.activity.map((a) => ({ actor: s.visitorId, kind: a.kind, trackKey: a.trackKey, placeId: a.placeId, fieldKey: a.fieldKey, day: a.day, at: a.at })),
+        contributorIdOf: () => "c-this-browser",
+      },
+      { fieldKey: q.fieldKey, placeId, place: q.place, window: q.window, now: this.now() },
+    );
+  }
+
+  async recordActivity(e: { kind: "play_start" | "external_open"; dropId: string; position: number }) {
+    const s = this.load();
+    const drop = await this.getDrop(e.dropId);
+    const stored = s.drops.find((d) => d.id === e.dropId);
+    if (!drop || drop.status !== "published" || !drop.inField || (stored && !this.visible(stored))) return { recorded: false, reason: "drop_unavailable" };
+    const item = drop.items.find((i) => i.position === e.position);
+    if (!item?.trackKey) return { recorded: false, reason: "invalid_positions" };
+    const at = this.now();
+    const day = seoulDay(at);
+    if (s.activity.filter((a) => a.day === day).length >= ACTOR_DAILY_CAP) return { recorded: false, reason: "daily_cap" };
+    const dup = s.activity.some((a) => a.kind === e.kind && a.trackKey === item.trackKey && a.placeId === drop.place.id && a.day === day);
+    if (dup) return { recorded: false, reason: "duplicate" };
+    const ev: DemoActivity = { kind: e.kind, dropId: drop.id, position: e.position, trackKey: item.trackKey, placeId: drop.place.id, fieldKey: drop.fieldKey!, day, at: at.toISOString() };
+    this.commit({ ...s, activity: [...s.activity, ev].slice(-MAX_ACTIVITY) });
+    return { recorded: true, reason: null };
   }
 
   /* ---------- playlists ---------- */
@@ -428,7 +713,12 @@ export class DemoRepository implements Repository {
   }
 }
 
-const round3 = (n: number) => Math.round(n * 1000) / 1000;
+function outsideField() {
+  return new RepoError("outside_shared_field", "Public sharing is currently available inside the KAIST Shared Field. Your memory stays saved privately.");
+}
+function tooCloseToEdge() {
+  return new RepoError("too_close_to_field_edge", "This point is right at the edge of the KAIST Shared Field. Move the public pin slightly inside to share it.");
+}
 
 export function validateDrop(req: PublishDropRequest) {
   if (!req.title.trim()) throw new RepoError("title_required", "Give your Drop a title.");

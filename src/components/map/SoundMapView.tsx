@@ -1,11 +1,13 @@
 "use client";
 
 import L from "leaflet";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { Soundmark } from "@/lib/domain/types";
-import { clusterPoints, type Cluster } from "@/lib/map/cluster";
-import { CLUSTER_SIZE, clusterMarkerHtml, MARKER_SIZE, singleMarkerHtml } from "@/lib/map/markers";
+import { MoodLayer, type MoodPoint } from "@/lib/map/moodLayer";
 import { DEFAULT_VIEW, TILE_CONFIG } from "@/lib/map/tiles";
+import { tonedTileLayer } from "@/lib/map/tonedTiles";
+import type { ThemeName } from "@/lib/mood/rules";
+import { memoryDepth } from "@/lib/mood/intensity";
 
 export interface SoundMapViewProps {
   soundmarks: Soundmark[]; // placed + filtered
@@ -18,23 +20,67 @@ export interface SoundMapViewProps {
   onTilesFailed: (failed: boolean) => void;
   /** ids of picked-up memories shown at their ORIGINAL Drop's public place (not a visit) */
   sourceIds?: Set<string>;
+  theme: ThemeName;
 }
 
+/** Memories at (practically) the same spot form one place on the map (~11 m grid). */
+const spotKey = (lat: number, lng: number) => `${lat.toFixed(4)},${lng.toFixed(4)}`;
+
+/**
+ * My Places — the same three zoom stages as Explore (mood kit v2 §2): far = feeling zones, mid = clusters and
+ * single pins, near = place pins with a memory count and the place name. A place with one memory opens it; a
+ * place with several lists them.
+ */
 export default function SoundMapView(props: SoundMapViewProps) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
-  const layerRef = useRef<L.LayerGroup | null>(null);
+  const layerRef = useRef<MoodLayer | null>(null);
   const propsRef = useRef(props);
   propsRef.current = props;
 
-  // Create once
+  const spots = useMemo(() => {
+    const by = new Map<string, Soundmark[]>();
+    for (const m of props.soundmarks) {
+      if (!m.location) continue;
+      const k = spotKey(m.location.lat, m.location.lng);
+      const arr = by.get(k);
+      if (arr) arr.push(m);
+      else by.set(k, [m]);
+    }
+    return by;
+  }, [props.soundmarks]);
+
+  const points: MoodPoint[] = useMemo(
+    () =>
+      [...spots.entries()].map(([k, ms]) => {
+        const sorted = [...ms].sort((a, b) => b.capturedAt.localeCompare(a.capturedAt));
+        const name = sorted.find((m) => m.placeLabel)?.placeLabel ?? sorted.find((m) => m.pickup?.placeName)?.pickup?.placeName ?? "Unnamed place";
+        return {
+          key: k,
+          name,
+          lat: ms[0].location!.lat,
+          lng: ms[0].location!.lng,
+          count: ms.length,
+          entries: ms.map((m) => ({ emotion: m.emotion, at: m.capturedAt, depth: memoryDepth(m) })),
+          source: ms.every((m) => props.sourceIds?.has(m.id)),
+          extra: ms.every((m) => props.sourceIds?.has(m.id)) ? "picked up from a Drop here" : undefined,
+        };
+      }),
+    [spots, props.sourceIds],
+  );
+
+  const selectedKey = useMemo(() => {
+    const m = props.soundmarks.find((x) => x.id === props.selectedId);
+    return m?.location ? spotKey(m.location.lat, m.location.lng) : null;
+  }, [props.soundmarks, props.selectedId]);
+
   useEffect(() => {
     if (!el.current) return;
-    const map = L.map(el.current, { zoomControl: true, attributionControl: true, maxZoom: TILE_CONFIG.maxZoom, minZoom: TILE_CONFIG.minZoom })
+    const map = L.map(el.current, { zoomControl: true, attributionControl: true, maxZoom: TILE_CONFIG.maxZoom, minZoom: TILE_CONFIG.minZoom, zoomSnap: 0.25, zoomDelta: 0.5 })
       .setView([DEFAULT_VIEW.lat, DEFAULT_VIEW.lng], DEFAULT_VIEW.zoom);
     let loaded = 0;
     let errors = 0;
-    L.tileLayer(TILE_CONFIG.url, { attribution: TILE_CONFIG.attribution, maxZoom: TILE_CONFIG.maxZoom })
+    tonedTileLayer()
       .on("tileload", () => {
         loaded++;
         propsRef.current.onTilesFailed(false);
@@ -44,97 +90,58 @@ export default function SoundMapView(props: SoundMapViewProps) {
         if (loaded === 0 && errors >= 3) propsRef.current.onTilesFailed(true);
       })
       .addTo(map);
-    layerRef.current = L.layerGroup().addTo(map);
+    L.control.scale({ imperial: false, position: "bottomleft", maxWidth: 110 }).addTo(map);
+    const membersOf = (key: string) => spotsRef.current.get(key) ?? [];
+    layerRef.current = new MoodLayer(map, {
+      theme: propsRef.current.theme,
+      selectedKey: null,
+      noun: "memories",
+      onSelect: (key) => {
+        const ms = membersOf(key);
+        if (ms.length === 1) propsRef.current.onSelect(ms[0].id);
+        else if (ms.length > 1) propsRef.current.onCluster(ms);
+      },
+      onGroup: (keys) => propsRef.current.onCluster(keys.flatMap(membersOf)),
+    });
     mapRef.current = map;
-    const redraw = () => draw();
-    map.on("zoomend", redraw);
     const ro = new ResizeObserver(() => map.invalidateSize());
     ro.observe(el.current);
     return () => {
       ro.disconnect();
+      layerRef.current?.destroy();
       map.remove();
       mapRef.current = null;
+      layerRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function draw() {
-    const map = mapRef.current;
-    const layer = layerRef.current;
-    if (!map || !layer) return;
-    layer.clearLayers();
-    const { soundmarks, selectedId, onSelect, onCluster } = propsRef.current;
-    const atMax = map.getZoom() >= map.getMaxZoom() - 1;
-    const clusters: Cluster[] = clusterPoints(soundmarks, (lat, lng) => map.project([lat, lng], map.getZoom()), atMax ? 0 : 44);
-    for (const c of clusters) {
-      if (c.members.length === 1) {
-        const m = c.members[0];
-        const icon = L.divIcon({
-          className: "leaflet-div-icon ss-icon",
-          html: singleMarkerHtml(m, m.id === selectedId, propsRef.current.sourceIds?.has(m.id)),
-          iconSize: [MARKER_SIZE, MARKER_SIZE],
-          iconAnchor: [MARKER_SIZE / 2, MARKER_SIZE / 2],
-        });
-        const mk = L.marker([m.location!.lat, m.location!.lng], {
-          icon,
-          keyboard: true,
-          title: m.track ? `${m.track.title} — ${m.track.artist}` : (m.memoryTitle ?? "An unidentified moment"),
-          alt: m.track ? `${m.track.title} — ${m.track.artist}` : (m.memoryTitle ?? "An unidentified moment"),
-          zIndexOffset: m.id === selectedId ? 1000 : 0,
-        });
-        mk.on("click", () => onSelect(m.id));
-        mk.on("keypress", (e: L.LeafletKeyboardEvent) => {
-          if (e.originalEvent.key === "Enter" || e.originalEvent.key === " ") onSelect(m.id);
-        });
-        mk.addTo(layer);
-      } else {
-        const icon = L.divIcon({
-          className: "leaflet-div-icon ss-icon",
-          html: clusterMarkerHtml(c),
-          iconSize: [CLUSTER_SIZE, CLUSTER_SIZE],
-          iconAnchor: [CLUSTER_SIZE / 2, CLUSTER_SIZE / 2],
-        });
-        const mk = L.marker([c.lat, c.lng], { icon, keyboard: true, title: `${c.members.length} memories`, alt: `${c.members.length} memories` });
-        const activate = () => {
-          const b = L.latLngBounds(c.members.map((m) => [m.location!.lat, m.location!.lng] as [number, number]));
-          const sameSpot = b.getNorthEast().distanceTo(b.getSouthWest()) < 15;
-          // Reveal the group: zoom in when it can separate, otherwise list its memories.
-          if (sameSpot || map.getZoom() >= map.getMaxZoom() - 1) onCluster(c.members);
-          else map.flyToBounds(b.pad(0.4), { maxZoom: map.getMaxZoom(), duration: 0.5 });
-        };
-        mk.on("click", activate);
-        mk.on("keypress", (e: L.LeafletKeyboardEvent) => {
-          if (e.originalEvent.key === "Enter" || e.originalEvent.key === " ") activate();
-        });
-        mk.addTo(layer);
-      }
-    }
-  }
+  const spotsRef = useRef(spots);
+  spotsRef.current = spots;
 
   // Fit to results when the filtered set changes
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    const pts = props.soundmarks.map((m) => [m.location!.lat, m.location!.lng] as [number, number]);
+    const pts = props.soundmarks.filter((m) => m.location).map((m) => [m.location!.lat, m.location!.lng] as [number, number]);
     if (props.focusId) {
       const f = props.soundmarks.find((m) => m.id === props.focusId);
-      if (f) {
-        map.setView([f.location!.lat, f.location!.lng], 16, { animate: false });
-        draw();
+      if (f?.location) {
+        map.setView([f.location.lat, f.location.lng], 16, { animate: false });
         return;
       }
     }
     if (pts.length === 1) map.setView(pts[0], 15, { animate: false });
     else if (pts.length > 1) map.fitBounds(L.latLngBounds(pts).pad(0.15), { animate: false, maxZoom: 16 });
-    draw();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.fitKey, props.focusId]);
 
-  // Redraw on selection change
   useEffect(() => {
-    draw();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.selectedId, props.soundmarks]);
+    layerRef.current?.setData(points, { theme: props.theme, selectedKey });
+  }, [points, props.theme, selectedKey]);
 
-  return <div ref={el} className="geo-map h-full w-full" role="region" aria-label="Sound Map. Markers are memories; numbered circles are groups." />;
+  return (
+    <div ref={el} className="geo-map h-full w-full" role="region"
+      aria-label="Sound Map. Zoomed out, colour zones show your most-recorded feeling in each area; zoomed in, places show how many memories they hold." />
+  );
 }

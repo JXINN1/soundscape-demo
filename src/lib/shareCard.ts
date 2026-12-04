@@ -1,3 +1,4 @@
+import { palette } from "@/lib/mood/rules";
 import { coverSvg } from "@/lib/coverArt";
 import { CONTEXT_LABELS } from "@/lib/domain/drops";
 import { emotionColor, emotionLabel } from "@/lib/domain/emotions";
@@ -26,11 +27,13 @@ function wrap(text: string, max: number, lines: number): string[] {
 }
 
 export function musicCardSvg(d: PublicDrop, theme: "day" | "night", url: string | null): string {
-  const bg = theme === "night" ? "#09090B" : "#FFFFFF";
-  const ink = theme === "night" ? "#F6F6F8" : "#151519";
-  const muted = theme === "night" ? "#A7A9B3" : "#646670";
-  const line = theme === "night" ? "#2B2C33" : "#E2E3E8";
-  const accent = theme === "night" ? "#B1A6FF" : "#6355D8";
+  // palette.json → themes (mood kit v2): Day = Cream, Night = Cream at night
+  const T = palette.themes[theme];
+  const bg = T.bg;
+  const ink = T.text;
+  const muted = T.muted;
+  const line = theme === "night" ? "#41362E" : "#EADFD5";
+  const accent = ink;
   const c = emotionColor(d.emotion);
   const cover = coverSvg(d.id, d.emotion, undefined, "card").replace('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">', "").replace(/<\/svg>$/, "");
   const title = wrap(d.title, 24, 2);
@@ -38,37 +41,37 @@ export function musicCardSvg(d: PublicDrop, theme: "day" | "night", url: string 
   const tracks = d.items.slice(0, 4);
   let y = 560;
   const parts: string[] = [];
-  parts.push(`<text x="56" y="${y}" font-size="20" fill="${muted}" font-family="Inter, Arial, sans-serif">${esc(d.place.name)} · ${esc(CONTEXT_LABELS[d.context].label)}</text>`);
+  parts.push(`<text x="56" y="${y}" font-size="20" fill="${muted}" font-family="Geist, Arial, sans-serif">${esc(d.place.name)} · ${esc(CONTEXT_LABELS[d.context].label)}</text>`);
   y += 56;
   for (const t of title) {
-    parts.push(`<text x="56" y="${y}" font-size="48" font-weight="700" letter-spacing="-2" fill="${ink}" font-family="Inter, Arial, sans-serif">${esc(t)}</text>`);
+    parts.push(`<text x="56" y="${y}" font-size="48" font-weight="700" letter-spacing="-2" fill="${ink}" font-family="Geist, Arial, sans-serif">${esc(t)}</text>`);
     y += 56;
   }
   y += 4;
   for (const m of msg) {
-    parts.push(`<text x="56" y="${y}" font-size="22" fill="${ink}" font-family="Inter, Arial, sans-serif">${esc(m)}</text>`);
+    parts.push(`<text x="56" y="${y}" font-size="22" fill="${ink}" font-family="Geist, Arial, sans-serif">${esc(m)}</text>`);
     y += 32;
   }
   y += 14;
   for (const t of tracks) {
-    parts.push(`<text x="56" y="${y}" font-size="20" fill="${ink}" font-family="Inter, Arial, sans-serif" font-weight="600">${esc(t.title)}</text><text x="664" y="${y}" font-size="18" text-anchor="end" fill="${muted}" font-family="Inter, Arial, sans-serif">${esc(t.artist.slice(0, 26))}</text>`);
+    parts.push(`<text x="56" y="${y}" font-size="20" fill="${ink}" font-family="Geist, Arial, sans-serif" font-weight="600">${esc(t.title)}</text><text x="664" y="${y}" font-size="18" text-anchor="end" fill="${muted}" font-family="Geist, Arial, sans-serif">${esc(t.artist.slice(0, 26))}</text>`);
     y += 34;
   }
   if (!tracks.length) {
-    parts.push(`<text x="56" y="${y}" font-size="20" fill="${muted}" font-family="Inter, Arial, sans-serif">A moment — song not identified yet</text>`);
+    parts.push(`<text x="56" y="${y}" font-size="20" fill="${muted}" font-family="Geist, Arial, sans-serif">A moment — song not identified yet</text>`);
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1080" viewBox="0 0 720 1080">
 <rect width="720" height="1080" fill="${bg}"/>
-<text x="56" y="84" font-size="30" font-weight="770" letter-spacing="-2" fill="${ink}" font-family="Inter, Arial, sans-serif">soundscape<tspan fill="${accent}">.</tspan></text>
-<text x="664" y="84" font-size="16" text-anchor="end" fill="${muted}" font-family="Inter, Arial, sans-serif">${d.kind === "playlist" ? "PLAYLIST DROP" : "MOMENT DROP"}</text>
+<text x="56" y="84" font-size="30" font-weight="770" letter-spacing="-2" fill="${ink}" font-family="Geist, Arial, sans-serif">soundscape<tspan fill="${accent}">.</tspan></text>
+<text x="664" y="84" font-size="16" text-anchor="end" fill="${muted}" font-family="Geist, Arial, sans-serif">${d.kind === "playlist" ? "PLAYLIST DROP" : "MOMENT DROP"}</text>
 <svg x="56" y="120" width="608" height="380" viewBox="0 30 160 100" preserveAspectRatio="xMidYMid slice">${cover}</svg>
 <rect x="56" y="120" width="608" height="380" rx="18" fill="none" stroke="${line}"/>
 ${parts.join("\n")}
 <circle cx="66" cy="${1080 - 92}" r="9" fill="${c}"/>
-<text x="84" y="${1080 - 86}" font-size="18" fill="${ink}" font-family="Inter, Arial, sans-serif">${esc(d.emotion ? emotionLabel(d.emotion) : "Feeling not shared")} · left by ${esc(d.alias || "an anonymous listener")}</text>
+<text x="84" y="${1080 - 86}" font-size="18" fill="${ink}" font-family="Geist, Arial, sans-serif">${esc(d.emotion ? emotionLabel(d.emotion) : "Feeling not shared")} · left by ${esc(d.alias || "an anonymous listener")}</text>
 <line x1="56" x2="664" y1="${1080 - 60}" y2="${1080 - 60}" stroke="${line}"/>
-<text x="56" y="${1080 - 28}" font-size="16" fill="${muted}" font-family="Inter, Arial, sans-serif">${esc(url ? url.replace(/^https?:\/\//, "") : "Every place has a soundtrack.")}</text>
-<text x="664" y="${1080 - 28}" font-size="16" text-anchor="end" fill="${muted}" font-family="Inter, Arial, sans-serif">Pick up songs. Keep the moments.</text>
+<text x="56" y="${1080 - 28}" font-size="16" fill="${muted}" font-family="Geist, Arial, sans-serif">${esc(url ? url.replace(/^https?:\/\//, "") : "Every place has a soundtrack.")}</text>
+<text x="664" y="${1080 - 28}" font-size="16" text-anchor="end" fill="${muted}" font-family="Geist, Arial, sans-serif">Pick up songs. Keep the moments.</text>
 </svg>`;
 }
 

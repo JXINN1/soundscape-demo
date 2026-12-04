@@ -1,0 +1,175 @@
+SOUNDSCAPE — SOURCE AUDIT AND REFERENCE INDEX
+Inspected: 2026-12-03. This is a source/design/research review, not application runtime verification.
+
+1. CURRENT SOURCE EVIDENCE
+
+All paths below are relative to project/ in this package.
+
+package.json
+- Declared dependencies: Next 16.4.6, React 19.3.1, Leaflet 1.9.4, @supabase/supabase-js ^2.118.0, TypeScript ~5.9.3, Tailwind ^4.3.3.
+- Existing scripts: dev, build, start, typecheck, test, test:e2e, check:secrets.
+- No Spotify Web Playback SDK dependency.
+
+src/app/page.tsx, src/app/explore/page.tsx
+- Root redirects to /explore.
+- Explore uses the ordinary AppShell + ExploreScreen.
+
+src/components/AppProvider.tsx
+- Chooses DemoRepository/LiveRepository via NEXT_PUBLIC_APP_MODE.
+- Demo defaults to collection=sample; stored soundscape.collection is restored.
+- Sample collection can trigger ensureSampleSeeded.
+- Guest persistence is lazy; failed live configuration is explicit.
+
+src/components/AppShell.tsx
+- Large shared header, sample/personal banner, ordinary main paddings and footer.
+- Existing mobile Explore/Capture/Archive navigation can overlap a new action dock unless redesigned.
+
+src/components/explore/ExploreScreen.tsx
+- Long page: PageIntro, map/field/list selector, mood chips, fixed-height map, filters, details and extra capture CTA.
+- Current defaults: radius=1000, period=week, view=map.
+- nearbyDrops switches sample/community according to the active collection.
+- First Drop auto-selected via fallback; mobile selection uses scrollIntoView.
+
+src/components/explore/MoodMap.tsx
+src/lib/map/moodLayer.ts
+src/lib/map/tiles.ts
+src/lib/mood/rules.ts
+src/lib/mood/renderer.ts
+src/lib/mood/palette.json
+- Actual basemap is Leaflet/OSM with custom mood canvas/pins.
+- Existing near/mid/far stages already reflect mood-kit v2.
+- Near orb 56 px, halo 76 px; stages use visible map width around 0.8/3 km.
+- Existing count/depth/selection behavior can be reused.
+
+src/lib/places/catalog.ts
+- Five approximate hubs, with explicit coordinate-review comment.
+- Additional Seoul origin presets are not active shared-field definitions.
+- Current W9/Outdoor Theater longitude is inconsistent with its west-campus location.
+
+src/lib/places/provider.ts, src/app/api/places/route.ts
+- Kakao is optional server-side place lookup/reverse geocoding; it is not the map renderer.
+
+src/lib/domain/types.ts
+- Separate Collection personal/sample and PublicDrop origin community/sample.
+- TrackInfo stores provider identity and exact-link metadata with nullable unknowns.
+- Soundmark is private; pickup attribution has no source item position yet.
+- Emotion is six named values; unspecified is null at storage level.
+
+src/lib/repo/types.ts
+src/lib/repo/demoRepo.ts
+src/lib/repo/liveRepo.ts
+- Existing repository boundary covers capture, field, pickup, playlists, photos and analytics.
+- Both repositories currently save sample pickups in sample collection.
+- Live pickup uses server RPC for real community Drops; sample helper is a different path.
+- Demo public mapping currently assumes own Drops; live mapping assumes community origin.
+- Existing metadata logs are insufficient alone for trustworthy per-track rankings.
+
+src/lib/domain/drops.ts
+- groupByPlace groups by place.id.
+- Display orb mood is weighted by the number of songs in a Drop.
+- alreadyCollected claims to check every song, but its current implementation is a .some by Drop ID.
+
+src/lib/domain/collections.ts
+- trackKey uses a priority order of identifiers. For chart identity, a seed lacking ISRC and an AudD track with the same Spotify ID plus ISRC need common-ID resolution, not simply independent priority keys.
+
+src/components/ListenLinks.tsx
+- Current implementation opens exact external provider links or clearly labelled searches.
+- A listening_link_opened event is intent/handoff, not confirmed audio.
+
+src/components/drops/DropParts.tsx
+src/components/drops/DropSheets.tsx
+src/components/drops/PublicDropView.tsx
+src/components/drops/PublishSheet.tsx
+- Reusable public rows, pickup/report/share forms and public preview already exist.
+- Old sample pickup/UI semantics must be revised together with the repository.
+
+src/components/capture/CaptureFlow.tsx
+src/app/api/recognize/route.ts
+src/lib/capture/*
+- Keep AudD server secret boundary, capture fallbacks, manual identity correction, identify-later, place/feeling/note/photo flow.
+
+src/components/archive/*
+- Archive filters, private map, collections, playlists and Album already exist.
+- Preserve them while sending all new curated/community pickups to personal storage.
+
+supabase/migrations/0001_init.sql through 0004_mood_layer.sql
+- Existing tables include soundmarks, memory_playlists, places, drops, drop_items, pickups, pickup_items, reports and research_events.
+- Existing publish/read/pickup/withdraw/report RPCs and RLS should be extended.
+- Moment has at most one song; Playlist has 3–5 items; item positions are 0–4.
+- drops.user_id is NOT NULL: editorial seed ownership requires a deliberate compatible change.
+- Nullable ownership also affects _drop_json isOwn and ownership checks.
+- pickup_items deletion follows Soundmark deletion by cascade: permanent pickup facts require independent storage if delete/re-save must not inflate metrics.
+
+tests/unit/helpers/pg.ts
+- Register new migration files here, or SQL tests may keep testing only the old schema.
+
+2. VISUAL REFERENCES
+
+latest-design-reference/HANDOFF.md
+latest-design-reference/tokens/palette.json
+latest-design-reference/reference/soundscape-mood.js
+latest-design-reference/map/zoom-{far,mid,near}-{day,night}.png
+- Visual source for colors, mood assets and zoom behavior.
+- Day #FFF6EF, night #241C17, night surfaces/cream typography from palette.
+- Reference geography is illustrative, not a source of real campus coordinates.
+
+The source includes its own copied kit HANDOFF/tokens/reference. INPUT_MANIFEST.json records whether those copies match the separately uploaded latest kit byte-for-byte.
+
+3. PRIMARY EXTERNAL DOCUMENTATION
+
+Spotify: Creating an Embed
+https://developer.spotify.com/documentation/embeds/tutorials/creating-an-embed
+Checked 2026-12-03.
+Supports official embedding for tracks and other content; documents player dimensions. Use a visible single player and let Spotify determine available playback.
+
+Spotify: iFrame API reference
+https://developer.spotify.com/documentation/embeds/references/iframe-api
+Checked 2026-12-03.
+Documents controller creation, loadEntity, playback_started and playback_update. Use observed events for the selected content; browser/account restrictions still require runtime testing.
+
+Spotify: Embed troubleshooting
+https://developer.spotify.com/documentation/embeds/tutorials/troubleshooting
+Checked 2026-12-03.
+Playback can fall back to previews; encrypted-media permission and browser support matter. Indexed identity does not guarantee full playback.
+
+Spotify: Quota modes
+https://developer.spotify.com/documentation/web-api/concepts/quota-modes
+Checked 2026-12-03.
+Web API development-mode requirements are distinct from embedding. This upgrade avoids depending on a new authenticated Web API integration for core discovery/pickup.
+
+Spotify: Web Playback SDK reference
+https://developer.spotify.com/documentation/web-playback-sdk/reference
+Checked 2026-12-03.
+The full playback SDK is a separate authenticated integration with Premium-related requirements; the proposed beta does not require that larger integration.
+
+4. CAMPUS IDENTITIES AND ANCHOR STATUS
+
+KAIST official campus map
+https://kaist.ac.kr/en/img/content/Campus_map.pdf
+Confirms named buildings/codes used in the proposal, including E9, N13-1, W9, W2-1, E1, E15, E17, N3, N0.
+
+KAIST campus landmarks
+https://www.kaist.ac.kr/en/html/kaist/01.html
+Includes Duck Pond, gates, Academic Cultural Complex and sports complex identity information.
+
+KAIST official cafés
+https://www.kaist.ac.kr/en/html/campus/053605.html
+Lists CAFE EAT at International Center W2-1; supports refining the vague previous Campus cafés hub.
+
+KAIST sports facilities
+https://sports.kaist.ac.kr/pages/sub/sub_0301
+Additional venue identity context.
+
+Coordinate basis is separate from official place identity. The catalog records provisional OSM-derived centroids or inferred anchors and source URLs per location. Exterior public-path anchors and the final beta service polygon still need visual verification in the implemented map. Neither the catalog rectangle nor artistic reference screenshots establish an official boundary. Correcting catalog points must not rewrite historical private memories.
+
+5. TRACK VERIFICATION
+
+Every catalog entry contains its own Spotify source URL, exact track ID, title/artist evidence and verification status. Track mood and short public note are original editorial suggestions. No lyric text, invented popularity, guessed covers or downloaded audio are supplied.
+
+All 50 tracks have primary Spotify identity evidence. Most also have readable track/embed pages; the exact count and any recording-selection changes are in the catalog verificationSummary. All actual playback remains not_runtime_tested. Source URLs are durable references; sourceRef/openRef fields are traceability aids from this research session, not required runtime data.
+
+The initial eight listing showed conflicting duration metadata. The final manifest selects the standard IU/SUGA release listing with corroborating official identity; duration remains null. See the per-track metadataVerification/researchRevision for the exact selection. Unknown media metadata stays null until genuinely resolved by a provider.
+
+6. EVIDENCE SCOPE
+
+The current project has been read and compared with its supplied screenshot artifacts and latest kit; it has not been changed or executed by this planning task. No deployment, real Supabase migration, provider-authenticated playback or device GPS test is claimed. The handoff specifies the implementation and verification that Claude should perform next.

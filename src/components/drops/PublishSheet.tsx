@@ -5,12 +5,15 @@ import { CONTEXT_LABELS, memoryTitle, parseTrackLines } from "@/lib/domain/drops
 import { emotionLabel } from "@/lib/domain/emotions";
 import { ALIAS_MAX, DROP_MESSAGE_MAX, MEMORY_TITLE_MAX, type DropContext, type DropKind, type PublicDrop, type PublishPlace, type Soundmark, type TrackInfo } from "@/lib/domain/types";
 import { nearbyCatalog } from "@/lib/places/catalog";
+import { fieldKeyFor } from "@/lib/fields/runtime";
+import { KAIST_FIELD } from "@/lib/fields/kaist";
 import { uuid } from "@/lib/repo/demoRepo";
 import { RepoError } from "@/lib/repo/types";
 import { useApp } from "../AppProvider";
 import { PinPickerDialog } from "../PinPickerDialog";
 import { Sheet } from "../Sheet";
 import { Button, cx, EmotionTag, Icon, Notice, SongArt } from "../ui";
+import { memoryDepth } from "@/lib/mood/intensity";
 
 const ALIAS_KEY = "soundscape.publicAlias";
 
@@ -93,7 +96,10 @@ export function PublishSheet({
     return { catalogKey: null, name: placeName.trim().slice(0, 80), lat: at.lat, lng: at.lng };
   })();
 
+  // Client-side PREVIEW of the field rule; the server re-validates the intended point (publish_drop).
+  const outside = !!place && !place.catalogKey && !fieldKeyFor(place.lat, place.lng);
   const problems: string[] = [];
+  if (outside) problems.push(`Public sharing is currently available inside the ${KAIST_FIELD.name}. This memory stays saved privately — or choose a public point inside the field.`);
   if (!title.trim()) problems.push("Add a title.");
   if (kind === "playlist" && (tracks.length < 3 || tracks.length > 5)) problems.push(`A Playlist Drop needs 3–5 songs (now ${tracks.length}).`);
   if (!place) problems.push(placeChoice === "pin" && !pin ? "Choose the public place on the map." : "Name the public place.");
@@ -162,7 +168,7 @@ export function PublishSheet({
                     <label key={m.id} className="flex min-h-[52px] items-center gap-3 border-b border-line py-1.5 last:border-b-0">
                       <input type="checkbox" className="h-5 w-5 accent-[var(--accent)]" checked={on}
                         onChange={() => setPicked((p) => (on ? p.filter((x) => x !== m.id) : [...p, m.id]))} />
-                      <SongArt track={m.track} emotion={m.emotion} size={36} rounded="rounded-md" />
+                      <SongArt track={m.track} emotion={m.emotion} depth={memoryDepth(m)} size={36} rounded="rounded-md" />
                       <span className="min-w-0 flex-1 text-[13.5px]"><b className="block truncate">{m.track!.title}</b><span className="meta">{m.track!.artist}</span></span>
                       {on && <span className="tag">#{order + 1}</span>}
                     </label>
@@ -244,6 +250,11 @@ export function PublishSheet({
             )}
           </div>
 
+          {outside && (
+            <Notice tone="info" title="Saved privately · sharing is KAIST-only in this beta">
+              Your memory is already in your Archive. Public Drops can be left anywhere inside the {KAIST_FIELD.name}; pick a point on the map there if you want to share it.
+            </Notice>
+          )}
           {problems.length > 0 && <p className="meta text-warn">{problems.join(" ")}</p>}
           <Button block disabled={problems.length > 0} onClick={() => setStep("preview")}>Preview what becomes public</Button>
         </>
@@ -274,7 +285,7 @@ export function PublishSheet({
       <PinPickerDialog
         open={pinOpen}
         initial={pin}
-        center={anchor ? { lat: anchor.lat, lng: anchor.lng, zoom: 15 } : null}
+        center={anchor && fieldKeyFor(anchor.lat, anchor.lng) ? { lat: anchor.lat, lng: anchor.lng, zoom: 15 } : { lat: KAIST_FIELD.center.lat, lng: KAIST_FIELD.center.lng, zoom: 15 }}
         onCancel={() => setPinOpen(false)}
         onConfirm={(p) => {
           setPin(p);

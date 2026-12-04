@@ -1,8 +1,9 @@
 import type {
-  AppMode, Collection, CreatePlaylistRequest, CreatePlaylistResult, MemoryPlaylist, NearbyQuery, NewSoundmarkInput,
+  AppMode, Collection, CreatePlaylistRequest, CreatePlaylistResult, FieldQuery, MemoryPlaylist, NearbyQuery, NewSoundmarkInput,
   PickupRequest, PickupResult, PublicDrop, PublishDropRequest, RecognitionStatus, ReportReason, Soundmark, SoundmarkPatch,
   UsageState,
 } from "@/lib/domain/types";
+import type { ChartsQuery, FieldCharts } from "@/lib/discovery/rankings";
 
 export const EVENT_NAMES = [
   // capture
@@ -34,11 +35,26 @@ export const EVENT_NAMES = [
   "premium_interest",
   "edition_previewed",
   "account_link_started",
+  // shared field
+  "place_opened",
+  "field_search",
+  "chart_viewed",
+  "player_opened",
 ] as const;
 export type EventName = (typeof EVENT_NAMES)[number];
 
 /** Events a signed-out visitor may record (live mode). */
-export const PUBLIC_EVENTS: EventName[] = ["explore_opened", "location_changed", "distance_filter_changed", "drop_opened", "share_link_opened"];
+export const PUBLIC_EVENTS: EventName[] = [
+  "explore_opened", "location_changed", "distance_filter_changed", "drop_opened", "share_link_opened",
+  "place_opened", "field_search", "chart_viewed", "player_opened",
+];
+
+/** Observed listening activity. play_start = the official embed reported playback_started for the loaded track. */
+export interface ActivityEvent {
+  kind: "play_start" | "external_open";
+  dropId: string;
+  position: number;
+}
 
 /** Minimal, non-identifying properties only: no audio, precise coordinates, photos or full notes. */
 export type EventProps = Record<string, string | number | boolean | null>;
@@ -98,7 +114,14 @@ export interface Repository {
   /** public drop photo → URL */
   resolveDropPhoto(path: string): Promise<string | null>;
 
-  /* shared Sound Field */
+  /* shared field */
+  /** Main inventory: every visible Drop in the field (curated + community, all time). */
+  fieldDrops(q: FieldQuery): Promise<PublicDrop[]>;
+  /** Activity-based lists (see src/lib/discovery/rankings.ts for the definitions). */
+  fieldCharts(q: ChartsQuery): Promise<FieldCharts>;
+  /** Report an observed play start / external open. Never blocks listening; returns whether it counted. */
+  recordActivity(e: ActivityEvent): Promise<{ recorded: boolean; reason: string | null }>;
+  /** Legacy radius query (field-visible Drops only). */
   nearbyDrops(q: NearbyQuery): Promise<PublicDrop[]>;
   getDrop(id: string): Promise<PublicDrop | null>;
   myDrops(): Promise<PublicDrop[]>;
