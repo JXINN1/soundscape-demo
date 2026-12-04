@@ -1,0 +1,306 @@
+SOUNDSCAPE — KAIST 10 PLACES / 50 REAL SONGS
+Editorial starter selections, 2026-12-03. No actual campus listening or popularity is implied.
+All audio playback is untested. Approximate hub coordinates require final map review.
+
+PRIMARY EVIDENCE: individual Spotify links and detailed verification are in 04_KAIST_SEED_CATALOG.json.
+
+01. 오리연못 / Duck Pond · KAIST
+Collection: By the water
+Approximate candidate anchor: 36.36806, 127.36222
+Place identity: https://www.kaist.ac.kr/en/html/kaist/01.html
+
+  1. Through the Night — IU
+     Mood: Sad / kaist-beta-v1-01
+     Public note: A quiet companion for a slow loop beside the pond.
+     Spotify: https://open.spotify.com/track/3P3UA61WRQqwCXaoFOTENd
+
+  2. Spring Day — BTS
+     Mood: Nostalgic / kaist-beta-v1-02
+     Public note: For thinking about friends who are somewhere else this semester.
+     Spotify: https://open.spotify.com/track/2j1fFjWHCI9KJSwcuYAOyF
+
+  3. Anchor — Novo Amor
+     Mood: Sad / kaist-beta-v1-03
+     Public note: A softer pause before returning to the rest of the day.
+     Spotify: https://open.spotify.com/track/7qH9Z4dJEN0l9bidizW7fq
+
+  4. Bloom (Online Bonus Track) — The Paper Kites
+     Mood: Romantic / kaist-beta-v1-04
+     Public note: A gentle soundtrack for sharing a bench by the water.
+     Spotify: https://open.spotify.com/track/44alNkXsYnTyPnkMdohBcx
+
+  5. Holocene — Bon Iver
+     Mood: Nostalgic / kaist-beta-v1-05
+     Public note: For noticing small details on a familiar campus walk.
+     Spotify: https://open.spotify.com/track/05lBuZWQ2OhQuzoCSIkvUF
+
+02. 학술문화관 앞 / Academic Cultural Complex (E9) · KAIST
+Collection: Between pages
+Approximate candidate anchor: 36.36935, 127.36269
+Place identity: https://kaist.ac.kr/en/img/content/Campus_map.pdf | https://www.kaist.ac.kr/en/html/kaist/01.html
+
+  1. Nuvole Bianche — Ludovico Einaudi
+     Mood: Unspecified / kaist-beta-v1-06
+     Public note: Piano for a short break outside the library.
+     Spotify: https://open.spotify.com/track/3weNRklVDqb4Rr5MhKBR3D
+
+  2. A Walk — Tycho
+     Mood: Unspecified / kaist-beta-v1-07
+     Public note: An instrumental reset between study sessions.
+     Spotify: https://open.spotify.com/track/6koWevx9MqN6efQ6qreIbm
+
+  3. Weightless — Marconi Union
+     Mood: Unspecified / kaist-beta-v1-08
+     Public note: An open-ended soundscape for sitting still for a moment.
+     Spotify: https://open.spotify.com/track/6kkwzB6hXLIONkEk9JciA6
+
+  4. River Flows In You — Yiruma
+     Mood: Romantic / kaist-beta-v1-09
+     Public note: A piano piece for the walk back after meeting someone.
+     Spotify: https://open.spotify.com/track/2agBDIr9MYDUducQPC1sFU
+
+  5. To Build A Home — The Cinematic Orchestra, Patrick Watson
+     Mood: Nostalgic / kaist-beta-v1-10
+     Public note: For thinking about the places that start to feel like home.
+     Spotify: https://open.spotify.com/track/6LK4QAJzm6wPWITxSftVhG
+
+03. 장영신학생회관 앞 / Chang Young Shin Student Center (N13-1) · KAIST
+Collection: Between classes
+Approximate candidate anchor: 36.37318, 127.36064
+Place identity: https://kaist.ac.kr/en/img/content/Campus_map.pdf | https://student.kaist.ac.kr/w/index.php?title=%EC%8B%A0%ED%95%99%EA%B4%80
+
+  1. Every Summertime — NIKI
+     Mood: Happy / kaist-beta-v1-11
+     Public note: A bright choice for catching up with friends between classes.
+     Spotify: https://open.spotify.com/track/68HocO7fx9z0MgDU0ZPHro
+
+  2. Sunday Morning — Maroon 5
+     Mood: Happy / kaist-beta-v1-12
+     Public note: For an unhurried break in the student-center plaza.
+     Spotify: https://open.spotify.com/track/1YI0uK36eupTmw9F8kHysr
+
+  3. Blueming — IU
+     Mood: Excited / kaist-beta-v1-13
+     Public note: A little burst of color before the next class.
+     Spotify: https://open.spotify.com/track/4Dr2hJ3EnVh2Aaot6fRwDO
+
+  4. Hype Boy — NewJeans
+     Mood: Excited / kaist-beta-v1-14
+     Public note: For a walk with friends that turns into a longer conversation.
+     Spotify: https://open.spotify.com/track/0a4MMyCrzT0En247IhqZbD
+
+  5. Dance The Night — Dua Lipa
+     Mood: Happy / kaist-beta-v1-15
+     Public note: A lighthearted soundtrack for finishing the day's work together.
+     Spotify: https://open.spotify.com/track/11C4y2Yz1XbHmaQwO06s9f
+
+04. 노천극장 / Outdoor Theater (W9) · KAIST
+Collection: One more chorus
+Approximate candidate anchor: 36.37077, 127.35796
+Place identity: https://kaist.ac.kr/en/img/content/Campus_map.pdf
+
+  1. Viva La Vida — Coldplay
+     Mood: Excited / kaist-beta-v1-16
+     Public note: A big chorus for imagining the next outdoor performance.
+     Spotify: https://open.spotify.com/track/1mea3bSkSGXuIRvnydlB5b
+
+  2. 한 페이지가 될 수 있게 Time of Our Life — DAY6
+     Mood: Excited / kaist-beta-v1-17
+     Public note: For a campus day you would like to remember with friends.
+     Spotify: https://open.spotify.com/track/0EhdXt3y460mTRsi97Pyk5
+
+  3. Don't Look Back In Anger — Oasis
+     Mood: Nostalgic / kaist-beta-v1-18
+     Public note: A singalong choice for the walk after an evening event.
+     Spotify: https://open.spotify.com/track/7ppPZa3TRUSGKaks9wH7VT
+
+  4. Good Luck, Babe! — Chappell Roan
+     Mood: Excited / kaist-beta-v1-19
+     Public note: For carrying a little stage energy into the rest of the evening.
+     Spotify: https://open.spotify.com/track/0WbMK4wrZ1wFSty9F7FCgu
+
+  5. APT. — ROSÉ, Bruno Mars
+     Mood: Excited / kaist-beta-v1-20
+     Public note: A playful pick for meeting up before a campus event.
+     Spotify: https://open.spotify.com/track/4wJ5Qq0jBN4ajy7ouZIV1c
+
+05. 인터내셔널센터 카페 앞 / International Center cafés (W2-1) · KAIST
+Collection: A coffee-sized pause
+Approximate candidate anchor: 36.36749, 127.36046
+Place identity: https://kaist.ac.kr/en/img/content/Campus_map.pdf | https://www.kaist.ac.kr/en/html/campus/053605.html
+
+  1. From The Start — Laufey
+     Mood: Romantic / kaist-beta-v1-21
+     Public note: For the coffee break you hope will last a little longer.
+     Spotify: https://open.spotify.com/track/1Ukxccao1BlWrPhYkcXbwZ
+
+  2. Best Part (feat. H.E.R.) — Daniel Caesar, H.E.R.
+     Mood: Romantic / kaist-beta-v1-22
+     Public note: A warm accompaniment for a quiet conversation.
+     Spotify: https://open.spotify.com/track/1Q7EgiMOuwDcB0PJC6AzON
+
+  3. Show Me How — Men I Trust
+     Mood: Sad / kaist-beta-v1-23
+     Public note: For a solo coffee when your thoughts are elsewhere.
+     Spotify: https://open.spotify.com/track/75IQVo8hqI1iwVZyvkN2VT
+
+  4. Espresso — Sabrina Carpenter
+     Mood: Happy / kaist-beta-v1-24
+     Public note: A bright lift for stepping outside with a coffee.
+     Spotify: https://open.spotify.com/track/1vLqigPHwiFnXsfrLMehV1
+
+  5. Love Lee — AKMU
+     Mood: Happy / kaist-beta-v1-25
+     Public note: A cheerful pick for an ordinary afternoon with someone you like.
+     Spotify: https://open.spotify.com/track/1qosh64U6CR5ki1g1Rf2dZ
+
+06. 정문 / Main Gate (E1) · KAIST
+Collection: Arrivals & departures
+Approximate candidate anchor: 36.36585, 127.36375
+Place identity: https://kaist.ac.kr/en/img/content/Campus_map.pdf | https://www.kaist.ac.kr/en/html/kaist/01.html
+
+  1. Welcome to the Black Parade — My Chemical Romance
+     Mood: Nostalgic / kaist-beta-v1-26
+     Public note: For the feeling of leaving one chapter and starting another.
+     Spotify: https://open.spotify.com/track/5wQnmLuC1W7ATsArWACrgW
+
+  2. Good day — IU
+     Mood: Excited / kaist-beta-v1-27
+     Public note: An upbeat start as you step into campus.
+     Spotify: https://open.spotify.com/track/1SwZVVH9BnXtLRLi2cbFhw
+
+  3. eight(Prod.&Feat. SUGA of BTS) — IU, SUGA
+     Mood: Nostalgic / kaist-beta-v1-28
+     Public note: For remembering a version of yourself from an earlier semester.
+     Spotify: https://open.spotify.com/track/0pYacDCZuRhcrwGUA5nTBe
+
+  4. Dreams - 2004 Remaster — Fleetwood Mac
+     Mood: Nostalgic / kaist-beta-v1-29
+     Public note: A familiar groove for the first few minutes of the walk home.
+     Spotify: https://open.spotify.com/track/0ofHAoxe9vBkTCp2UQIavz
+
+  5. Adventure of a Lifetime — Coldplay
+     Mood: Happy / kaist-beta-v1-30
+     Public note: For arriving with the feeling that today could be a good day.
+     Spotify: https://open.spotify.com/track/69uxyAqqPIsUyTO8txoP2M
+
+07. 대강당 앞 / Auditorium (E15) · KAIST
+Collection: After the lights fade
+Approximate candidate anchor: 36.37207, 127.36303
+Place identity: https://kaist.ac.kr/en/img/content/Campus_map.pdf
+
+  1. Love poem — IU
+     Mood: Sad / kaist-beta-v1-31
+     Public note: A gentle song to sit with after a demanding day.
+     Spotify: https://open.spotify.com/track/7HrE6HtYNBbGqp5GmHbFV0
+
+  2. Beautiful Things — Benson Boone
+     Mood: Romantic / kaist-beta-v1-32
+     Public note: For noticing the people and moments you want to hold onto.
+     Spotify: https://open.spotify.com/track/3xkHsmpQCBMytMJNiDf3Ii
+
+  3. Someone Like You — Adele
+     Mood: Sad / kaist-beta-v1-33
+     Public note: For a quiet pause when a memory returns unexpectedly.
+     Spotify: https://open.spotify.com/track/3bNv3VuUOKgrf5hu3YcuRo
+
+  4. The Scientist — Coldplay
+     Mood: Sad / kaist-beta-v1-34
+     Public note: A reflective choice for walking away from the auditorium.
+     Spotify: https://open.spotify.com/track/75JFxkI2RXiU7L9VXzMkle
+
+  5. A Thousand Years — Christina Perri
+     Mood: Romantic / kaist-beta-v1-35
+     Public note: A sentimental pick for a moment you want to keep.
+     Spotify: https://open.spotify.com/track/4qefHyLKbyW3yeqk5Jrjey
+
+08. 동측 운동장 / East Stadium (E17) · KAIST
+Collection: Let the day out
+Approximate candidate anchor: 36.36956, 127.36844
+Place identity: https://kaist.ac.kr/en/img/content/Campus_map.pdf | https://sports.kaist.ac.kr/pages/sub/sub_0301
+
+  1. Drowning — WOODZ
+     Mood: Anger / kaist-beta-v1-36
+     Public note: For releasing a tense day into one big chorus.
+     Spotify: https://open.spotify.com/track/4xeugB5MqWh0jwvXZPxahq
+
+  2. Numb — Linkin Park
+     Mood: Anger / kaist-beta-v1-37
+     Public note: A forceful soundtrack for letting frustration move through you.
+     Spotify: https://open.spotify.com/track/2nLtzopw4rPReszdYBJU6h
+
+  3. Misery Business - Single Version — Paramore
+     Mood: Anger / kaist-beta-v1-38
+     Public note: For a fast-paced lap when you need to shake off irritation.
+     Spotify: https://open.spotify.com/track/2GnMqOzDPMWTiWGkC8uvIw
+
+  4. good 4 u — Olivia Rodrigo
+     Mood: Anger / kaist-beta-v1-39
+     Public note: For a cathartic walk after something did not go your way.
+     Spotify: https://open.spotify.com/track/6P4d1NWBCNIYZjzF9k1mVN
+
+  5. MIC Drop (feat. Desiigner) [Steve Aoki Remix] — BTS, Desiigner, Steve Aoki
+     Mood: Excited / kaist-beta-v1-40
+     Public note: A confident finish for the last stretch around the field.
+     Spotify: https://open.spotify.com/track/6XxpvCj3eLWs3lYowSgC4G
+
+09. 류근철스포츠컴플렉스 앞 / Lyu Keun Chul Sports Complex (N3) · KAIST
+Collection: Keep the momentum
+Approximate candidate anchor: 36.37247, 127.36159
+Place identity: https://kaist.ac.kr/en/img/content/Campus_map.pdf | https://www.kaist.ac.kr/en/html/kaist/01.html | https://sports.kaist.ac.kr/pages/sub/sub_0301
+
+  1. Dynamite — BTS
+     Mood: Excited / kaist-beta-v1-41
+     Public note: A lively start for meeting friends outside the sports complex.
+     Spotify: https://open.spotify.com/track/5QDLhrAOJJdNAmCTJ8xMyW
+
+  2. Super Shy — NewJeans
+     Mood: Excited / kaist-beta-v1-42
+     Public note: For finding a light rhythm on the way to practice.
+     Spotify: https://open.spotify.com/track/5sdQOyqq2IDhvmx2lHOpwd
+
+  3. Can't Stop — Red Hot Chili Peppers
+     Mood: Excited / kaist-beta-v1-43
+     Public note: For carrying some momentum into the next part of your day.
+     Spotify: https://open.spotify.com/track/3ZOEytgrvLwQaqXreDs2Jx
+
+  4. Levitating — Dua Lipa
+     Mood: Happy / kaist-beta-v1-44
+     Public note: A buoyant track for the walk after a good session.
+     Spotify: https://open.spotify.com/track/39LLxExYz6ewLAcYrzQQyP
+
+  5. Don't Stop Me Now - Remastered 2011 — Queen
+     Mood: Excited / kaist-beta-v1-45
+     Public note: For celebrating a small win before heading back.
+     Spotify: https://open.spotify.com/track/5T8EDUDqKcs6OSOwEsfqG7
+
+10. 동문 / East Gate (N0) · KAIST
+Collection: The long way back
+Approximate candidate anchor: 36.37315, 127.3666
+Place identity: https://kaist.ac.kr/en/img/content/Campus_map.pdf | https://kaist.ac.kr/en/html/kaist/01200201.html
+
+  1. Ditto — NewJeans
+     Mood: Nostalgic / kaist-beta-v1-46
+     Public note: For the familiar route that feels different at the end of a term.
+     Spotify: https://open.spotify.com/track/3r8RuvgbX9s7ammBn07D3W
+
+  2. Palette (feat. G-DRAGON) — IU, G-DRAGON
+     Mood: Nostalgic / kaist-beta-v1-47
+     Public note: A reflective pick for working out what feels like you these days.
+     Spotify: https://open.spotify.com/track/3y7ByLZ05tluscOTRgEJ9Y
+
+  3. Space Song — Beach House
+     Mood: Nostalgic / kaist-beta-v1-48
+     Public note: For letting the lights and the evening walk become a memory.
+     Spotify: https://open.spotify.com/track/1ZgMsA55GIY7ICkQh5MILA
+
+  4. Sunset Lover — Petit Biscuit
+     Mood: Unspecified / kaist-beta-v1-49
+     Public note: An instrumental choice for a short walk before leaving campus.
+     Spotify: https://open.spotify.com/track/0hNduWmlWmEmuwEFcYvRu1
+
+  5. 夜に駆ける — YOASOBI
+     Mood: Excited / kaist-beta-v1-50
+     Public note: A vivid, fast-moving track for the evening walk to the gate.
+     Spotify: https://open.spotify.com/track/6MCjmGYlw6mQVWRFVgBRvB
+

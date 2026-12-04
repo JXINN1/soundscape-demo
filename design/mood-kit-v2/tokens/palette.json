@@ -1,0 +1,825 @@
+{
+  "version": "2.0",
+  "generated": "2026-12-02",
+  "notes": "Stops run top→bottom, sRGB interpolation (CSS/Canvas default). All colours are opaque and use Normal blend. core = OKLab mean of the gradient, for small UI (dots, bars, rings).",
+  "themes": {
+    "day": {
+      "name": "Cream",
+      "bg": "#FFF6EF",
+      "surface": "#FFFFFF",
+      "surfaceMuted": "#F6EEE7",
+      "text": "#111111",
+      "muted": "#8A847E",
+      "line": "rgba(17,17,17,0.08)",
+      "pinHalo": "rgba(17,17,17,0.06)",
+      "pill": "#161616",
+      "pillText": "#FFFFFF"
+    },
+    "night": {
+      "name": "Cream at night",
+      "bg": "#241C17",
+      "surface": "#2E251F",
+      "surfaceMuted": "#382E27",
+      "text": "#FFF6EF",
+      "muted": "#A89A8D",
+      "line": "rgba(255,246,239,0.09)",
+      "pinHalo": "rgba(255,246,239,0.07)",
+      "pill": "#16110D",
+      "pillText": "#FFF6EF"
+    }
+  },
+  "emotions": {
+    "sad": {
+      "label": "Sad",
+      "figmaBase": "sad-1",
+      "depths": {
+        "1": {
+          "core": "#A2C2CF",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#9AD7F3"
+            },
+            {
+              "pos": 0.683,
+              "hex": "#A3A9A9"
+            },
+            {
+              "pos": 1,
+              "hex": "#A8DDF3"
+            }
+          ],
+          "file": "orbs/sad-1.png"
+        },
+        "2": {
+          "core": "#84AFC0",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#74CCF1"
+            },
+            {
+              "pos": 0.683,
+              "hex": "#868E8E"
+            },
+            {
+              "pos": 1,
+              "hex": "#89D4F1"
+            }
+          ],
+          "file": "orbs/sad-2.png"
+        },
+        "3": {
+          "core": "#5D98AF",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#32BDEF"
+            },
+            {
+              "pos": 0.683,
+              "hex": "#646F6E"
+            },
+            {
+              "pos": 1,
+              "hex": "#5BC8EF"
+            }
+          ],
+          "file": "orbs/sad-3.png"
+        },
+        "4": {
+          "core": "#407D93",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#00A0CF"
+            },
+            {
+              "pos": 0.683,
+              "hex": "#4A5555"
+            },
+            {
+              "pos": 1,
+              "hex": "#18ADD7"
+            }
+          ],
+          "file": "orbs/sad-4.png"
+        }
+      }
+    },
+    "anger": {
+      "label": "Anger",
+      "figmaBase": "anger-1",
+      "depths": {
+        "1": {
+          "core": "#C7A39E",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#FF9B8E"
+            },
+            {
+              "pos": 0.683,
+              "hex": "#A3A9A9"
+            },
+            {
+              "pos": 1,
+              "hex": "#AE9A99"
+            }
+          ],
+          "file": "orbs/anger-1.png"
+        },
+        "2": {
+          "core": "#B4867F",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#FC7769"
+            },
+            {
+              "pos": 0.683,
+              "hex": "#868E8E"
+            },
+            {
+              "pos": 1,
+              "hex": "#957B7A"
+            }
+          ],
+          "file": "orbs/anger-2.png"
+        },
+        "3": {
+          "core": "#A16158",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#FF2925"
+            },
+            {
+              "pos": 0.683,
+              "hex": "#646F6E"
+            },
+            {
+              "pos": 1,
+              "hex": "#765655"
+            }
+          ],
+          "file": "orbs/anger-3.png"
+        },
+        "4": {
+          "core": "#814942",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#D50A10"
+            },
+            {
+              "pos": 0.683,
+              "hex": "#4A5555"
+            },
+            {
+              "pos": 1,
+              "hex": "#5E3D3B"
+            }
+          ],
+          "file": "orbs/anger-4.png"
+        }
+      }
+    },
+    "romantic": {
+      "label": "Romantic",
+      "figmaBase": "romantic-1",
+      "depths": {
+        "1": {
+          "core": "#FCB0C5",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#FD9EE3"
+            },
+            {
+              "pos": 0.683,
+              "hex": "#FBBD9F"
+            },
+            {
+              "pos": 1,
+              "hex": "#FEA7ED"
+            }
+          ],
+          "file": "orbs/romantic-1.png"
+        },
+        "2": {
+          "core": "#FC94B6",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#FF76DE"
+            },
+            {
+              "pos": 0.683,
+              "hex": "#FAA87F"
+            },
+            {
+              "pos": 1,
+              "hex": "#FE88E9"
+            }
+          ],
+          "file": "orbs/romantic-2.png"
+        },
+        "3": {
+          "core": "#FB6EA3",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#FF29D7"
+            },
+            {
+              "pos": 0.683,
+              "hex": "#F88C54"
+            },
+            {
+              "pos": 1,
+              "hex": "#FF52E7"
+            }
+          ],
+          "file": "orbs/romantic-3.png"
+        },
+        "4": {
+          "core": "#DC5082",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#D70CB5"
+            },
+            {
+              "pos": 0.683,
+              "hex": "#E06A22"
+            },
+            {
+              "pos": 1,
+              "hex": "#E319CD"
+            }
+          ],
+          "file": "orbs/romantic-4.png"
+        }
+      }
+    },
+    "happy": {
+      "label": "Happy",
+      "figmaBase": "happy-4",
+      "depths": {
+        "1": {
+          "core": "#FAE2B6",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#F2F6B6"
+            },
+            {
+              "pos": 0.457,
+              "hex": "#FAEBBA"
+            },
+            {
+              "pos": 1,
+              "hex": "#FEC0B0"
+            }
+          ],
+          "file": "orbs/happy-1.png"
+        },
+        "2": {
+          "core": "#FBDB9F",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#F2F69C"
+            },
+            {
+              "pos": 0.457,
+              "hex": "#FCE7A3"
+            },
+            {
+              "pos": 1,
+              "hex": "#FDAD9A"
+            }
+          ],
+          "file": "orbs/happy-2.png"
+        },
+        "3": {
+          "core": "#FED17E",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#F1F677"
+            },
+            {
+              "pos": 0.457,
+              "hex": "#FFE284"
+            },
+            {
+              "pos": 1,
+              "hex": "#FF9277"
+            }
+          ],
+          "file": "orbs/happy-3.png"
+        },
+        "4": {
+          "core": "#E4B352",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#D5D93E"
+            },
+            {
+              "pos": 0.457,
+              "hex": "#E4C456"
+            },
+            {
+              "pos": 1,
+              "hex": "#E77054"
+            }
+          ],
+          "file": "orbs/happy-4.png"
+        }
+      }
+    },
+    "nostalgic": {
+      "label": "Nostalgic",
+      "figmaBase": "nostalgic-2",
+      "depths": {
+        "1": {
+          "core": "#DAA6C5",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#C693A4"
+            },
+            {
+              "pos": 0.683,
+              "hex": "#EAA6DD"
+            },
+            {
+              "pos": 1,
+              "hex": "#D4CDC4"
+            }
+          ],
+          "file": "orbs/nostalgic-1.png"
+        },
+        "2": {
+          "core": "#CE8AB5",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#B37189"
+            },
+            {
+              "pos": 0.683,
+              "hex": "#E388D4"
+            },
+            {
+              "pos": 1,
+              "hex": "#C8BFB2"
+            }
+          ],
+          "file": "orbs/nostalgic-2.png"
+        },
+        "3": {
+          "core": "#BF669F",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#9A4667"
+            },
+            {
+              "pos": 0.683,
+              "hex": "#D960C7"
+            },
+            {
+              "pos": 1,
+              "hex": "#B9AD9D"
+            }
+          ],
+          "file": "orbs/nostalgic-3.png"
+        },
+        "4": {
+          "core": "#A74586",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#82254F"
+            },
+            {
+              "pos": 0.683,
+              "hex": "#C136B0"
+            },
+            {
+              "pos": 1,
+              "hex": "#9E917F"
+            }
+          ],
+          "file": "orbs/nostalgic-4.png"
+        }
+      }
+    },
+    "excited": {
+      "label": "Excited",
+      "figmaBase": "excited-1",
+      "depths": {
+        "1": {
+          "core": "#CCEE9C",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#ABF897"
+            },
+            {
+              "pos": 0.683,
+              "hex": "#F1F79E"
+            },
+            {
+              "pos": 1,
+              "hex": "#9FBE9F"
+            }
+          ],
+          "file": "orbs/excited-1.png"
+        },
+        "2": {
+          "core": "#BEEB77",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#8BF86E"
+            },
+            {
+              "pos": 0.683,
+              "hex": "#F1F777"
+            },
+            {
+              "pos": 1,
+              "hex": "#80AA80"
+            }
+          ],
+          "file": "orbs/excited-2.png"
+        },
+        "3": {
+          "core": "#ACE636",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#57F60B"
+            },
+            {
+              "pos": 0.683,
+              "hex": "#F0F621"
+            },
+            {
+              "pos": 1,
+              "hex": "#59925B"
+            }
+          ],
+          "file": "orbs/excited-3.png"
+        },
+        "4": {
+          "core": "#93C629",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#50D31E"
+            },
+            {
+              "pos": 0.683,
+              "hex": "#D2D714"
+            },
+            {
+              "pos": 1,
+              "hex": "#38783C"
+            }
+          ],
+          "file": "orbs/excited-4.png"
+        }
+      }
+    },
+    "unspecified": {
+      "label": "Unspecified",
+      "figmaBase": "unspecified-1",
+      "depths": {
+        "1": {
+          "core": "#F2E2DD",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#FCD4D0"
+            },
+            {
+              "pos": 0.6,
+              "hex": "#F0EBE7"
+            },
+            {
+              "pos": 1,
+              "hex": "#E5E0DB"
+            }
+          ],
+          "file": "orbs/unspecified-1.png"
+        },
+        "2": {
+          "core": "#F0DBD5",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#FEC8C3"
+            },
+            {
+              "pos": 0.6,
+              "hex": "#EEE7E2"
+            },
+            {
+              "pos": 1,
+              "hex": "#DFD8D2"
+            }
+          ],
+          "file": "orbs/unspecified-2.png"
+        },
+        "3": {
+          "core": "#EFD2CB",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#FFB9B2"
+            },
+            {
+              "pos": 0.6,
+              "hex": "#ECE3DC"
+            },
+            {
+              "pos": 1,
+              "hex": "#D8CFC7"
+            }
+          ],
+          "file": "orbs/unspecified-3.png"
+        },
+        "4": {
+          "core": "#D3B5AC",
+          "stops": [
+            {
+              "pos": 0,
+              "hex": "#E69A93"
+            },
+            {
+              "pos": 0.6,
+              "hex": "#CFC6BE"
+            },
+            {
+              "pos": 1,
+              "hex": "#BCB2A9"
+            }
+          ],
+          "file": "orbs/unspecified-4.png"
+        }
+      }
+    }
+  },
+  "depthRule": {
+    "doc": "Depth for a place (or zone) from the dominant emotion's song count n and its share of the place's songs.",
+    "byCount": [
+      {
+        "min": 1,
+        "depth": 1
+      },
+      {
+        "min": 3,
+        "depth": 2
+      },
+      {
+        "min": 8,
+        "depth": 3
+      },
+      {
+        "min": 20,
+        "depth": 4
+      }
+    ],
+    "lowShare": {
+      "below": 0.4,
+      "minus": 1,
+      "floor": 1
+    }
+  },
+  "orb": {
+    "bodyRatio": 0.87,
+    "edgeBlur": {
+      "type": "progressive",
+      "from": "top",
+      "to": "bottom",
+      "radiusPctOfDiameter": {
+        "default": 0.0383,
+        "romantic": 0.0766
+      },
+      "sigma": "radius / 2 (canvas/CSS blur() takes sigma)",
+      "minSigmaPx": 0.5,
+      "levels": 6
+    },
+    "grain": {
+      "texture": "grain/grain-512.png",
+      "mode": "source-atop (only on the orb)",
+      "opacity": 0.06,
+      "smallSizeRule": "opacity × clamp(diameterCssPx / 96, 0.6, 1)",
+      "scale": "1 texture px = 1 device px"
+    }
+  },
+  "zones": {
+    "doc": "Far zoom: one soft radial area per cluster of places, coloured by the cluster's dominant emotion.",
+    "clusterRadiusPx": 120,
+    "radiusPx": {
+      "formula": "clamp(36 + 10 * sqrt(songCount), 44, 110)"
+    },
+    "gradient": [
+      {
+        "at": 0.0,
+        "color": "core(depth)",
+        "alpha": 0.8
+      },
+      {
+        "at": 0.55,
+        "color": "core(max(depth-1,1))",
+        "alpha": 0.38
+      },
+      {
+        "at": 1.0,
+        "color": "core(1)",
+        "alpha": 0.0
+      }
+    ],
+    "layer": {
+      "mixInside": "source-over, largest zones first",
+      "blur": "sigma = largest zone radius × 0.09",
+      "grainOpacity": 0.08,
+      "composite": {
+        "day": "multiply",
+        "night": "source-over"
+      },
+      "maxLayerOpacity": {
+        "day": 0.9,
+        "night": 0.8
+      }
+    }
+  },
+  "zoom": {
+    "doc": "Thresholds use the visible map width so they hold on any screen.",
+    "far": {
+      "visibleWidthKmAbove": 3.0,
+      "show": [
+        "zones"
+      ]
+    },
+    "mid": {
+      "visibleWidthKm": [
+        0.8,
+        3.0
+      ],
+      "show": [
+        "zones at 35% → 0%",
+        "cluster pins",
+        "single pins (40px)"
+      ],
+      "crossfade": "zones fade linearly from 100% at 3.0 km to 35% at 2.2 km and to 0% at 0.8 km; pins fade in 2.6 → 2.2 km"
+    },
+    "near": {
+      "visibleWidthKmBelow": 0.8,
+      "show": [
+        "place pins (56px) + song-count badge + name label"
+      ]
+    }
+  },
+  "pins": {
+    "near": {
+      "orbCssPx": 56,
+      "halo": {
+        "sizeCssPx": 76,
+        "color": "var(--pin-halo)"
+      },
+      "label": "Geist Mono 700 12px on --surface, radius 10, padding 4×9",
+      "selected": "2px ring in core(depth) around the halo; halo scale 1.06"
+    },
+    "single_mid": {
+      "orbCssPx": 40
+    },
+    "cluster": {
+      "orbCssPx": 48,
+      "mergeRadiusCssPx": 60,
+      "stack": "two extra orbs of the next emotions behind, offset (-6,-4) and (6,-6) px at 70% size",
+      "badge": "place count"
+    },
+    "badge": {
+      "font": "Geist Mono 700 11px",
+      "height": 20,
+      "minWidth": 20,
+      "paddingX": 6,
+      "radius": 10,
+      "bg": "var(--text)",
+      "color": "var(--bg)",
+      "ring": "2px var(--bg)",
+      "position": "centre at (+0.36·D, −0.36·D) from orb centre",
+      "format": "1–99, then 99+"
+    }
+  },
+  "basemap": {
+    "doc": "Colours for a MapTiler/Mapbox style JSON if the base map is restyled (needs a decision: account, key, usage cost).",
+    "day": {
+      "land": "#FFF6EF",
+      "landAlt": "#F6ECE3",
+      "park": "#EEF0E0",
+      "water": "#DCE8E8",
+      "road": "#FFFFFF",
+      "roadCasing": "#EADFD5",
+      "building": "#F4EBE2",
+      "label": "#8A847E"
+    },
+    "night": {
+      "land": "#241C17",
+      "landAlt": "#2A211B",
+      "park": "#29281D",
+      "water": "#1F2624",
+      "road": "#342A22",
+      "roadCasing": "#1B1511",
+      "building": "#2C231D",
+      "label": "#8C7E71"
+    }
+  },
+  "album": {
+    "doc": "B: colour blobs. Each blob is the emotion's orb (orbs/{emotion}-{depth}.png) drawn large, then the whole art is blurred and grained.",
+    "maxEmotions": 3,
+    "dropBelowShare": 0.08,
+    "depthByShare": [
+      {
+        "min": 0.5,
+        "depth": 4
+      },
+      {
+        "min": 0.3,
+        "depth": 3
+      },
+      {
+        "min": 0.15,
+        "depth": 2
+      },
+      {
+        "min": 0,
+        "depth": 1
+      }
+    ],
+    "anchors": {
+      "1": [
+        [
+          0.5,
+          0.46
+        ]
+      ],
+      "2": [
+        [
+          0.4,
+          0.38
+        ],
+        [
+          0.68,
+          0.7
+        ]
+      ],
+      "3": [
+        [
+          0.4,
+          0.36
+        ],
+        [
+          0.7,
+          0.66
+        ],
+        [
+          0.26,
+          0.78
+        ]
+      ]
+    },
+    "blobDiameter": "(0.25 + 0.75 * sqrt(share)) × short side (body of the orb, not the image box)",
+    "drawOrder": "largest first",
+    "background": {
+      "day": "mix(themes.day.bg, core(dominant, 1), 0.55)",
+      "night": "mix(themes.night.bg, core(dominant, 4), 0.28)"
+    },
+    "blurSigma": "0.085 × short side (edges clamped, not faded)",
+    "textScrim": "bottom 45% of full-bleed frames: theme bg, alpha 0 → 0.55 at 55% → 0.82",
+    "grainOpacity": 0.09,
+    "singleEmotion": "one blob at depth 4 + a second blob of the same emotion at depth 2, anchors 2-blob layout",
+    "frames": {
+      "cover": [
+        2048,
+        2048
+      ],
+      "card": [
+        1080,
+        1920
+      ],
+      "banner": [
+        1920,
+        1080
+      ]
+    }
+  }
+}

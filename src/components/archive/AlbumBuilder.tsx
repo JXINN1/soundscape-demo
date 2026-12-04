@@ -3,31 +3,46 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { albumChrono, albumStats, buildAlbumHtml } from "@/lib/album";
-import { coverDataUrl } from "@/lib/coverArt";
-import { dominantEmotion, monthRangeLabel } from "@/lib/domain/collections";
+import { monthRangeLabel } from "@/lib/domain/collections";
 import { memoryTitle } from "@/lib/domain/drops";
 import { formatDate } from "@/lib/domain/time";
+import { albumMix, albumRange, canvasToBlob, renderFrame } from "@/lib/mood/album";
+import { LABELS, type AlbumFrame, type AlbumFrameData } from "@/lib/mood/renderer";
+import { core, planAlbum, type ThemeName } from "@/lib/mood/rules";
 import { blobToDataUrl } from "@/lib/photos/image";
 import { downloadBlob } from "@/lib/shareCard";
 import { useApp } from "../AppProvider";
 import { BackButton, Button, ButtonLink, cx, Empty, Icon, Notice, PageIntro, Panel, SongArt, Spinner } from "../ui";
+import { memoryDepth } from "@/lib/mood/intensity";
 
 type Step = "select" | "design" | "preview";
 
-/** Select Memories → Customize Title → Choose Cover → Preview → Export (HTML / Print → PDF). */
+const FRAMES: { id: AlbumFrame; label: string; size: string; file: string }[] = [
+  { id: "cover", label: "Album cover", size: "2048 × 2048", file: "Cover" },
+  { id: "card", label: "Share card", size: "1080 × 1920", file: "Share_Card" },
+  { id: "banner", label: "Banner", size: "1920 × 1080", file: "Banner" },
+];
+
+/**
+ * Select Memories → Title & art → Preview → Export.
+ * Art = mood kit v2 recipe B: the selected memories' feeling mix as colour blobs (each blob is that feeling's
+ * orb), blurred and grained. Cover / share card / banner are rendered on this device; nothing is uploaded.
+ */
 export function AlbumBuilder() {
-  const { data, dataLoading, resolvePhoto, log } = useApp();
+  const { data, dataLoading, resolvePhoto, log, theme: appTheme } = useApp();
   const router = useRouter();
   const all = useMemo(() => albumChrono(data?.soundmarks ?? []), [data]);
   const [step, setStep] = useState<Step>("select");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [title, setTitle] = useState("A life in music");
   const [subtitle, setSubtitle] = useState("");
-  const [variant, setVariant] = useState(1);
+  const [artTheme, setArtTheme] = useState<ThemeName>("day");
   const [withPhotos, setWithPhotos] = useState(true);
   const [html, setHtml] = useState<string | null>(null);
   const [building, setBuilding] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [previews, setPreviews] = useState<Partial<Record<AlbumFrame, string>>>({});
+  const [busyFrame, setBusyFrame] = useState<AlbumFrame | null>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const inited = useRef(false);
 
@@ -36,12 +51,44 @@ export function AlbumBuilder() {
       inited.current = true;
       setSelected(new Set(all.map((m) => m.id)));
       setSubtitle(monthRangeLabel(all) ?? "");
+      setArtTheme(appTheme);
     }
-  }, [all]);
+  }, [all, appTheme]);
 
-  const chosen = all.filter((m) => selected.has(m.id));
+  const chosen = useMemo(() => all.filter((m) => selected.has(m.id)), [all, selected]);
   const stats = albumStats(chosen);
-  const emo = dominantEmotion(chosen);
+  const mix = useMemo(() => albumMix(chosen), [chosen]);
+  const shown = useMemo(() => planAlbum(mix).shares, [mix]);
+  const frameData: AlbumFrameData = useMemo(
+    () => ({ title: title.trim() || "My Soundscape", range: albumRange(chosen), songs: stats.songs, places: stats.places, mix }),
+    [title, chosen, stats.songs, stats.places, mix],
+  );
+
+  // Live cover preview (debounced; the blurred art is cached, so typing only redraws the text)
+  const coverUrl = previews.cover ?? null;
+  useEffect(() => {
+    if (step !== "design" || chosen.length === 0) return;
+    let live = true;
+    const t = setTimeout(async () => {
+      try {
+        const cv = await renderFrame("cover", frameData, artTheme);
+        const url = URL.createObjectURL(await canvasToBlob(cv, "image/jpeg", 0.9));
+        if (!live) return URL.revokeObjectURL(url);
+        setPreviews((p) => {
+          if (p.cover) URL.revokeObjectURL(p.cover);
+          return { cover: url };
+        });
+      } catch {
+        if (live) setError("The album art couldn't be drawn on this device.");
+      }
+    }, 250);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [step, frameData, artTheme, chosen.length]);
+
+  const fileBase = (title.trim() || "My_Soundscape").replace(/[^\w가-힣]+/g, "_").slice(0, 50);
 
   const build = async () => {
     setBuilding(true);
@@ -55,19 +102,37 @@ export function AlbumBuilder() {
           if (url) photos[m.id] = await blobToDataUrl(await (await fetch(url)).blob());
         }
       }
-      setHtml(buildAlbumHtml({ title: title.trim() || "My Soundscape", subtitle: subtitle.trim(), coverVariant: variant, memories: chosen, photos, generatedAt: new Date() }));
+      const banner = await renderFrame("banner", frameData, artTheme);
+      const bannerUrl = await blobToDataUrl(await canvasToBlob(banner, "image/jpeg", 0.88));
+      setHtml(buildAlbumHtml({ title: frameData.title, subtitle: subtitle.trim(), memories: chosen, photos, generatedAt: new Date(), art: { banner: bannerUrl, theme: artTheme } }));
       setStep("preview");
-      log("album_previewed", { memories: chosen.length, photos: Object.keys(photos).length });
+      log("album_previewed", { memories: chosen.length, photos: Object.keys(photos).length, theme: artTheme });
     } catch {
-      setError("Some photos couldn't be included. Try again, or turn photos off.");
+      setError("Some photos or the album art couldn't be included. Try again, or turn photos off.");
     } finally {
       setBuilding(false);
     }
   };
 
+  const downloadFrame = async (f: AlbumFrame) => {
+    setBusyFrame(f);
+    setError(null);
+    try {
+      const cv = await renderFrame(f, frameData, artTheme);
+      const blob = await canvasToBlob(cv, "image/png");
+      const meta = FRAMES.find((x) => x.id === f)!;
+      downloadBlob(`${fileBase}_${meta.file}_${artTheme}.png`, blob);
+      log("album_exported", { format: `png_${f}`, memories: chosen.length, theme: artTheme });
+    } catch {
+      setError("That image couldn't be created on this device.");
+    } finally {
+      setBusyFrame(null);
+    }
+  };
+
   const exportHtml = () => {
     if (!html) return;
-    downloadBlob(`${(title.trim() || "My_Soundscape").replace(/[^\w가-힣]+/g, "_").slice(0, 50)}_Soundscape_Album.html`, new Blob([html], { type: "text/html" }));
+    downloadBlob(`${fileBase}_Soundscape_Album.html`, new Blob([html], { type: "text/html" }));
     log("album_exported", { format: "html", memories: chosen.length });
   };
   const printPdf = () => {
@@ -83,11 +148,11 @@ export function AlbumBuilder() {
   return (
     <div className="mx-auto max-w-4xl pb-10">
       <BackButton onClick={() => (step === "select" ? router.push("/archive") : setStep(step === "preview" ? "design" : "select"))} label={step === "select" ? "My archive" : "Back"} />
-      <PageIntro eyebrow="Memory Album · personal edition" title="Make memories worth keeping." subtitle="Turn a chapter of your life into a personal music album — built from your real memories, with original cover art." />
+      <PageIntro eyebrow="Memory Album · personal edition" title="Make memories worth keeping." subtitle="Turn a chapter of your life into a personal music album — its art is drawn from the feelings in the memories you choose." />
 
       <ol className="mb-5 flex flex-wrap gap-2 text-[12px] font-semibold" aria-label="Steps">
         {(["select", "design", "preview"] as Step[]).map((s, i) => (
-          <li key={s} className={cx("tag", step === s && "!bg-primary !text-on-primary")}>{i + 1}. {s === "select" ? "Select memories" : s === "design" ? "Title & cover" : "Preview & export"}</li>
+          <li key={s} className={cx("tag", step === s && "!bg-primary !text-on-primary")}>{i + 1}. {s === "select" ? "Select memories" : s === "design" ? "Title & art" : "Preview & export"}</li>
         ))}
       </ol>
 
@@ -109,7 +174,7 @@ export function AlbumBuilder() {
                 <label key={m.id} className="flex min-h-[64px] items-center gap-3 border-b border-line py-2 last:border-b-0">
                   <input type="checkbox" className="h-5 w-5 accent-[var(--accent)]" checked={on}
                     onChange={() => setSelected((s) => { const n = new Set(s); if (on) n.delete(m.id); else n.add(m.id); return n; })} />
-                  <SongArt track={m.track} seed={m.id} emotion={m.emotion} size={46} />
+                  <SongArt track={m.track} emotion={m.emotion} depth={memoryDepth(m)} size={46} />
                   <span className="min-w-0 flex-1">
                     <b className="block truncate text-[14px]">{memoryTitle(m)}</b>
                     <span className="meta">{m.pickup ? `Picked up · ${m.pickup.placeName}` : m.placeLabel ?? "Unplaced"} · {formatDate(m.capturedAt)}{m.photoPath ? " · photo" : ""}</span>
@@ -118,43 +183,54 @@ export function AlbumBuilder() {
               );
             })}
           </div>
-          <Button onClick={() => setStep("design")} disabled={chosen.length === 0}>Next: title & cover <Icon name="arrow" className="h-4 w-4" /></Button>
+          <Button onClick={() => setStep("design")} disabled={chosen.length === 0}>Next: title & art <Icon name="arrow" className="h-4 w-4" /></Button>
         </Panel>
       ) : step === "design" ? (
         <div className="grid gap-4 md:grid-cols-[1fr_1fr]">
           <Panel className="grid content-start gap-4 p-5">
             <label className="grid gap-1.5 text-[13px] font-semibold">Album title
-              <input className="input font-normal" maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />
+              <input className="input font-normal" maxLength={60} value={title} onChange={(e) => setTitle(e.target.value)} />
             </label>
             <label className="grid gap-1.5 text-[13px] font-semibold">Subtitle (optional)
               <input className="input font-normal" maxLength={80} value={subtitle} onChange={(e) => setSubtitle(e.target.value)} placeholder="e.g. Fall semester at KAIST" />
             </label>
             <fieldset>
-              <legend className="mb-2 text-[13px] font-semibold">Cover</legend>
-              <div role="radiogroup" aria-label="Cover design" className="grid grid-cols-3 gap-2">
-                {[0, 1, 2].map((v) => (
-                  <button key={v} type="button" role="radio" aria-checked={variant === v} onClick={() => setVariant(v)}
-                    className={cx("overflow-hidden rounded-xl border-2", variant === v ? "border-[var(--accent)]" : "border-transparent")}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img alt={`Cover design ${v + 1}`} src={coverDataUrl(title || "My Soundscape", emo, v)} className="block aspect-square w-full" />
+              <legend className="mb-2 text-[13px] font-semibold">Art colours</legend>
+              <div role="radiogroup" aria-label="Art theme" className="flex w-max gap-1 rounded-[12px] bg-soft p-1">
+                {(["day", "night"] as ThemeName[]).map((t) => (
+                  <button key={t} type="button" role="radio" aria-checked={artTheme === t} onClick={() => setArtTheme(t)}
+                    className={cx("mono min-h-9 rounded-[10px] px-4 text-[12.5px]", artTheme === t ? "bg-surface text-ink" : "text-muted")}>
+                    {t === "day" ? "Day" : "Night"}
                   </button>
                 ))}
               </div>
-              <p className="meta mt-1.5">Original geometric art in the color of your most-recorded feeling. No licensed artwork or AI image generation.</p>
             </fieldset>
+            <div>
+              <div className="mb-2 text-[13px] font-semibold">Feelings in this album</div>
+              <div className="mood-mix" role="img" aria-label={`Feelings: ${shown.map((m) => `${LABELS[m.key]} ${Math.round(m.share * 100)}%`).join(", ")}`}>
+                {shown.map((m) => <span key={m.key} style={{ flexGrow: m.share, flexBasis: 0, background: core(m.key, 4) }} />)}
+              </div>
+              <p className="mono mt-2 text-[11.5px] text-muted">{shown.map((m) => `${LABELS[m.key]} ${Math.round(m.share * 100)}%`).join(" · ")}</p>
+              <p className="meta mt-1">Each colour is a feeling you recorded; bigger blobs = more memories. Feelings under 8% are left out of the art.</p>
+            </div>
             <label className="flex min-h-11 items-center gap-3 text-[14px]">
               <input type="checkbox" className="h-5 w-5 accent-[var(--accent)]" checked={withPhotos} onChange={(e) => setWithPhotos(e.target.checked)} />
-              Include my photos ({chosen.filter((m) => m.photoPath).length})
+              Include my photos in the album ({chosen.filter((m) => m.photoPath).length})
             </label>
             {error && <Notice tone="error">{error}</Notice>}
             <Button onClick={build} disabled={building}>{building ? "Building preview…" : "Preview my album"}</Button>
           </Panel>
-          <Panel className="grid content-start gap-3 bg-soft p-6">
-            <div className="flex justify-between"><span className="eyebrow">Soundscape Edition</span><span className="meta">Vol. 01</span></div>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img alt="" src={coverDataUrl(title || "My Soundscape", emo, variant)} className="mx-auto w-[62%] rounded-xl" />
-            <h2 className="break-words text-[32px]">{title || "My Soundscape"}</h2>
-            <p className="meta">{stats.songs} songs · {stats.places} places · {stats.feelings} feelings · {stats.memories} memories{subtitle ? ` · ${subtitle}` : ""}</p>
+          <Panel className="grid content-start gap-3 p-4">
+            <div className="flex justify-between"><span className="eyebrow">Album cover · 2048²</span><span className="meta">{artTheme === "day" ? "Day" : "Night"}</span></div>
+            <div className="relative aspect-square overflow-hidden rounded-[16px] bg-soft">
+              {coverUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={coverUrl} alt={`Album cover preview: ${frameData.title}`} className="block h-full w-full" />
+              ) : (
+                <div className="grid h-full place-items-center"><Spinner label="Drawing your album art…" /></div>
+              )}
+            </div>
+            <p className="meta">{stats.songs} songs · {stats.places} places · {stats.memories} memories{subtitle ? ` · ${subtitle}` : ""}</p>
           </Panel>
         </div>
       ) : (
@@ -164,8 +240,17 @@ export function AlbumBuilder() {
             <Button onClick={exportHtml}><Icon name="download" className="h-4 w-4" /> Download album (HTML)</Button>
             <Button variant="secondary" onClick={printPdf}>Print / Save as PDF</Button>
           </div>
-          <p className="meta">“Save as PDF” uses your browser&apos;s print dialog (choose “Save as PDF” as the destination). The HTML file opens in any browser, offline.</p>
-          {html && <iframe ref={frame} title="Memory Album preview" srcDoc={html} className="h-[78vh] w-full rounded-2xl border border-line bg-white" />}
+          <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label="Download images">
+            {FRAMES.map((f) => (
+              <Button key={f.id} variant="ghost" onClick={() => void downloadFrame(f.id)} disabled={busyFrame !== null}>
+                <Icon name="download" className="h-4 w-4" /> {busyFrame === f.id ? "Drawing…" : `${f.label} (PNG)`}
+                <span className="meta ml-1">{f.size}</span>
+              </Button>
+            ))}
+          </div>
+          {error && <Notice tone="error">{error}</Notice>}
+          <p className="meta">“Save as PDF” uses your browser&apos;s print dialog (choose “Save as PDF” as the destination). The HTML file opens in any browser, offline. The share card is sized for stories (9:16).</p>
+          {html && <iframe ref={frame} title="Memory Album preview" srcDoc={html} className={cx("h-[78vh] w-full rounded-2xl border border-line", artTheme === "night" ? "bg-[#241C17]" : "bg-white")} />}
         </div>
       )}
 

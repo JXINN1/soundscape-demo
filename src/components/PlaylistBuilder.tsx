@@ -14,6 +14,7 @@ import { useApp } from "./AppProvider";
 import { PlacePicker } from "./MapFilters";
 import { MemoryRow } from "./MemoryCard";
 import { BackButton, Button, ButtonLink, cx, EmotionPicker, Icon, Notice, PageIntro, Panel, SongArt, Spinner } from "./ui";
+import { memoryDepth } from "@/lib/mood/intensity";
 
 /**
  * Personalized playlist builder — free and unlimited.
@@ -125,7 +126,7 @@ export function PlaylistBuilder() {
             return (
               <label key={m.id} className="flex min-h-[60px] items-center gap-3 border-b border-line py-1.5 last:border-b-0">
                 <input type="checkbox" className="h-5 w-5 accent-[var(--accent)]" checked={on} onChange={() => setPicked((p) => (on ? p.filter((x) => x !== m.id) : [...p, m.id]))} />
-                <SongArt track={m.track} seed={m.id} emotion={m.emotion} size={42} rounded="rounded-md" />
+                <SongArt track={m.track} seed={m.id} emotion={m.emotion} depth={memoryDepth(m)} size={42} rounded="rounded-md" />
                 <span className="min-w-0 flex-1 text-[14px]">
                   <b className="block truncate">{memoryTitle(m)}</b>
                   <span className="meta">{m.track ? `${m.track.artist} · ` : ""}{formatDate(m.capturedAt)}</span>

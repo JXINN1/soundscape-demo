@@ -9,22 +9,35 @@ import { cx, Icon, Logo, Notice, type IconName } from "./ui";
 
 const NAV: { href: string; label: string; icon: IconName; match: (p: string) => boolean }[] = [
   { href: "/explore", label: "Explore", icon: "compass", match: (p) => p === "/" || p.startsWith("/explore") || p.startsWith("/drop") },
-  { href: "/capture", label: "Capture", icon: "wave", match: (p) => p.startsWith("/capture") },
+  { href: "/capture", label: "Drop", icon: "wave", match: (p) => p.startsWith("/capture") },
   {
     href: "/archive",
-    label: "My archive",
+    label: "Archive",
     icon: "archive",
     match: (p) => ["/archive", "/memory", "/playlists", "/edition", "/map", "/songs", "/products"].some((x) => p.startsWith(x)),
   },
 ];
 
-export function AppearanceControl({ compact }: { compact?: boolean }) {
+export function AppearanceControl({ compact, iconOnly }: { compact?: boolean; iconOnly?: boolean }) {
   const { appearance, setAppearance, theme } = useApp();
   const opts: { id: AppearancePref; label: string; icon: IconName; title: string }[] = [
     { id: "auto", label: "Auto", icon: "auto", title: "Automatic: Daylight 06:00–17:59, Nighttime 18:00–05:59 (local time)" },
     { id: "day", label: "Day", icon: "sun", title: "Daylight" },
     { id: "night", label: "Night", icon: "moon", title: "Nighttime" },
   ];
+  if (iconOnly) {
+    // one compact button that cycles Auto → Day → Night (map header)
+    const i = opts.findIndex((o) => o.id === appearance);
+    const cur = opts[i] ?? opts[0];
+    const next = opts[(i + 1) % opts.length];
+    return (
+      <button type="button" onClick={() => setAppearance(next.id)} title={`${cur.title} — switch to ${next.label}`}
+        aria-label={`Appearance: ${cur.label} (${theme === "day" ? "Daylight" : "Nighttime"}). Switch to ${next.label}`}
+        className="grid h-10 w-10 place-items-center rounded-xl border border-line bg-surface">
+        <Icon name={cur.icon} className="h-[18px] w-[18px]" />
+      </button>
+    );
+  }
   return (
     <div className="flex items-center gap-2">
       <div role="group" aria-label="Appearance" className="inline-flex items-center gap-0.5 rounded-xl border border-line bg-soft p-[3px]">
@@ -55,12 +68,12 @@ export function AppearanceControl({ compact }: { compact?: boolean }) {
   );
 }
 
-export function AppShell({ children, wide = true }: { children: ReactNode; wide?: boolean }) {
+export function AppShell({ children, wide = true, hideMobileNav }: { children: ReactNode; wide?: boolean; hideMobileNav?: boolean }) {
   const pathname = usePathname();
   const { status, mode, collection, setCollection } = useApp();
 
   return (
-    <div className="min-h-dvh pb-[calc(88px+var(--safe-bottom))] md:pb-0">
+    <div className={cx("min-h-dvh md:pb-[var(--player-h,0px)]", hideMobileNav ? "pb-[var(--player-h,0px)]" : "pb-[calc(88px+var(--safe-bottom)+var(--player-h,0px))]")}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[2000] focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2">
         Skip to content
       </a>
@@ -82,36 +95,24 @@ export function AppShell({ children, wide = true }: { children: ReactNode; wide?
             ))}
           </nav>
           <div className="flex items-center gap-1.5">
-            <AppearanceControl compact />
+            <Link href="/archive" aria-label="Your Archive" className="grid h-10 w-10 place-items-center rounded-xl border border-line bg-surface md:hidden">
+              <Icon name="archive" className="h-[18px] w-[18px]" />
+            </Link>
+            <span className="hidden md:block"><AppearanceControl compact /></span>
+            <span className="md:hidden"><AppearanceControl iconOnly /></span>
             <Link href="/settings" aria-label="Settings, account and research tools" className="grid h-10 w-10 place-items-center rounded-xl border border-line bg-surface">
               <Icon name="user" className="h-[18px] w-[18px]" />
             </Link>
           </div>
         </div>
-        {(collection === "sample" || mode === "demo") && (
+        {collection === "sample" && (
           <div className="border-t border-line bg-soft">
             <div className="mx-auto flex min-h-9 max-w-[1440px] flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5 text-[12px] md:px-8">
-              {mode === "demo" && (
-                <span className="font-semibold">
-                  Demo mode <span className="font-normal text-muted">· data stays in this browser</span>
-                </span>
-              )}
-              {collection === "sample" ? (
-                <span className="flex items-center gap-2">
-                  <span className="tag" style={{ background: "var(--warn-soft)", color: "var(--warn)" }}>Sample collection</span>
-                  <span className="text-muted">Fictional listeners, Drops and memories</span>
-                  <button type="button" onClick={() => setCollection("personal")} className="font-semibold text-accent underline-offset-2 hover:underline">
-                    Switch to My memories
-                  </button>
-                </span>
-              ) : (
-                <span className="text-muted">
-                  Showing <b className="text-ink">My memories</b> ·{" "}
-                  <button type="button" onClick={() => setCollection("sample")} className="font-semibold text-accent underline-offset-2 hover:underline">
-                    Try the sample collection
-                  </button>
-                </span>
-              )}
+              <span className="tag" style={{ background: "var(--warn-soft)", color: "var(--warn)" }}>Legacy sample collection · research view</span>
+              <span className="text-muted">Fictional memories kept from earlier versions</span>
+              <button type="button" onClick={() => setCollection("personal")} className="font-semibold text-accent underline-offset-2 hover:underline">
+                Back to my Archive
+              </button>
             </div>
           </div>
         )}
@@ -127,11 +128,11 @@ export function AppShell({ children, wide = true }: { children: ReactNode; wide?
       </main>
 
       <footer className="mx-auto hidden max-w-[1440px] justify-between gap-3 border-t border-line px-8 py-4 text-[11px] text-muted md:flex">
-        <span>SOUNDSCAPE · SOUND FIELD / 04</span>
-        <span>Every place has a soundtrack. · {mode === "demo" ? "Demo mode" : "Beta"}</span>
+        <span>SOUNDSCAPE · KAIST SHARED FIELD</span>
+        <span>Every place has a soundtrack. · {mode === "demo" ? "Demo mode — saved in this browser" : "Beta"}</span>
       </footer>
 
-      <nav aria-label="Mobile navigation" className="fixed inset-x-0 bottom-0 z-[1100] border-t border-line bg-surface/95 pb-[max(8px,var(--safe-bottom))] pt-2 backdrop-blur md:hidden">
+      <nav aria-label="Mobile navigation" className={cx(hideMobileNav && "hidden", "fixed inset-x-0 bottom-[var(--player-h,0px)] z-[1100] border-t border-line bg-surface/95 pb-[max(8px,var(--safe-bottom))] pt-2 backdrop-blur md:hidden")}>
         <ul className="mx-auto flex max-w-md items-center justify-around px-2">
           {NAV.map((n) => {
             const active = n.match(pathname);
@@ -147,7 +148,7 @@ export function AppShell({ children, wide = true }: { children: ReactNode; wide?
                   )}
                 >
                   <Icon name={n.icon} className="h-[21px] w-[21px]" />
-                  {n.label === "My archive" ? "Archive" : n.label}
+                  {n.label}
                 </Link>
               </li>
             );

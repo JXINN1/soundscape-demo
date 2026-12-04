@@ -1,0 +1,80 @@
+{
+  "calm": {
+    "label": "Calm",
+    "figmaBase": "calm-1 (dev-derived, pending designer review)",
+    "depths": {
+      "1": {
+        "core": "#C3C5E6",
+        "stops": [
+          {
+            "pos": 0,
+            "hex": "#D4D1FF"
+          },
+          {
+            "pos": 0.683,
+            "hex": "#B0B4B9"
+          },
+          {
+            "pos": 1,
+            "hex": "#D9DAFF"
+          }
+        ],
+        "file": "orbs/calm-1.png"
+      },
+      "2": {
+        "core": "#A6A9DA",
+        "stops": [
+          {
+            "pos": 0,
+            "hex": "#BDB9FF"
+          },
+          {
+            "pos": 0.683,
+            "hex": "#8D939A"
+          },
+          {
+            "pos": 1,
+            "hex": "#C2C5FF"
+          }
+        ],
+        "file": "orbs/calm-2.png"
+      },
+      "3": {
+        "core": "#8A8ECD",
+        "stops": [
+          {
+            "pos": 0,
+            "hex": "#A7A1FF"
+          },
+          {
+            "pos": 0.683,
+            "hex": "#6A737C"
+          },
+          {
+            "pos": 1,
+            "hex": "#AEB2FF"
+          }
+        ],
+        "file": "orbs/calm-3.png"
+      },
+      "4": {
+        "core": "#6E72B8",
+        "stops": [
+          {
+            "pos": 0,
+            "hex": "#8D82FF"
+          },
+          {
+            "pos": 0.683,
+            "hex": "#505964"
+          },
+          {
+            "pos": 1,
+            "hex": "#9091FF"
+          }
+        ],
+        "file": "orbs/calm-4.png"
+      }
+    }
+  }
+}

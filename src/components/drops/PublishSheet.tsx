@@ -4,13 +4,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CONTEXT_LABELS, memoryTitle, parseTrackLines } from "@/lib/domain/drops";
 import { emotionLabel } from "@/lib/domain/emotions";
 import { ALIAS_MAX, DROP_MESSAGE_MAX, MEMORY_TITLE_MAX, type DropContext, type DropKind, type PublicDrop, type PublishPlace, type Soundmark, type TrackInfo } from "@/lib/domain/types";
-import { nearbyCatalog } from "@/lib/places/catalog";
+import { fieldKeyFor } from "@/lib/fields/runtime";
+import { KAIST_FIELD } from "@/lib/fields/kaist";
 import { uuid } from "@/lib/repo/demoRepo";
 import { RepoError } from "@/lib/repo/types";
 import { useApp } from "../AppProvider";
 import { PinPickerDialog } from "../PinPickerDialog";
 import { Sheet } from "../Sheet";
 import { Button, cx, EmotionTag, Icon, Notice, SongArt } from "../ui";
+import { memoryDepth } from "@/lib/mood/intensity";
 
 const ALIAS_KEY = "soundscape.publicAlias";
 
@@ -19,6 +21,9 @@ const ALIAS_KEY = "soundscape.publicAlias";
  * Nothing private is published unless explicitly selected. Public place coordinates are a catalog venue or
  * rounded to ~100 m — never the precise capture position.
  */
+/** shown for a Drop whose place wasn't named */
+const UNNAMED_PLACE = "A spot at KAIST";
+
 export function PublishSheet({
   source,
   open,
@@ -51,7 +56,6 @@ export function PublishSheet({
 
   const own = useMemo(() => (data?.collection === "personal" ? data.soundmarks.filter((m) => m.track) : []), [data]);
   const anchor = source?.location ?? null;
-  const catalog = useMemo(() => (anchor ? nearbyCatalog(anchor.lat, anchor.lng, 800) : []), [anchor]);
 
   useEffect(() => {
     if (!open || !source) return;
@@ -67,14 +71,14 @@ export function PublishSheet({
     setStep("edit");
     setError(null);
     setPin(null);
-    setPlaceName(source.placeLabel ?? "");
-    setPlaceChoice(catalog[0] ? `catalog:${catalog[0].key}` : anchor ? "named" : "pin");
+    setPlaceName(""); // the person's own name for the spot (optional) — no preset campus names
+    setPlaceChoice(anchor ? "named" : "pin");
     try {
       setAlias(localStorage.getItem(ALIAS_KEY) ?? "");
     } catch {
       /* ignore */
     }
-  }, [open, source, catalog, anchor]);
+  }, [open, source, anchor]);
 
   if (!source) return null;
 
@@ -84,19 +88,19 @@ export function PublishSheet({
       : [...picked.map((id) => own.find((m) => m.id === id)?.track).filter(Boolean) as TrackInfo[], ...parseTrackLines(extra)];
 
   const place: PublishPlace | null = (() => {
-    if (placeChoice.startsWith("catalog:")) {
-      const c = catalog.find((x) => `catalog:${x.key}` === placeChoice);
-      return c ? { catalogKey: c.key, name: c.name, lat: c.lat, lng: c.lng } : null;
-    }
     const at = placeChoice === "pin" ? pin : anchor;
-    if (!at || !placeName.trim()) return null;
-    return { catalogKey: null, name: placeName.trim().slice(0, 80), lat: at.lat, lng: at.lng };
+    if (!at) return null;
+    // the name is optional; without one the spot is shown with a neutral name (the database needs one)
+    return { catalogKey: null, name: placeName.trim().slice(0, 80) || UNNAMED_PLACE, lat: at.lat, lng: at.lng };
   })();
 
+  // Client-side PREVIEW of the field rule; the server re-validates the intended point (publish_drop).
+  const outside = !!place && !place.catalogKey && !fieldKeyFor(place.lat, place.lng);
   const problems: string[] = [];
+  if (outside) problems.push(`Public sharing is currently available inside the ${KAIST_FIELD.name}. This memory stays saved privately — or choose a public point inside the field.`);
   if (!title.trim()) problems.push("Add a title.");
   if (kind === "playlist" && (tracks.length < 3 || tracks.length > 5)) problems.push(`A Playlist Drop needs 3–5 songs (now ${tracks.length}).`);
-  if (!place) problems.push(placeChoice === "pin" && !pin ? "Choose the public place on the map." : "Name the public place.");
+  if (!place) problems.push("Choose the public place on the map.");
 
   const publish = async () => {
     if (!repo || !place || busy) return;
@@ -162,7 +166,7 @@ export function PublishSheet({
                     <label key={m.id} className="flex min-h-[52px] items-center gap-3 border-b border-line py-1.5 last:border-b-0">
                       <input type="checkbox" className="h-5 w-5 accent-[var(--accent)]" checked={on}
                         onChange={() => setPicked((p) => (on ? p.filter((x) => x !== m.id) : [...p, m.id]))} />
-                      <SongArt track={m.track} emotion={m.emotion} size={36} rounded="rounded-md" />
+                      <SongArt track={m.track} emotion={m.emotion} depth={memoryDepth(m)} size={36} rounded="rounded-md" />
                       <span className="min-w-0 flex-1 text-[13.5px]"><b className="block truncate">{m.track!.title}</b><span className="meta">{m.track!.artist}</span></span>
                       {on && <span className="tag">#{order + 1}</span>}
                     </label>
@@ -194,16 +198,10 @@ export function PublishSheet({
 
           <fieldset className="grid gap-2">
             <legend className="mb-1 text-[13px] font-semibold">Public place</legend>
-            {catalog.map((c) => (
-              <label key={c.key} className="flex min-h-11 items-center gap-3 rounded-xl border border-line px-3">
-                <input type="radio" name="place" className="h-4 w-4 accent-[var(--accent)]" checked={placeChoice === `catalog:${c.key}`} onChange={() => setPlaceChoice(`catalog:${c.key}`)} />
-                <span className="text-[14px]">{c.name} <span className="meta">· {Math.round(c.distanceM)} m from this memory{c.approximate ? " · approximate" : ""}</span></span>
-              </label>
-            ))}
             {anchor && (
               <label className="flex min-h-11 items-center gap-3 rounded-xl border border-line px-3">
                 <input type="radio" name="place" className="h-4 w-4 accent-[var(--accent)]" checked={placeChoice === "named"} onChange={() => setPlaceChoice("named")} />
-                <span className="text-[14px]">Name a public place here <span className="meta">· shown at ~100 m precision</span></span>
+                <span className="text-[14px]">Here, where this memory was saved <span className="meta">· shown at ~100 m precision</span></span>
               </label>
             )}
             <label className="flex min-h-11 items-center gap-3 rounded-xl border border-line px-3">
@@ -212,7 +210,12 @@ export function PublishSheet({
             </label>
             {(placeChoice === "named" || placeChoice === "pin") && (
               <div className="grid gap-2 rounded-xl bg-soft p-3">
-                <input className="input" maxLength={80} value={placeName} onChange={(e) => setPlaceName(e.target.value)} placeholder="Public place name, e.g. Seoul Forest" aria-label="Public place name" />
+                <label className="grid gap-1 text-[13px] font-semibold">
+                  Place name (optional)
+                  <input className="input font-normal" maxLength={80} value={placeName} onChange={(e) => setPlaceName(e.target.value)}
+                    placeholder="Your own name for this spot, e.g. 오리연못 벤치" aria-label="Public place name" />
+                  <span className="meta font-normal">Leave it empty and it shows as “{UNNAMED_PLACE}”.</span>
+                </label>
                 {placeChoice === "pin" && <Button small variant="secondary" onClick={() => setPinOpen(true)}><Icon name="pin" className="h-4 w-4" /> {pin ? "Move the point" : "Choose on map"}</Button>}
                 <p className="meta">Use a public place (a park, café, venue) — never your home. Coordinates are rounded so your exact position isn&apos;t shown.</p>
               </div>
@@ -244,6 +247,11 @@ export function PublishSheet({
             )}
           </div>
 
+          {outside && (
+            <Notice tone="info" title="Saved privately · sharing is KAIST-only in this beta">
+              Your memory is already in your Archive. Public Drops can be left anywhere inside the {KAIST_FIELD.name}; pick a point on the map there if you want to share it.
+            </Notice>
+          )}
           {problems.length > 0 && <p className="meta text-warn">{problems.join(" ")}</p>}
           <Button block disabled={problems.length > 0} onClick={() => setStep("preview")}>Preview what becomes public</Button>
         </>
@@ -253,7 +261,7 @@ export function PublishSheet({
           <div className="grid gap-2 rounded-2xl border border-line bg-soft p-4 text-[14px]">
             <Row k="Type" v={kind === "moment" ? "Moment Drop" : "Playlist Drop"} />
             <Row k="Title" v={title.trim()} />
-            <Row k="Place" v={`${place!.name}${place!.catalogKey ? " (Soundscape beta place)" : " (~100 m precision)"}`} />
+            <Row k="Place" v={`${place!.name} (~100 m precision)`} />
             <Row k="Context" v={CONTEXT_LABELS[context].label} />
             <Row k="Songs" v={tracks.length ? tracks.map((t) => `${t.title} — ${t.artist}`).join(" · ") : "Song not identified"} />
             <Row k="Message" v={message.trim() || "—"} />
@@ -274,7 +282,7 @@ export function PublishSheet({
       <PinPickerDialog
         open={pinOpen}
         initial={pin}
-        center={anchor ? { lat: anchor.lat, lng: anchor.lng, zoom: 15 } : null}
+        center={anchor && fieldKeyFor(anchor.lat, anchor.lng) ? { lat: anchor.lat, lng: anchor.lng, zoom: 15 } : { lat: KAIST_FIELD.center.lat, lng: KAIST_FIELD.center.lng, zoom: 15 }}
         onCancel={() => setPinOpen(false)}
         onConfirm={(p) => {
           setPin(p);

@@ -1,0 +1,74 @@
+{
+  "preparedOn": "2026-12-03",
+  "originalArchives": [
+    {
+      "filename": "soundscape-mood-kit-v2-(1).zip",
+      "sizeBytes": 66699009,
+      "sha256": "9f51d0a3e64f5731d27963b63884006e19d1b0a5a402f5ace42ff9b5d79741a5"
+    },
+    {
+      "filename": "soundscape-update-mood-v2 (1)(1).zip",
+      "sizeBytes": 8909776,
+      "sha256": "ef35383f3cfcf4198cc1c8bd9a4343367690461b44fe026dedd0b4f0fac02102"
+    }
+  ],
+  "project": {
+    "path": "project/",
+    "sourceFiles": 266,
+    "allCopiedFilesByteIdentical": true,
+    "applicationEditsMadeInThisPlanningTask": false,
+    "runtimeTestsRunInThisPlanningTask": false
+  },
+  "design": {
+    "path": "latest-design-reference/",
+    "includedFiles": 42,
+    "allIncludedFilesByteIdentical": true,
+    "sourceEmbeddedKitMatchesLatest": {
+      "HANDOFF.md": true,
+      "tokens/palette.json": true,
+      "reference/soundscape-mood.js": true
+    },
+    "omittedFiles": [
+      "album/banner-16x9-ex1-day.webp",
+      "album/banner-16x9-ex1-night.webp",
+      "album/banner-16x9-ex2-day.webp",
+      "album/banner-16x9-ex2-night.webp",
+      "album/banner-16x9-ex3-day.webp",
+      "album/banner-16x9-ex3-night.webp",
+      "album/card-9x16-ex1-day.webp",
+      "album/card-9x16-ex1-night.webp",
+      "album/card-9x16-ex2-day.webp",
+      "album/card-9x16-ex2-night.webp",
+      "album/card-9x16-ex3-day.webp",
+      "album/card-9x16-ex3-night.webp",
+      "album/cover-1x1-ex1-day.webp",
+      "album/cover-1x1-ex1-night.webp",
+      "album/cover-1x1-ex2-day.webp",
+      "album/cover-1x1-ex2-night.webp",
+      "album/cover-1x1-ex3-day.webp",
+      "album/cover-1x1-ex3-night.webp",
+      "review/orbs-on-day.webp",
+      "review/orbs-on-night.webp"
+    ],
+    "omissionReason": "Large album example renders and review sheets; current album implementation and recipe preserved, map/token/orb/reference assets included."
+  },
+  "catalogValidation": {
+    "places": 10,
+    "drops": 50,
+    "distinctSpotifyTracks": 50,
+    "tracksPerPlace": 5,
+    "emotions": {
+      "Sad": 6,
+      "Nostalgic": 10,
+      "Romantic": 6,
+      "Unspecified": 4,
+      "Happy": 7,
+      "Excited": 13,
+      "Anger": 4
+    },
+    "readablePrimaryTrackPages": 48,
+    "searchOnlyPrimaryEvidence": 2,
+    "runtimePlaybackTested": false,
+    "publicationBoundaryFinalized": false
+  }
+}

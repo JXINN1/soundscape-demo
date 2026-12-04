@@ -1,3 +1,4 @@
+import { palette } from "@/lib/mood/rules";
 import { coverSvg } from "@/lib/coverArt";
 import { dedupeTracks, dominantEmotion } from "@/lib/domain/collections";
 import { CONTEXT_LABELS, memoryTitle } from "@/lib/domain/drops";
@@ -15,7 +16,10 @@ import type { Emotion, Soundmark } from "@/lib/domain/types";
 export interface AlbumInput {
   title: string;
   subtitle: string;
-  coverVariant: number;
+  /** legacy generated SVG cover; used only when no mood-kit banner is given */
+  coverVariant?: number;
+  /** mood kit v2 art rendered in the browser (data URLs). The banner heads the album. */
+  art?: { banner?: string; theme?: "day" | "night" };
   memories: Soundmark[];
   /** soundmark id → data URL (only for memories whose photo the person kept selected) */
   photos: Record<string, string>;
@@ -82,7 +86,11 @@ function listenLink(m: Soundmark): string {
 export function buildAlbumHtml(a: AlbumInput): string {
   const ms = albumChrono(a.memories);
   const st = albumStats(ms);
-  const cover = coverSvg(a.title, dominantEmotion(ms), a.coverVariant, "album");
+  const T = palette.themes[a.art?.theme ?? "day"];
+  const night = a.art?.theme === "night";
+  const cover = a.art?.banner
+    ? `<img class="banner" src="${a.art.banner}" alt="Album art: ${esc(a.title)}">`
+    : coverSvg(a.title, dominantEmotion(ms), a.coverVariant ?? 1, "album");
   const pages = ms
     .map((m, i) => {
       const place = m.pickup ? `Picked up from ${m.pickup.placeName ?? "a shared Drop"}` : m.placeLabel ?? (m.location ? "Saved location" : "Unplaced");
@@ -103,19 +111,20 @@ ${source}<p class="small">${listenLink(m)}</p></article>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(a.title)} · Soundscape Memory Album</title>
 <style>
-:root{--ink:#151519;--muted:#646670;--line:#E2E3E8;--soft:#F5F5F8;--accent:#6355D8}
-*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font-family:Inter,"Inter Variable",-apple-system,"Segoe UI","Apple SD Gothic Neo",Arial,sans-serif;letter-spacing:-.01em}
+:root{--ink:${T.text};--muted:${T.muted};--line:${night ? "rgba(255,246,239,.12)" : "#EADFD5"};--soft:${night ? T.surface : T.bg};--accent:${T.text};--page:${night ? T.bg : "#FFFFFF"}}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font-family:Geist,-apple-system,"Segoe UI","Apple SD Gothic Neo",Arial,sans-serif}
 main{max-width:760px;margin:0 auto;padding:32px 20px 60px}
 .cover{display:grid;gap:18px;padding:28px;border:1px solid var(--line);border-radius:22px;background:var(--soft);page-break-after:always}
 .cover svg{width:min(320px,80%);height:auto;margin:auto;display:block;border-radius:14px}
-h1{font-size:46px;letter-spacing:-.06em;line-height:1.02;margin:0}h2{font-size:28px;letter-spacing:-.04em;margin:6px 0}
+.cover .banner{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:16px;object-fit:cover}
+h1,h2,.eyebrow{font-family:"Geist Mono",ui-monospace,Menlo,monospace}h1{font-size:44px;font-weight:700;letter-spacing:-.02em;line-height:1.05;margin:0}h2{font-size:26px;font-weight:700;letter-spacing:-.02em;margin:6px 0}
 .eyebrow{font-size:11px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);font-weight:650}
 .muted{color:var(--muted)}.small{font-size:13px}.stats{display:flex;gap:22px;flex-wrap:wrap;font-size:14px;color:var(--muted)}.stats b{display:block;font-size:26px;color:var(--ink)}
 section{margin:30px 0}section svg{width:100%;height:auto}
 .page{border:1px solid var(--line);border-radius:18px;padding:22px;margin:16px 0;break-inside:avoid;page-break-inside:avoid}
 .photo{width:100%;max-height:420px;object-fit:cover;border-radius:12px;margin:10px 0}
 .song{font-size:16px;margin:4px 0}.note{font-size:17px;line-height:1.5}
-.feel{display:inline-flex;align-items:center;gap:7px;background:color-mix(in srgb,var(--c) 20%,#fff);padding:4px 10px;border-radius:99px;font-size:13px;font-weight:600}
+.feel{display:inline-flex;align-items:center;gap:7px;background:color-mix(in srgb,var(--c) 20%,var(--page));padding:4px 10px;border-radius:99px;font-size:13px;font-weight:600}
 .feel::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
 a{color:var(--accent);font-weight:600;text-decoration:none}ol{padding-left:22px;line-height:1.7}
 footer{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}

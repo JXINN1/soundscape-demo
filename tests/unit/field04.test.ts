@@ -4,7 +4,7 @@ import { albumMapSvg, buildAlbumHtml } from "@/lib/album";
 import { themeFor } from "@/lib/appearance";
 import { autoCollections, currentSemester, dedupeTracks, isLateNight, recommendDrops, trackKey } from "@/lib/domain/collections";
 import { blankTrack, formatDistance, groupByPlace, parseTrackLines } from "@/lib/domain/drops";
-import { FIELD_DESKTOP, FIELD_MOBILE, fieldGeometry, layoutField, radialT, shortLabel } from "@/lib/domain/fieldLayout";
+import { FIELD_DESKTOP, FIELD_MOBILE, fieldGeometry, layoutField, MARKER, MARKER_BOTTOM, MARKER_TOP, radialT, shortLabel } from "@/lib/domain/fieldLayout";
 import { zonedToUtc } from "@/lib/domain/time";
 import type { PublicDrop, Soundmark } from "@/lib/domain/types";
 import { sampleNearby } from "@/lib/repo/sampleField";
@@ -16,7 +16,7 @@ function sm(over: Partial<Soundmark> & { id: string }): Soundmark {
   return {
     collection: "personal", captureSource: "manual", correctedFromRecognition: false, track: blankTrack("Song", "Artist"), memoryTitle: null,
     capturedAt: zonedToUtc(2026, 11, 28, 14, 0).toISOString(), timezone: "Asia/Seoul", location: { lat: 36.369, lng: 127.364, accuracy: 10, source: "device" },
-    placeLabel: "KI Café", emotion: "calm", note: null, photoPath: null, pickup: null, identifiedAt: null,
+    placeLabel: "KI Café", emotion: "sad", note: null, photoPath: null, pickup: null, identifiedAt: null,
     createdAt: NOW.toISOString(), updatedAt: NOW.toISOString(), ...over,
   };
 }
@@ -40,8 +40,10 @@ describe("Sound Field", () => {
     const groups = groupByPlace(drops);
     const pond = groups.find((g) => g.name.startsWith("Duck Pond"))!;
     expect(pond.drops.length).toBe(2);
-    expect(pond.mixed).toBe(true); // calm + bittersweet
-    expect(pond.mix.reduce((a, m) => a + m.count, 0)).toBe(2);
+    expect(pond.mixed).toBe(true); // sad + romantic
+    // songs are counted: the 3-song sad Playlist Drop outweighs the 1-song romantic moment
+    expect(pond.mix).toEqual([{ emotion: "sad", count: 3 }, { emotion: "romantic", count: 1 }]);
+    expect(pond.dominant).toBe("sad");
     expect(groups.map((g) => g.distanceM)).toEqual([...groups.map((g) => g.distanceM)].sort((a, b) => a - b));
   });
 
@@ -56,7 +58,7 @@ describe("Sound Field", () => {
         expect(p.x - p.labelW / 2).toBeGreaterThanOrEqual(0);
         expect(p.x + p.labelW / 2).toBeLessThanOrEqual(size.w);
         expect(p.y).toBeGreaterThan(30);
-        expect(p.y + 75).toBeLessThanOrEqual(size.h);
+        expect(p.y + MARKER_BOTTOM).toBeLessThanOrEqual(size.h);
       }
       // closer places sit on inner bands (normalized t never decreases with distance by more than the nudge)
       const g = fieldGeometry(size);
@@ -75,7 +77,7 @@ describe("Sound Field", () => {
       const items = groupByPlace(ds).map((g) => ({ key: g.key, distanceM: g.distanceM, label: shortLabel(g.name) }));
       for (const size of [FIELD_DESKTOP, FIELD_MOBILE]) {
         const pts = layoutField(items, radius, size);
-        const box = (p: (typeof pts)[number]) => ({ x1: p.x - Math.max(48, p.labelW / 2), x2: p.x + Math.max(48, p.labelW / 2), y1: p.y - 48, y2: p.y + 75 });
+        const box = (p: (typeof pts)[number]) => ({ x1: p.x - Math.max(MARKER.halo + 4, p.labelW / 2), x2: p.x + Math.max(MARKER.halo + 4, p.labelW / 2), y1: p.y - MARKER_TOP, y2: p.y + MARKER_BOTTOM });
         for (let i = 0; i < pts.length; i++)
           for (let j = i + 1; j < pts.length; j++) {
             const a = box(pts[i]);
@@ -99,7 +101,7 @@ describe("Sound Field", () => {
   it("filters sample Drops by real distance, feeling, kind and time", () => {
     expect(sampleNearby({ origin: "sample", lat: 36.3707, lng: 127.3628, radiusM: 300, since: null, emotion: null, kind: null }, NOW).every((d) => d.distanceM! <= 300)).toBe(true);
     expect(sampleNearby({ origin: "sample", lat: 35.1, lng: 129.0, radiusM: 3000, since: null, emotion: null, kind: null }, NOW)).toEqual([]); // Busan: empty, not fabricated
-    expect(sampleNearby({ origin: "sample", lat: 36.3707, lng: 127.3628, radiusM: 3000, since: null, emotion: "calm", kind: "playlist" }, NOW).every((d) => d.emotion === "calm" && d.kind === "playlist")).toBe(true);
+    expect(sampleNearby({ origin: "sample", lat: 36.3707, lng: 127.3628, radiusM: 3000, since: null, emotion: "sad", kind: "playlist" }, NOW).every((d) => d.emotion === "sad" && d.kind === "playlist")).toBe(true);
     const today = sampleNearby({ origin: "sample", lat: 36.3707, lng: 127.3628, radiusM: 3000, since: new Date(NOW.getTime() - 86_400_000).toISOString(), emotion: null, kind: null }, NOW);
     expect(today.length).toBeGreaterThan(0);
     expect(today.length).toBeLessThan(drops.length);
@@ -143,10 +145,10 @@ describe("collections & recommendations", () => {
 
   it("recommends uncollected public Drops with stated reasons", () => {
     const drops = buildSampleDrops(NOW).map((d) => ({ ...d, distanceM: 100 })) as PublicDrop[];
-    const mine = [sm({ id: "m", emotion: "calm", track: blankTrack("Anchor", "Novo Amor") })];
+    const mine = [sm({ id: "m", emotion: "sad", track: blankTrack("Anchor", "Novo Amor") })];
     const recs = recommendDrops(drops, mine, NOW, 3);
     expect(recs.length).toBe(3);
-    expect(recs[0].reasons.join(" ")).toMatch(/Calm|Near|songs you don't have/);
+    expect(recs[0].reasons.join(" ")).toMatch(/Sad|Near|songs you don't have/);
     const collected = [...mine, sm({ id: "x", pickup: { pickupId: null, dropId: null, sampleRef: recs[0].drop.id, dropTitle: null, placeName: null, placeLat: null, placeLng: null, alias: null, context: null, droppedAt: null } })];
     expect(recommendDrops(drops, collected, NOW, 5).map((r) => r.drop.id)).not.toContain(recs[0].drop.id);
   });
@@ -172,7 +174,7 @@ describe("Memory Album & Music Card", () => {
     const d: PublicDrop = { ...buildSampleDrops(NOW)[0], message: "public message" };
     const svg = musicCardSvg(d, "night", "https://example.app/drop/x");
     expect(svg).toContain("public message");
-    expect(svg).toContain("#09090B");
+    expect(svg).toContain("#241C17");
     expect(svg).not.toMatch(/36\.36\d{3,}/); // no precise coordinates
   });
 });

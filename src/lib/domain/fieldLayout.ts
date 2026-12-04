@@ -34,8 +34,14 @@ export interface FieldPoint {
 
 export const FIELD_DESKTOP: FieldSize = { w: 650, h: 485 };
 /** Narrower viewBox on phones so labels render at a readable size (≈11–13 px on a 360–430 px screen). */
-export const FIELD_MOBILE: FieldSize = { w: 420, h: 560 };
+export const FIELD_MOBILE: FieldSize = { w: 420, h: 600 };
 export const MAX_FIELD_MARKERS = 18;
+
+/** Marker geometry (viewBox units): 64 px mood orb in a quiet halo, mono label pill + distance below. */
+export const MARKER = { orb: 64, halo: 40, labelTop: 46 } as const;
+/** Vertical extent of a marker around its center: halo/selection ring above, label + distance below. */
+export const MARKER_TOP = MARKER.halo + 4;
+export const MARKER_BOTTOM = MARKER.labelTop + 38;
 
 const MARGIN_X = 78;
 const MARGIN_TOP = 70;
@@ -75,8 +81,9 @@ export function hashString(s: string): number {
   return n >>> 0;
 }
 
+/** Label pill width for Geist Mono 12.5 px / 600 (≈ 7.6 px per character). */
 export function labelWidth(label: string): number {
-  return Math.min(190, Math.max(84, label.length * 7.4 + 22));
+  return Math.min(200, Math.max(84, label.length * 7.6 + 24));
 }
 
 interface Box {
@@ -87,8 +94,8 @@ interface Box {
 }
 
 function boxFor(x: number, y: number, lw: number): Box {
-  const half = Math.max(48, lw / 2);
-  return { x1: x - half, y1: y - 48, x2: x + half, y2: y + 75 };
+  const half = Math.max(MARKER.halo + 4, lw / 2);
+  return { x1: x - half, y1: y - MARKER_TOP, x2: x + half, y2: y + MARKER_BOTTOM };
 }
 
 function overlaps(a: Box, b: Box, pad = 4): boolean {
@@ -161,7 +168,7 @@ export function layoutField(items: FieldInput[], radiusM: number, size: FieldSiz
     if (!best) {
       const { rx, ry } = g.radii(t);
       const x = Math.min(size.w - lw / 2 - 6, Math.max(lw / 2 + 6, g.cx + Math.cos(seed) * rx));
-      const y = Math.min(size.h - 101, Math.max(78, g.cy + Math.sin(seed) * ry));
+      const y = Math.min(size.h - 26 - MARKER_BOTTOM, Math.max(30 + MARKER_TOP, g.cy + Math.sin(seed) * ry));
       best = { x, y, nudged: true, tt: t };
     }
     const p: FieldPoint = { key: it.key, x: round(best.x), y: round(best.y), t: best.tt, labelW: lw, nudged: best.nudged };

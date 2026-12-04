@@ -9,10 +9,13 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "check:secrets": "node scripts/check-client-secrets.mjs"
+    "check:secrets": "node scripts/check-client-secrets.mjs",
+    "seed:validate": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/seed-kaist.mts --validate",
+    "seed:kaist": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/seed-kaist.mts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",
+    "geist": "^1.9.2",
     "leaflet": "^1.9.4",
     "next": "16.4.6",
     "react": "19.3.1",
@@ -21,7 +24,6 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
     "@electric-sql/pglite-postgis": "^0.3.1",
-    "@fontsource-variable/inter": "^5.3.0",
     "@playwright/test": "^1.64.1",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/leaflet": "^1.9.22",

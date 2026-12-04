@@ -54,7 +54,7 @@ export function PinPickerDialog({
           <div className="flex items-start justify-between gap-3 px-4 pb-3 pt-[calc(16px+var(--safe-top))]">
             <div>
               <h2 id="pin-title" className="text-lg font-semibold">Choose a place on the map</h2>
-              <p className="text-sm text-muted">Tap where you heard the song. You can drag the pin to adjust it. It will be marked as a manually placed pin.</p>
+              <p className="text-sm text-muted">Tap the map, or press My location to put the pin where you are. You can drag the pin to adjust it. It will be marked as a manually placed pin.</p>
             </div>
           </div>
           <div className="relative min-h-0 flex-1 overflow-hidden">

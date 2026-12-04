@@ -1,22 +1,37 @@
-# Soundscape — Field 04
+# Soundscape — KAIST Shared Field
 
-*Every place has a soundtrack. Discover the songs and moments people leave behind, and keep the ones that stay with you.*
+*Every place has a soundtrack. Discover the songs people leave around KAIST, and keep the ones that stay with you.*
 
-A mobile-first Next.js web app with three areas:
+One public field, one personal archive:
 
 | | |
 |---|---|
-| **Explore** (`/explore`) | A shared, location-based **Sound Field** of public Drops. Distance from the center is real (square-root radial scale, rings labeled in meters); direction is arranged for readability and is never a compass bearing. Filters: distance (300 m – 3 km), feeling, time, Moment/Playlist. Pick up a Drop, share it, report it. Public page per Drop at `/drop/[id]`. |
-| **Capture** (`/capture`) | Detect a song (AudD, server-side) or choose it yourself, or **identify later**. Add place (suggestions), title, feeling, private note and a photo (re-encoded on the device, EXIF/GPS removed). Then keep it private or **Drop it** on the shared field with an explicit public preview. |
-| **My archive** (`/archive`) | My Moments / Picked Up / To identify / My Drops, **My Musical World** (feelings), **My Places** map (Leaflet), automatic collections and unlimited playlists (no paywall), rule-based recommendations, **Memory Album** (HTML export + print to PDF), proposed products (interest only, no checkout). |
+| **Explore** (`/explore`) | An immersive map of the **KAIST Shared Field** (the first and only active field in this beta): 10 campus hubs with **55 real songs curated as Soundscape Picks**, plus every listener's public Drop, on the same map. Feeling filter, search entry, and **Pick up / Drop** right under the map. Mood-kit v2 stages: far feeling zones → mid clusters → near place orbs with song counts. |
+| **Place** (`/explore/places/[placeId]`) | Place header, mood mix, the curated "For this spot" picks and listeners' Drops as interactive track rows (Listen · Pick up · open). Full page on phones, right-hand panel beside the map on desktop. |
+| **Pick up** (`/explore/pickup`) | Search registered public content (song, artist, place incl. Korean names, public notes, moods) and themed lists: Soundscape Picks, Trending here, Most picked up, Most dropped, Top shared feeling, Most played in Soundscape, Most opened on Spotify, Contributors — each with an explicit definition. |
+| **Drop page** (`/drop/[id]`) | Public Drop detail with per-song Saved state, one official Spotify player, and a sticky Pick up on phones. |
+| **Drop** (`/capture`) | Detect a song (AudD, server-side), choose it yourself or identify later; place, feeling, private note, photo. Saved **privately anywhere in the world**; publicly shareable at **any point inside the KAIST field**. |
+| **Archive** (`/archive`) | The single personal archive: own memories and pickups (with their source attribution), To identify, My Drops, My Musical World, My Places, collections, playlists, Memory Album. |
 
-Day / Night / Auto appearance (Auto = 06:00–17:59 Daylight, otherwise Nighttime, device clock) applied before first
-paint — no theme flash. Font: Inter.
+- **Soundscape Picks** are editorial starter content — no fictional people, no invented visits or popularity. They're
+  marked quietly ("Soundscape Picks · Curated for the KAIST beta"), can earn real pickups/plays, and never compete
+  as a contributor. Catalog + evidence: `data/kaist-seed/` (10 hubs, 55 songs, sources, verification status).
+- **Rankings count only real Soundscape activity** (definitions in `src/lib/discovery/rankings.ts`, mirrored by
+  `public.field_charts`): distinct other-listener pickups, distinct contributor drops, play starts observed from the
+  official Spotify embed, external opens — never fabricated counts, and nothing is ranked at zero activity.
+- **Listening**: one lazily mounted official Spotify Embed (iFrame API). "Playing" and play counts only follow real
+  `playback_started` / `playback_update` events; when the API is blocked, a plain official embed + exact link is shown
+  and nothing is counted. Availability depends on the listener's account, region and browser.
 
-- **Demo mode** (default, no credentials): everything stays in this browser (localStorage + IndexedDB for photos). The
-  "shared" field contains only Drops published in this browser, plus clearly labeled **fictional** sample Drops.
+**Mood layer v2** (design/mood-kit-v2/HANDOFF.md) is unchanged: tokens in `src/lib/mood/palette.json`, orbs rendered in
+the browser, Day `#FFF6EF` / Night `#241C17`, Geist + Geist Mono. Design QA: `/lab/mood`.
+
+**Making changes:** see [docs/EDITING.md](docs/EDITING.md).
+
+- **Demo mode** (default, no credentials): this browser's storage. The 55 Soundscape Picks are built in (fixed ids and
+  dates from the checked-in manifest); pickups, plays and your Drops stay in this browser and are labelled as such.
 - **Live mode**: Supabase Postgres + Auth + Storage. Visitors browse without an account; a private guest (anonymous)
-  session is created lazily the first time they save or pick up something, and can later be linked to an email.
+  session is created lazily the first time they save or pick up something.
 
 ## Run locally (Demo mode)
 
@@ -29,19 +44,20 @@ npm run dev                     # http://localhost:3000 → redirects to /explor
 ```
 
 Microphone and geolocation need a secure origin. `localhost` counts as secure on the same computer; for a phone, use the
-deployed HTTPS URL. Explore never requires location: pick KAIST / Seongsu / Hongdae or a point on the map.
+deployed HTTPS URL. Explore never requires location: the KAIST field opens on its own and works from anywhere.
 
 ## Checks
 
 ```bash
 npm ci
 npm run typecheck
-npm test                     # unit + SQL tests: migrations, RLS, RPCs in in-process Postgres (PGlite, with and without PostGIS)
+npm test                     # unit + SQL tests (PGlite, with and without PostGIS): migrations 0001–0006, RLS, RPCs, seed, charts
+npm run seed:validate        # KAIST catalog: 10 hubs · 55 distinct songs · 5–6 per hub · ids · moods · boundary · generated files in sync
 npm run build
-AUDD_API_TOKEN=sentinel_audd KAKAO_REST_API_KEY=sentinel_kakao npm run build \
-  && AUDD_API_TOKEN=sentinel_audd KAKAO_REST_API_KEY=sentinel_kakao npm run check:secrets
+AUDD_API_TOKEN=sentinel_audd KAKAO_REST_API_KEY=sentinel_kakao ACTIVITY_SECRET=sentinel_activity_secret_0123456789abcdef npm run build \
+  && AUDD_API_TOKEN=sentinel_audd KAKAO_REST_API_KEY=sentinel_kakao ACTIVITY_SECRET=sentinel_activity_secret_0123456789abcdef npm run check:secrets
 npx playwright install chromium   # skip if a Chromium is preinstalled (set PW_CHROMIUM_PATH)
-npm run test:e2e                  # demo-mode browser flows against `next start` (run `npm run build` first)
+npm run test:e2e                  # demo-mode browser journeys against `next start` (run `npm run build` first)
 ```
 
 ## Live setup
@@ -53,7 +69,12 @@ npm run test:e2e                  # demo-mode browser flows against `next start`
 ### 1. Supabase
 
 1. Create (or open) a project at supabase.com.
-2. **Anonymous sign-in**: Authentication → Sign In / Providers → **Allow anonymous sign-ins** → Save.
+2. **Study accounts (ID + password)** — the app opens on a sign-in screen; each person creates an account with an
+   ID and a password (twice) and their Archive, Drops and pickups belong to that account (RLS on `auth.uid()`).
+   Accounts are Supabase email+password users with an internal address `<id>@NEXT_PUBLIC_ACCOUNT_EMAIL_DOMAIN`
+   (default `accounts.soundscape.app`; no mail is ever sent). Set **Authentication → Sign In / Providers → Email**:
+   provider **on**, **Confirm email OFF** (otherwise sign-up returns no session). Anonymous sign-ins are no longer
+   used and can be turned off. There is no password reset in this study build.
 3. **Email (for saving a guest archive)**: keep the Email provider on with **Confirm email** enabled.
    Authentication → URL Configuration: set **Site URL** to your deployed URL (e.g. `https://your-app.vercel.app`) and add
    `https://your-app.vercel.app/settings` (and `http://localhost:3000/settings` for local) to **Redirect URLs**.
@@ -64,6 +85,33 @@ npm run test:e2e                  # demo-mode browser flows against `next start`
       new memory fields; RLS on every new table; RPCs.
    3. `supabase/migrations/0003_storage_photos.sql` — Storage buckets `memory-photos` (private, owner-only, signed URLs)
       and `drop-photos` (public read, owner write). It does nothing on a database without the Supabase `storage` schema.
+   4. `supabase/migrations/0004_mood_layer.sql` — allows the new feelings (anger, romantic); legacy `calm` /
+      `bittersweet` rows are kept as stored and shown as Unspecified. Re-runnable. (0006 brings Calm back.)
+   5. `supabase/migrations/0005_kaist_shared_field.sql` — the KAIST Shared Field: `shared_fields` (versioned service
+      area), `places.field_key`, curated provenance (`drops.content_source`, `seed_key`, `user_id` NULL only for curated
+      rows), canonical track identity, durable per-item `pickup_facts`, `listen_events`, opaque contributor ids, and the
+      RPCs `field_drops`, `field_charts`, upgraded `publish_drop` / `pick_up_drop` / `get_drop`, `record_listen_event`,
+      admin-only `import_kaist_seed`. Additive and re-runnable; existing rows are kept (see the header of the file).
+   6. `supabase/migrations/0006_calm_feeling.sql` — **Calm** is a selectable feeling again (lavender blue, app-added
+      colours in `src/lib/mood/palette.calm.json`, pending designer review). Adds `calm` to `pick_up_drop`,
+      `field_charts`, `import_kaist_seed` and lets the importer accept ≥ 50 Drops. No rows changed; old `calm`
+      rows simply show as Calm again; `bittersweet` stays Unspecified. Additive and re-runnable.
+   7. **Seed the 55 Soundscape Picks** (after 0006, on a development project first):
+      - SQL Editor → paste `supabase/seed/kaist_beta_v1.sql` → Run. It calls `public.import_kaist_seed(…, false)`.
+        Re-running is safe: it updates seed-owned text only, never deletes, never touches user data or engagement.
+        To preview first, change the last argument to `true` (dry run — reports inserted/updated/unchanged, writes nothing).
+      - Or from your terminal (service key stays in your shell, never in the app):
+        `SEED_SUPABASE_URL=https://<ref>.supabase.co SEED_SUPABASE_SERVICE_KEY=… npm run seed:kaist -- --dry-run`, then add
+        `SEED_CONFIRM_PROJECT_REF=<ref>` and use `--apply`.
+      - **Upgrading a project that already has the v1 seed (50)**: apply 0006, then run the seed again. Expected:
+        inserted 5 (new Calm picks), updated 4 (3 retagged to Calm, Sunset Lover → Happy), unchanged 46.
+   8. **Listening activity (optional)**: choose a random `ACTIVITY_SECRET` (≥ 32 chars), set it in Vercel (server env),
+      and store its hash once in the SQL Editor: `select public.set_activity_ingest_secret('<same value>');`
+
+   > The KAIST boundary in 0005 (`kaist-beta-2026-12-v1`) is an **app-defined, provisional service area**, not the
+   > official campus boundary. Review it on the real map before inviting participants; change it with
+   > `select public.set_field_boundary('kaist', '<new version>', 'reviewed', '<GeoJSON polygon>'::jsonb);`
+   > and update `src/lib/fields/kaist.ts` to match (a unit test compares them).
 5. **PostGIS (optional, recommended)**: Database → Extensions → enable `postgis` **before** running 0002. With it,
    `nearby_drops` uses a geography column + GiST index; without it, an exact haversine fallback is used. Both return the
    same results (covered by tests). If you enable PostGIS later, re-run only the PostGIS block in 0002 (the
@@ -88,6 +136,14 @@ where id;
 ```
 
 The browser never sends a cap; `/api/recognize` calls `consume_recognition_quota_v2()`, which reads these values.
+
+### Before a study: clear test data
+
+`supabase/maintenance/reset_study_data.sql` (SQL Editor → paste → Run) removes all test activity — memories, listener
+Drops, pickups, play/open events, reports, research events, guest accounts — and keeps the 55 Soundscape Picks, the
+hubs, the field, settings and non-guest accounts. One transaction; safe to re-run; the last result should read
+`curated_drops = 55` and 0 for everything else. Empty the `memory-photos` and `drop-photos` Storage buckets first, and
+check Database → Backups has a recent backup. Covered by `tests/unit/resetStudyData.test.ts`.
 
 ### 2. AudD
 
@@ -114,6 +170,7 @@ always candidates the person confirms.
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | publishable key |
    | `AUDD_API_TOKEN` | AudD token (**not** `NEXT_PUBLIC_`) |
    | `KAKAO_REST_API_KEY` | optional |
+   | `ACTIVITY_SECRET` | optional, server-only (play/open counts) |
    | `ENABLE_PROTOTYPE_TEST_TOOLS` | `true` for moderated sessions |
 
    `RECOGNITION_DAILY_CAP` from the previous version is no longer read — you can delete it.
@@ -138,21 +195,30 @@ on a deployment.
 - Photos: re-encoded in the browser (EXIF/GPS removed). Memory photos are private (signed URLs); a Drop photo is copied
   to the public bucket only if "Include my photo" is ticked.
 - Research events contain no audio, coordinates, notes or photos. Visitors can only log a short list of public events.
+- Public sharing is limited to the KAIST field (validated on the server on the intended point, before ~100 m rounding;
+  the rounded point is always kept inside the field). Private memories can be saved anywhere.
+- Older Drops outside the field stay in their owner's history (owner can review/withdraw) but are not public any more.
+- Search only sees public field content. Activity uses a random visitor id that changes daily (signed cookie scoped to
+  `/api/activity`); no fingerprinting, no account. Raw activity rows are never readable by clients.
 
 ## Structure
 
 ```
-src/app/                 explore · drop/[id] · capture · archive (+ map, collections, collections/[id]) · memory/[id]
-                         playlists/new · playlists/[id] · edition (Memory Album) · products · settings · songs
-                         api/recognize (AudD) · api/places (Kakao, optional)
-src/components/          AppProvider, AppShell, explore/*, drops/*, capture/CaptureFlow, archive/*, map/*, Sheet, ui
-src/lib/domain/          types, emotions, drops (grouping), fieldLayout, collections + recommendations, matching, time
-src/lib/repo/            Repository interface → DemoRepository (browser) | LiveRepository (Supabase); sampleField
-src/lib/                 appearance, album, shareCard, coverArt, photos/*, places/*, capture/*, recognition/*
-src/fixtures/            fictional sample memories and sample Drops (dates relative to today)
-supabase/migrations/     0001 init · 0002 shared world · 0003 storage
+src/app/                 explore (layout: persistent map) · explore/places/[placeId] · explore/pickup · drop/[id] · capture
+                         archive (+ map, collections) · memory/[id] · playlists · edition · settings · lab/mood
+                         api/recognize (AudD) · api/places (Kakao, optional) · api/activity (play/open ingest)
+src/components/field/    ExploreLayout, FieldMap, FieldData, PlaceDetail, FieldDiscovery, Activity, PickupContext
+src/components/player/    PlayerProvider (single official Spotify embed)
+src/components/tracks/    TrackList / TrackRow
+src/lib/fields/          geometry (point-in-polygon, public rounding), kaist (field def), seedCore (adapter/validator), generated seed
+src/lib/discovery/       entries, search, rankings (chart definitions), trackIdentity
+src/lib/repo/            Repository → DemoRepository (browser, v3 state) | LiveRepository (Supabase)
+data/kaist-seed/         the researched catalog (evidence) · SOURCE_AUDIT · TRACK_CATALOG
+supabase/migrations/     0001 init · 0002 shared world · 0003 storage · 0004 mood layer · 0005 KAIST Shared Field · 0006 Calm
+supabase/seed/           kaist_beta_v1.sql (generated; calls import_kaist_seed)
+scripts/seed-kaist.mts   seed:validate / seed:kaist (--emit, --dry-run, --apply)
 tests/unit, tests/e2e    vitest (+ PGlite/PostGIS) and Playwright
-docs/                    IMPLEMENTATION_REPORT.md, screenshots/
+docs/                    KAIST_FIELD_REPORT.md, kaist-handoff/, screenshots/
 ```
 
 ## Real-device checklist (deployed HTTPS URL)
@@ -161,11 +227,13 @@ Play music from a **separate** speaker — a phone can't capture another app's a
 
 | # | iPhone Safari | Android Chrome | Check |
 |---|---|---|---|
-| 1 | ☐ | ☐ | Open signed out: Explore loads, no login wall, no location prompt until you tap "Use my current location" |
+| 1 | ☐ | ☐ | Open signed out: the KAIST map loads with 10 places, Pick up / Drop visible, no login wall, no location prompt |
 | 2 | ☐ | ☐ | Detect a song → mic prompt → ~10 s → correct title/artist; quota message after the cap |
 | 3 | ☐ | ☐ | Identify later → appears under "To identify" → add the song later |
 | 4 | ☐ | ☐ | Add a photo from the camera roll → saved; Drop photo shows no location in a metadata viewer |
-| 5 | ☐ | ☐ | Publish a Drop → second phone sees it on Explore and on `/drop/…` → picks up 2 of 3 songs |
+| 5 | ☐ | ☐ | Publish a Drop inside KAIST → second phone sees it on the map and on `/drop/…` → picks up 1, then the other 2 |
+| 5b | ☐ | ☐ | Listen to a Soundscape Pick: official player appears, “Playing” only after you press play; Most played shows 1 |
+| 5c | ☐ | ☐ | Try to share a memory saved off campus → explained, memory stays private |
 | 6 | ☐ | ☐ | Withdraw on phone 1 → disappears for phone 2; phone 2 keeps its pickups |
 | 7 | ☐ | ☐ | Save archive to email → confirm link → sign in on another device → same archive |
 | 8 | ☐ | ☐ | Day/Night/Auto: no flash on reload; Auto switches at 18:00 |
