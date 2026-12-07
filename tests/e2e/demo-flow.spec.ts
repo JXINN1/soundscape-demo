@@ -13,6 +13,7 @@ const SEONGSU = { latitude: 37.5446, longitude: 127.0557 };
 const KAIST = { latitude: 36.37112, longitude: 127.36488 }; // an arbitrary in-field point (not a hub)
 const PHOTO = path.join(__dirname, "fixtures", "photo-with-gps.jpg");
 const SHOTS = "test-results/screens";
+const ALBUM_PHOTO = path.join(__dirname, "fixtures", "album-photo.jpg");
 const SEED_IU = KAIST_SEED_DROPS[0]; // Through the Night — IU · Duck Pond
 
 // 1×1 cream PNG for map tiles: tests never depend on the OSM tile server
@@ -520,7 +521,7 @@ test("memory album: exports only the selected memories as HTML", async ({ page }
   await page.getByRole("button", { name: /Next: title & art/ }).click();
   await page.getByLabel("Album title").fill("E2E Album Title");
   await page.getByRole("button", { name: "Preview my album" }).click();
-  await expect(page.frameLocator("iframe[title='Memory Album preview']").getByText("E2E Album Title").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "E2E Album Title" })).toBeVisible();
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Download album \(HTML\)/ }).click()]);
   const html = await (await download.createReadStream()).toArray().then((c) => Buffer.concat(c).toString("utf8"));
   expect(html).toContain("E2E Album Title");
@@ -764,5 +765,223 @@ test.describe("Drop: the public place name is the person's own and optional", ()
     await expect(sheet.getByLabel("Public place name")).toHaveValue("");
     await sheet.getByRole("button", { name: "Preview what becomes public" }).click();
     await expect(sheet.getByText("A spot at KAIST (~100 m precision)")).toBeVisible();
+  });
+});
+
+/* ---------------- Contributor ranking (preview data in demo mode) ---------------- */
+
+/** mood orbs are drawn asynchronously; screenshots wait until no placeholder is left */
+const settleOrbs = (page: Page) => expect(page.locator(".orb-ph")).toHaveCount(0, { timeout: 20_000 });
+
+async function setNight(page: Page, night: boolean) {
+  await page.goto("/settings");
+  await page.getByRole("group", { name: "Appearance" }).first().getByRole("button", { name: night ? /Night/ : /Day/ }).click();
+}
+
+test.describe("contributor ranking", () => {
+  test("Pick up card → ranking: periods, podium detail, simulated redemption, Back restores Pick up", async ({ page }) => {
+    await fresh(page, "/explore/pickup?mood=calm");
+    const card = page.getByRole("link", { name: /Top Contributors/ });
+    await expect(card).toBeVisible();
+    await expect(card).toContainText("Preview");
+    await expect(card).toContainText("#7");
+    await expect(card).toContainText("25 C");
+    await expect(page.getByRole("tab", { name: "Contributors" })).toHaveCount(0); // the old filter is gone
+    await card.scrollIntoViewIfNeeded();
+    await settleOrbs(page);
+    await page.screenshot({ path: `${SHOTS}/40_pickup_card_390.png` });
+
+    await card.click();
+    await expect(page).toHaveURL(/\/explore\/contributors$/);
+    await expect(page.getByRole("heading", { name: "Top Contributors", level: 1 })).toBeVisible();
+    await expect(page.getByText("Preview data · sample contributors")).toBeVisible();
+    const tabs = page.getByRole("tablist", { name: "Ranking period" });
+    await expect(tabs.getByRole("tab", { name: "Weekly" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("button", { name: /^7th: .*\(you\), 3 points/ })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Top three" }).getByRole("button")).toHaveCount(3);
+    await settleOrbs(page);
+    await page.screenshot({ path: `${SHOTS}/41_ranking_weekly_390.png`, fullPage: true });
+
+    await tabs.getByRole("tab", { name: "Monthly" }).click();
+    await expect(tabs.getByRole("tab", { name: "Monthly" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("button", { name: /^9th: .*\(you\)/ })).toBeVisible();
+    await tabs.getByRole("tab", { name: "Yearly" }).click();
+    await expect(page.getByRole("button", { name: /^11th: .*\(you\)/ })).toBeVisible();
+    await expect(page.getByText(/first year/)).toBeVisible(); // no invented previous-year winners
+    await tabs.getByRole("tab", { name: "Weekly" }).click();
+
+    // contributor detail with their public songs
+    await page.getByRole("button", { name: /^1st place: / }).click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet.getByRole("heading", { name: "Publicly shared songs" })).toBeVisible();
+    await expect(sheet.getByText("Preview: sample songs of a sample contributor.")).toBeVisible();
+    await settleOrbs(page);
+    await page.screenshot({ path: `${SHOTS}/42_ranking_detail_390.png` });
+    await sheet.getByRole("button", { name: "Close", exact: true }).last().click();
+    await expect(sheet).toHaveCount(0);
+
+    // simulated redemption: balance goes down, history notes it is not applied; survives reload
+    const wallet = page.getByRole("region", { name: "My Credits" });
+    await expect(wallet).toContainText("25");
+    await wallet.getByRole("button", { name: /5 bonus recognitions/ }).click();
+    await expect(wallet.locator("p").first()).toContainText("20");
+    await expect(wallet).toContainText("preview, not applied");
+    await page.reload();
+    await expect(page.getByRole("region", { name: "My Credits" }).locator("p").first()).toContainText("20");
+
+    // Back returns to Pick up with its filters
+    await page.goto("/explore/pickup?mood=calm");
+    await page.getByRole("link", { name: /Top Contributors/ }).click();
+    await expect(page).toHaveURL(/\/explore\/contributors$/);
+    await page.getByRole("button", { name: /Pick up/ }).first().click();
+    await expect(page).toHaveURL(/\/explore\/pickup\?mood=calm/);
+
+    // an old ?list=contributors link lands on the new page
+    await page.goto("/explore/pickup?list=contributors");
+    await expect(page).toHaveURL(/\/explore\/contributors$/);
+  });
+
+  test("desktop layout, Day and Night", async ({ page }) => {
+    await fresh(page, "/explore/contributors");
+    await setNight(page, false); // Day explicitly (Auto would follow the clock)
+    await page.goto("/explore/contributors");
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await expect(page.getByRole("button", { name: /^1st place: / })).toBeVisible();
+    await settleOrbs(page);
+    await page.screenshot({ path: `${SHOTS}/43_ranking_1440_day.png`, fullPage: true });
+    await setNight(page, true);
+    await page.goto("/explore/contributors");
+    await expect(page.getByRole("button", { name: /^1st place: / })).toBeVisible();
+    await settleOrbs(page);
+    await page.screenshot({ path: `${SHOTS}/44_ranking_1440_night.png`, fullPage: true });
+    await page.goto("/explore/pickup");
+    await expect(page.getByRole("link", { name: /Top Contributors/ })).toBeVisible();
+    await settleOrbs(page);
+    await page.screenshot({ path: `${SHOTS}/45_pickup_card_1440_night.png` });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/explore/contributors");
+    await expect(page.getByRole("button", { name: /^1st place: / })).toBeVisible();
+    await settleOrbs(page);
+    await page.screenshot({ path: `${SHOTS}/46_ranking_390_night.png`, fullPage: true });
+  });
+});
+
+/* ---------------- Interactive memory album & share card editions ---------------- */
+
+test.describe("memory album upgrade", () => {
+  test.use({ geolocation: KAIST, permissions: ["geolocation"] });
+
+  test("one composition: feeling filter, expandable rows, three share-card editions; notes/photos only when chosen", async ({ page }) => {
+    await fresh(page);
+    // one memory through the real capture flow, with a photo and a private note
+    await manualCapture(page, "Through the Night", "IU");
+    await page.getByLabel(/Place name/).fill("Duck Pond");
+    await page.getByLabel("Memory title (optional)").fill("Feeding the ducks after midterms");
+    await page.getByRole("group", { name: "How did this moment feel?" }).getByRole("button", { name: "Calm" }).click();
+    await page.getByLabel("Add a photo").setInputFiles(ALBUM_PHOTO);
+    await expect(page.getByRole("button", { name: "Remove photo" })).toBeVisible();
+    await page.getByLabel(/A note for yourself/).fill("Golden light on the water, the whole pond humming.");
+    await page.getByRole("button", { name: /Save Soundmark/ }).click();
+    await expect(page.getByText(/Saved to My Archive/)).toBeVisible();
+
+    // more personal memories (test data written straight into this test account's demo store)
+    await page.evaluate(() => {
+      const key = "soundscape.demo.v3:" + localStorage.getItem("soundscape.demo.account");
+      const data = JSON.parse(localStorage.getItem(key) ?? "{}");
+      const day = (d: number, h: number) => new Date(Date.UTC(2026, 10, d, h - 9, 10)).toISOString();
+      const t = (title: string, artist: string) => ({ title, artist, album: null, releaseDate: null, artworkUrl: null, songLink: null, spotifyUrl: null, appleMusicUrl: null, spotifyId: null, appleMusicId: null, isrc: null });
+      const rows: [string, string, string, string, string | null, number, number, number, string | null][] = [
+        ["Hype Boy", "NewJeans", "excited", "Sports Complex", "Intramural final", 3, 19, 36.3727, null],
+        ["Spring Day", "BTS", "nostalgic", "Creative Learning Bldg (E11)", "Last lecture of the semester", 6, 17, 36.3701, "We all stayed after class."],
+        ["Love wins all", "IU", "romantic", "Tteul (Yard)", "Walk after dinner", 9, 21, 36.3689, null],
+        ["Supernova", "aespa", "happy", "North Dorm Area", "Room finally clean", 12, 14, 36.3735, null],
+        ["Rain", "Taeyeon", "sad", "Library (E9)", "Late night at the library", 15, 23, 36.3695, null],
+        ["Ditto", "NewJeans", "nostalgic", "KAIST Main Gate", "First snow", 19, 8, 36.3664, null],
+        ["Magnetic", "ILLIT", "excited", "Student Center (N13)", null, 22, 12, 36.3742, null],
+        ["Drowning", "WOODZ", "calm", "Duck Pond", "Rainy afternoon", 25, 16, 36.3681, null],
+      ];
+      rows.forEach(([title, artist, emotion, place, mt, d, h, lat, note], i) => {
+        data.soundmarks.push({ id: `seed-${i}`, collection: "personal", captureSource: "manual", correctedFromRecognition: false, track: t(title, artist),
+          memoryTitle: mt, capturedAt: day(d, h), timezone: "Asia/Seoul", location: { lat, lng: 127.362 + i * 0.001, accuracy: 15, source: "device" }, placeLabel: place,
+          emotion, note, photoPath: null, pickup: null, identifiedAt: null, createdAt: day(d, h), updatedAt: day(d, h) });
+      });
+      localStorage.setItem(key, JSON.stringify(data));
+    });
+
+    await page.goto("/edition");
+    await expect(page.getByRole("heading", { name: /Choose memories/ })).toBeVisible();
+    await page.getByRole("button", { name: /Next: title & art/ }).click();
+    await page.getByLabel("Album title").fill("November at KAIST");
+    const notes = page.getByLabel(/Include my notes/);
+    const photos = page.getByLabel(/Include my photos/);
+    await expect(notes).not.toBeChecked(); // private by default
+    await expect(photos).not.toBeChecked();
+    const picker = page.getByRole("radiogroup", { name: "Share card design" });
+    for (const name of ["Mood Edition", "Vinyl Edition", "Memory Edition"]) await expect(picker.getByRole("radio", { name: new RegExp(name) }).locator("img")).toBeVisible({ timeout: 20_000 });
+    await settleOrbs(page);
+    await page.screenshot({ path: `${SHOTS}/50_album_design_390.png`, fullPage: true });
+
+    // default export: no notes, no photos
+    await page.getByRole("button", { name: "Preview my album" }).click();
+    await expect(page.getByRole("heading", { name: "November at KAIST" })).toBeVisible();
+    const [plain] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Download album \(HTML\)/ }).click()]);
+    const plainHtml = await (await plain.createReadStream()).toArray().then((c) => Buffer.concat(c).toString("utf8"));
+    expect(plainHtml).not.toContain("We all stayed after class.");
+    expect(plainHtml).not.toContain('class="photo"');
+    expect(plainHtml).toContain("Private notes and photos were left out");
+    expect(plainHtml.match(/<li class="track"/g)).toHaveLength(9);
+
+    // opt in to notes and photos
+    await page.getByRole("button", { name: "Back" }).first().click();
+    await notes.check();
+    await photos.check();
+    await page.getByRole("button", { name: "Preview my album" }).click();
+    await expect(page.getByRole("heading", { name: "November at KAIST" })).toBeVisible();
+    await settleOrbs(page);
+    await page.screenshot({ path: `${SHOTS}/51_album_390.png`, fullPage: true });
+
+    // the feeling bar filters the tracklist; a row expands to its note
+    const tracks = page.getByRole("list", { name: "Tracklist" });
+    await page.getByRole("button", { name: /^Nostalgic/ }).first().click();
+    await expect(page.getByRole("button", { name: /^Nostalgic/ }).first()).toHaveAttribute("aria-pressed", "true");
+    await expect(tracks.getByRole("listitem")).toHaveCount(2);
+    await tracks.getByRole("button", { name: /Spring Day/ }).first().click();
+    await expect(page.getByText("We all stayed after class.")).toBeVisible();
+    await settleOrbs(page);
+    await page.screenshot({ path: `${SHOTS}/52_album_filtered_390.png`, fullPage: true });
+
+    // each edition downloads as itself
+    const picker2 = page.getByRole("radiogroup", { name: "Share card design" });
+    for (const id of ["mood", "vinyl", "memory"] as const) {
+      const label = { mood: "Mood Edition", vinyl: "Vinyl Edition", memory: "Memory Edition" }[id];
+      await picker2.getByRole("radio", { name: new RegExp(label) }).click();
+      await expect(picker2.getByRole("radio", { name: new RegExp(label) })).toHaveAttribute("aria-checked", "true");
+      const [png] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: new RegExp(`Share card · ${label} \\(PNG\\)`) }).click()]);
+      expect(png.suggestedFilename()).toMatch(new RegExp(`_Share_Card_${id}_(day|night)\\.png$`));
+      await png.saveAs(`${SHOTS}/${png.suggestedFilename()}`);
+    }
+    const [full] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Download album \(HTML\)/ }).click()]);
+    const fullHtml = await (await full.createReadStream()).toArray().then((c) => Buffer.concat(c).toString("utf8"));
+    expect(fullHtml).toContain("We all stayed after class.");
+    expect(fullHtml).toContain('<img class="photo" src="data:image/');
+    await full.saveAs(`${SHOTS}/album_export.html`);
+
+    // the other art theme: the three editions again
+    await page.getByRole("button", { name: "Back" }).first().click();
+    const themes = page.getByRole("radiogroup", { name: "Art theme" });
+    const other = (await themes.getByRole("radio", { name: /Day/ }).getAttribute("aria-checked")) === "true" ? /Night/ : /Day/;
+    await themes.getByRole("radio", { name: other }).click();
+    await page.getByRole("button", { name: "Preview my album" }).click();
+    for (const id of ["mood", "vinyl", "memory"] as const) {
+      const label = { mood: "Mood Edition", vinyl: "Vinyl Edition", memory: "Memory Edition" }[id];
+      await picker2.getByRole("radio", { name: new RegExp(label) }).click();
+      const [png] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: new RegExp(`Share card · ${label} \\(PNG\\)`) }).click()]);
+      await png.saveAs(`${SHOTS}/${png.suggestedFilename()}`);
+    }
+
+    // desktop
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await settleOrbs(page);
+    await page.screenshot({ path: `${SHOTS}/53_album_1440_day.png`, fullPage: true });
   });
 });

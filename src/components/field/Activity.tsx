@@ -3,14 +3,13 @@
 import { useMemo } from "react";
 import { emotionColor, emotionLabel } from "@/lib/domain/emotions";
 import type { TrackEntry } from "@/lib/discovery/entries";
-import type { ChartRow, ChartWindow, ContributorRow, FeelingStat } from "@/lib/discovery/rankings";
+import type { ChartRow, ChartWindow, FeelingStat } from "@/lib/discovery/rankings";
 import type { Emotion } from "@/lib/domain/types";
-import { useApp } from "../AppProvider";
 import { TrackList } from "../tracks/TrackList";
 import { cx } from "../ui";
 import { useField } from "./FieldData";
 
-export type ListId = "picks" | "trending" | "picked" | "dropped" | "feeling" | "played" | "opened" | "contributors";
+export type ListId = "picks" | "trending" | "picked" | "dropped" | "feeling" | "played" | "opened";
 
 export const LISTS: { id: ListId; label: string; windowed: boolean; definition: string }[] = [
   { id: "picks", label: "Soundscape Picks", windowed: false, definition: "Curated for the KAIST beta, in editorial order. Not popularity, not anyone's visit." },
@@ -20,7 +19,6 @@ export const LISTS: { id: ListId; label: string; windowed: boolean; definition: 
   { id: "feeling", label: "Top shared feeling", windowed: true, definition: "One feeling per public Drop by listeners (a playlist counts once). Untagged Drops are shown but not in the percentages." },
   { id: "played", label: "Most played in Soundscape", windowed: true, definition: "In-app play starts reported by the official Spotify player (one per listener, song and day). Not completed listens or Spotify-wide plays." },
   { id: "opened", label: "Most opened on Spotify", windowed: true, definition: "Opens of the song's Spotify link from Soundscape (one per listener, song and day). Kept separate from plays." },
-  { id: "contributors", label: "Contributors", windowed: false, definition: "Last 30 days: other listeners' pickups per Drop on each contributor's Drops. Ranked from 3 Drops and 3 different collectors. Starter picks never compete." },
 ];
 
 export const WINDOW_LABEL: Record<ChartWindow, string> = { "7d": "7 days", "30d": "30 days", all: "all time" };
@@ -85,32 +83,6 @@ export function FeelingBars({ stat, win }: { stat: FeelingStat; win: ChartWindow
         })}
       </ul>
       {stat.untagged > 0 && <p className="meta">{plural(stat.untagged, stat.basis === "community" ? "Drop" : "pick")} without a feeling (not in the percentages).</p>}
-    </div>
-  );
-}
-
-export function Contributors({ ranked, newcomers }: { ranked: ContributorRow[]; newcomers: number }) {
-  const { mode } = useApp();
-  return (
-    <div className="grid gap-3">
-      {ranked.length === 0 ? (
-        <p className="empty-note">No ranked contributors yet — a contributor needs 3 Drops picked up by 3 different listeners in 30 days. Activity is just getting started.</p>
-      ) : (
-        <ol className="grid gap-1.5" aria-label="Contributors, last 30 days">
-          {ranked.map((c, i) => (
-            <li key={c.contributorId} className="flex min-h-14 items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2">
-              <span className="mono w-6 text-center text-[13px] text-muted">{i + 1}</span>
-              <span className="min-w-0 flex-1">
-                <b className="block truncate text-[14px]">{c.displayName || "Anonymous listener"} <span className="mono text-[11px] font-normal text-muted">#{c.contributorId.slice(-4)}</span></b>
-                <span className="text-[12px] text-muted">{plural(c.drops, "Drop")} · {plural(c.collectors, "collector")} · {plural(c.pickups, "pickup")}</span>
-              </span>
-              <span className="mono text-[13px]">{c.ratio.toFixed(1)} pickups per Drop</span>
-            </li>
-          ))}
-        </ol>
-      )}
-      {newcomers > 0 && <p className="meta">{plural(newcomers, "newer contributor")} not ranked yet.</p>}
-      {mode === "demo" && <p className="meta">Demo mode: only this browser&apos;s activity exists here.</p>}
     </div>
   );
 }

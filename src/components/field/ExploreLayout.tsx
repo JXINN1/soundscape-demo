@@ -58,6 +58,8 @@ function ExploreFrame({ children }: { children: ReactNode }) {
   const { theme, status, log } = useApp();
   const field = useField();
   const isHome = pathname === "/explore";
+  /** full-page routes: the map stays mounted (hidden) so it isn't re-created when the person goes back */
+  const standalone = pathname.startsWith("/explore/contributors");
   const placeMatch = pathname.match(/^\/explore\/places\/([^/?#]+)/);
   const routePlace = placeMatch ? decodeURIComponent(placeMatch[1]) : null;
   const selectedKey = routePlace ?? (pathname.startsWith("/explore/pickup") ? sp.get("place") : null);
@@ -140,14 +142,14 @@ function ExploreFrame({ children }: { children: ReactNode }) {
   const away = view ? !pointInPolygon(view.lat, view.lng, KAIST_FIELD.boundary) || view.km > 6 : false;
 
   return (
-    <div className={cx("explore-root flex flex-col", isHome ? "explore-fixed" : "explore-sub")}>
+    <div className={cx("explore-root flex flex-col", isHome ? "explore-fixed" : "explore-sub", standalone && "explore-standalone")}>
       <a href="#explore-main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[2000] focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2">Skip to content</a>
       <ExploreHeader />
       {status.kind === "error" && (
         <div className="px-4 pt-2"><Notice tone="error" title="Soundscape isn't fully configured">{status.message}</Notice></div>
       )}
       <div className="explore-body flex min-h-0 flex-1">
-        <section className={cx("map-col min-h-0 min-w-0 flex-1 flex-col", isHome ? "flex" : "hidden lg:flex")} aria-label="KAIST Shared Field">
+        <section className={cx("map-col min-h-0 min-w-0 flex-1 flex-col", isHome ? "flex" : standalone ? "hidden" : "hidden lg:flex")} aria-label="KAIST Shared Field">
           {isHome && <h1 className="sr-only">KAIST Shared Field</h1>}
           <div className="grid gap-2 px-3 pb-2 pt-2 sm:px-4">
             <Link href={pickupHref} className="search-entry" aria-label="Search songs, artists, places and moods in the KAIST Shared Field">

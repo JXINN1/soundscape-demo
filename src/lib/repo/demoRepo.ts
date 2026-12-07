@@ -8,6 +8,7 @@ import type {
   SoundmarkPatch, UsageState,
 } from "@/lib/domain/types";
 import { computeCharts, seoulDay, type ChartsQuery, type FieldCharts, type RankDrop } from "@/lib/discovery/rankings";
+import { previewBoard, previewWalletStart, type BoardPeriod, type ContributorBoard, type CreditWallet } from "@/lib/discovery/contributors";
 import { TrackIdentity } from "@/lib/discovery/trackIdentity";
 import { publicPointFor } from "@/lib/fields/geometry";
 import { fieldByKey, KAIST_FIELD } from "@/lib/fields/kaist";
@@ -685,6 +686,36 @@ export class DemoRepository implements Repository {
       ...this.seeds().map((d) => mk(d, null, true)),
       ...s.drops.map((d) => mk(this.toPublic(d), d.ownerId ?? s.userId, this.visible(d))),
     ];
+  }
+
+  /* contributor ranking: the Preview's preset board (fictional contributors, labelled in the UI) */
+  private walletKey() {
+    return `soundscape.demo.credits:${this.currentUsername() ?? "guest"}`;
+  }
+  private wallet(): CreditWallet {
+    try {
+      const raw = this.storage.getItem(this.walletKey());
+      if (raw) return JSON.parse(raw) as CreditWallet;
+    } catch {
+      /* unreadable: start again */
+    }
+    return previewWalletStart(this.now());
+  }
+  async contributorBoard(_fieldKey: string, period: BoardPeriod): Promise<ContributorBoard> {
+    return previewBoard(period, this.currentUsername() ?? "you", this.wallet(), this.now());
+  }
+  /** Simulated: moves credits in this browser's preview wallet only — no recognition request, quota or payment. */
+  async redeemCredits(credits: number, label: string): Promise<CreditWallet> {
+    const w = this.wallet();
+    if (!Number.isInteger(credits) || credits <= 0) throw new RepoError("invalid_amount", "Choose a reward first.");
+    if (credits > w.balance) throw new RepoError("insufficient_credits", "Not enough credits for this reward.");
+    const next: CreditWallet = {
+      ...w,
+      balance: w.balance - credits,
+      history: [{ id: uuid(), at: this.now().toISOString(), kind: "redeemed", credits: -credits, label: `${label} · preview, not applied` }, ...w.history],
+    };
+    this.storage.setItem(this.walletKey(), JSON.stringify(next));
+    return next;
   }
 
   async fieldCharts(q: ChartsQuery): Promise<FieldCharts> {

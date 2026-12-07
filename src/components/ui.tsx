@@ -363,6 +363,9 @@ const ICONS = {
   down: <path d="m6 9 6 6 6-6" />,
   album: <><rect x="3" y="4" width="13" height="16" rx="2" /><path d="M16 7h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-3" /><circle cx="9.5" cy="12" r="3" /></>,
   sparkle: <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" />,
+  trophy: <path d="M8 4h8v5a4 4 0 0 1-8 0V4Zm0 2H4.5v1.5A3.5 3.5 0 0 0 8 11m8-5h3.5v1.5A3.5 3.5 0 0 1 16 11m-4 2v4m-3.5 3h7l-.8-3h-5.4l-.8 3Z" />,
+  coin: <><circle cx="12" cy="12" r="8.5" /><path d="M14.6 9.2a3.2 3.2 0 1 0 0 5.6" /></>,
+  gift: <><rect x="4" y="9" width="16" height="11" rx="1.5" /><path d="M3 9h18v-3H3v3Zm9-3v14m0-14c-1.5-3-5-3-5-1s3 1 5 1Zm0 0c1.5-3 5-3 5-1s-3 1-5 1Z" /></>,
 } as const;
 
 export type IconName = keyof typeof ICONS;
