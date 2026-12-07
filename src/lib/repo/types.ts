@@ -4,6 +4,7 @@ import type {
   UsageState,
 } from "@/lib/domain/types";
 import type { ChartsQuery, FieldCharts } from "@/lib/discovery/rankings";
+import type { BoardPeriod, ContributorBoard, CreditWallet } from "@/lib/discovery/contributors";
 
 export const EVENT_NAMES = [
   // capture
@@ -151,6 +152,10 @@ export interface Repository {
   fieldDrops(q: FieldQuery): Promise<PublicDrop[]>;
   /** Activity-based lists (see src/lib/discovery/rankings.ts for the definitions). */
   fieldCharts(q: ChartsQuery): Promise<FieldCharts>;
+  /** Contributor leaderboard for a calendar week / month / year (Asia/Seoul), with the listener's rank and wallet. */
+  contributorBoard(fieldKey: string, period: BoardPeriod): Promise<ContributorBoard>;
+  /** Spend credits on a reward. Preview: simulated in this browser. Live: disabled in this release. */
+  redeemCredits(credits: number, label: string): Promise<CreditWallet>;
   /** Report an observed play start / external open. Never blocks listening; returns whether it counted. */
   recordActivity(e: ActivityEvent): Promise<{ recorded: boolean; reason: string | null }>;
   /** Legacy radius query (field-visible Drops only). */

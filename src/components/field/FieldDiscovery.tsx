@@ -11,7 +11,8 @@ import { EMOTIONS } from "@/lib/domain/types";
 import { useApp } from "../AppProvider";
 import { TrackList } from "../tracks/TrackList";
 import { BackButton, EmotionDot, Icon, Notice, Spinner } from "../ui";
-import { ChartTracks, Contributors, FeelingBars, LISTS, ListTabs, type ListId } from "./Activity";
+import { ChartTracks, FeelingBars, LISTS, ListTabs, type ListId } from "./Activity";
+import { TopContributorsCard } from "./ContributorBoard";
 import { parseMood, useCharts, useField } from "./FieldData";
 import { goBack, useScrollMemory } from "./scrollMemory";
 import { useHighlightPlace } from "./ExploreLayout";
@@ -43,6 +44,10 @@ export function FieldDiscovery() {
 
   // keep the box in sync with Back/Forward
   useEffect(() => setQ(qUrl), [qUrl]);
+  // the old inline "Contributors" list moved to its own page
+  useEffect(() => {
+    if (sp.get("list") === "contributors") router.replace("/explore/contributors");
+  }, [sp, router]);
 
   const push = (patch: Record<string, string | null>) => {
     const u = new URLSearchParams(sp.toString());
@@ -148,6 +153,7 @@ export function FieldDiscovery() {
         </section>
       ) : (
         <section aria-labelledby="list-h" className="grid gap-3">
+          <TopContributorsCard />
           <ListTabs value={list} onChange={(l) => push({ list: l === "picks" ? null : l })} />
           <div>
             <h2 id="list-h" className="text-[18px]">{def.label}{place ? ` · ${shortLabel(place.name)}` : ""}</h2>
@@ -169,8 +175,6 @@ export function FieldDiscovery() {
             <Spinner label="Loading activity…" />
           ) : list === "feeling" ? (
             <FeelingBars stat={charts.topFeeling} win={win} />
-          ) : list === "contributors" ? (
-            <Contributors ranked={charts.contributors.ranked} newcomers={charts.contributors.newcomers} />
           ) : (
             <ChartTracks
               rows={list === "trending" ? charts.trending : list === "picked" ? charts.mostPickedUp : list === "dropped" ? charts.mostDropped : list === "played" ? charts.mostPlayed : charts.mostOpened}

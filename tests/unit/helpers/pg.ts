@@ -16,7 +16,7 @@ export function migration(name: string): string {
   return readFileSync(path.resolve(import.meta.dirname, "../../../supabase/migrations", name), "utf8");
 }
 
-export const MIGRATIONS = ["0001_init.sql", "0002_field04_shared_world.sql", "0003_storage_photos.sql", "0004_mood_layer.sql", "0005_kaist_shared_field.sql", "0006_calm_feeling.sql"];
+export const MIGRATIONS = ["0001_init.sql", "0002_field04_shared_world.sql", "0003_storage_photos.sql", "0004_mood_layer.sql", "0005_kaist_shared_field.sql", "0006_calm_feeling.sql", "0007_contributor_board.sql"];
 
 export interface TestDb {
   db: PGlite;

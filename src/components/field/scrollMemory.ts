@@ -56,7 +56,7 @@ export function noteNavigation() {
  * Browser Back when the previous entry is inside this app (it restores the map view, filters and scroll from its URL);
  * after a direct deep link there is no app history, so go to the map home instead of leaving the site.
  */
-export function goBack(router: ReturnType<typeof useRouter>) {
+export function goBack(router: ReturnType<typeof useRouter>, fallback = "/explore") {
   if (inAppNavigations > 0 && window.history.length > 1) router.back();
-  else router.push("/explore");
+  else router.push(fallback);
 }

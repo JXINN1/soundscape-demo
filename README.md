@@ -51,7 +51,7 @@ deployed HTTPS URL. Explore never requires location: the KAIST field opens on it
 ```bash
 npm ci
 npm run typecheck
-npm test                     # unit + SQL tests (PGlite, with and without PostGIS): migrations 0001–0006, RLS, RPCs, seed, charts
+npm test                     # unit + SQL tests (PGlite, with and without PostGIS): migrations 0001–0007, RLS, RPCs, seed, charts
 npm run seed:validate        # KAIST catalog: 10 hubs · 55 distinct songs · 5–6 per hub · ids · moods · boundary · generated files in sync
 npm run build
 AUDD_API_TOKEN=sentinel_audd KAKAO_REST_API_KEY=sentinel_kakao ACTIVITY_SECRET=sentinel_activity_secret_0123456789abcdef npm run build \
@@ -96,7 +96,15 @@ npm run test:e2e                  # demo-mode browser journeys against `next sta
       colours in `src/lib/mood/palette.calm.json`, pending designer review). Adds `calm` to `pick_up_drop`,
       `field_charts`, `import_kaist_seed` and lets the importer accept ≥ 50 Drops. No rows changed; old `calm`
       rows simply show as Calm again; `bittersweet` stays Unspecified. Additive and re-runnable.
-   7. **Seed the 55 Soundscape Picks** (after 0006, on a development project first):
+   7. `supabase/migrations/0007_contributor_board.sql` — **Top Contributors** ranking: read-only RPC
+      `field_contributor_board(field, 'week'|'month'|'year')`. 1 point = a pickup of your community Drop by another
+      signed-in account (self, repeat, anonymous and curated pickups don't count; built on `pickup_facts`); Asia/Seoul
+      calendar periods; top 3 get credits (weekly 10/5/3, monthly 30/20/10, yearly 100/60/30). No table is created or
+      changed, nothing is written; credits are shown as *pending* in live mode (settlement/redemption not enabled yet).
+      Additive and re-runnable. Demo/Preview mode shows labelled sample contributors instead and never calls it.
+      On the live site, `NEXT_PUBLIC_RANKING_SAMPLE=1` shows that sample board too (e.g. for a presentation); remove
+      it and redeploy to show real data.
+   8. **Seed the 55 Soundscape Picks** (after 0006, on a development project first):
       - SQL Editor → paste `supabase/seed/kaist_beta_v1.sql` → Run. It calls `public.import_kaist_seed(…, false)`.
         Re-running is safe: it updates seed-owned text only, never deletes, never touches user data or engagement.
         To preview first, change the last argument to `true` (dry run — reports inserted/updated/unchanged, writes nothing).

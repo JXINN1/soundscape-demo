@@ -170,11 +170,48 @@ describe("Memory Album & Music Card", () => {
     expect(albumMapSvg([a])).toContain("<circle");
   });
 
+  it("leaves private notes out unless chosen; the tracklist is numbered, filterable and keeps listen links", () => {
+    const a = sm({ id: "a", emotion: "calm", note: "only for me", track: blankTrack("Holocene", "Bon Iver") });
+    const b = sm({ id: "b", emotion: "happy", note: null, track: blankTrack("Ditto", "NewJeans"), capturedAt: zonedToUtc(2026, 11, 29, 9, 0).toISOString() });
+    const base = { title: "T", subtitle: "", memories: [a, b], photos: {}, generatedAt: NOW };
+    const off = buildAlbumHtml(base);
+    expect(off).not.toContain("only for me");
+    expect(off).toContain("Private notes and photos were left out");
+    expect(buildAlbumHtml({ ...base, includeNotes: true })).toContain("only for me");
+    expect(off).toMatch(/<li class="track" data-k="calm"[\s\S]*<span class="num">01<\/span>/);
+    expect(off).toContain('class="seg" data-k="happy"');
+    expect(off).toContain("Search on Spotify");
+    expect(off).toMatch(/linear-gradient\(180deg, #[0-9A-Fa-f]{6} 0%/); // mood thumbnail from the palette
+    const withCover = buildAlbumHtml({ ...base, art: { cover: "data:image/png;base64,CCCC", theme: "night" } });
+    expect(withCover).toContain('class="cover" src="data:image/png;base64,CCCC"');
+  });
+
   it("public Music Card never contains private fields", () => {
     const d: PublicDrop = { ...buildSampleDrops(NOW)[0], message: "public message" };
     const svg = musicCardSvg(d, "night", "https://example.app/drop/x");
     expect(svg).toContain("public message");
     expect(svg).toContain("#241C17");
     expect(svg).not.toMatch(/36\.36\d{3,}/); // no precise coordinates
+  });
+});
+
+describe("share card featured tracks", () => {
+  it("picks up to five songs, round-robin across feelings, newest first, without repeats", async () => {
+    const { featuredTracks } = await import("@/lib/album");
+    const at = (d: number) => zonedToUtc(2026, 11, d, 12, 0).toISOString();
+    const ms = [
+      sm({ id: "1", emotion: "calm", track: blankTrack("A", "x"), capturedAt: at(1) }),
+      sm({ id: "2", emotion: "calm", track: blankTrack("B", "x"), capturedAt: at(5) }),
+      sm({ id: "3", emotion: "happy", track: blankTrack("C", "x"), capturedAt: at(3) }),
+      sm({ id: "4", emotion: "happy", track: blankTrack("C", "x"), capturedAt: at(2) }), // same song again
+      sm({ id: "5", emotion: "sad", track: blankTrack("D", "x"), capturedAt: at(4) }),
+      sm({ id: "6", emotion: "calm", track: blankTrack("E", "x"), capturedAt: at(6) }),
+      sm({ id: "7", emotion: "sad", track: blankTrack("F", "x"), capturedAt: at(7) }),
+      sm({ id: "8", track: null, capturedAt: at(8) }), // unidentified moments are not "tracks"
+    ];
+    const out = featuredTracks(ms, ["calm", "happy", "sad"]);
+    expect(out.map((t) => t.title)).toEqual(["E", "C", "F", "B", "D"]);
+    expect(out[0]).toMatchObject({ key: "calm", place: "KI Café" });
+    expect(featuredTracks(ms, ["calm"], 3)).toHaveLength(3);
   });
 });

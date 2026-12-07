@@ -1,4 +1,5 @@
 import { isEmotion, normalizeEmotion } from "@/lib/domain/emotions";
+import { RANKING_SAMPLE, sampleBoard, sampleRedeem } from "./sampleBoard";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { buildSampleInputs } from "@/fixtures/sampleSoundmarks";
 import type {
@@ -7,6 +8,7 @@ import type {
   RecognitionStatus, ReportReason, Soundmark, SoundmarkPatch, UsageState,
 } from "@/lib/domain/types";
 import type { ChartsQuery, FieldCharts } from "@/lib/discovery/rankings";
+import type { BoardContributor, BoardPeriod, ContributorBoard, CreditWallet, RewardEntry } from "@/lib/discovery/contributors";
 import { uuid } from "./demoRepo";
 import { sampleNearby } from "./sampleField";
 import {
@@ -491,6 +493,32 @@ export class LiveRepository implements Repository {
       ...c, trending: norm(c.trending), mostPickedUp: norm(c.mostPickedUp), mostDropped: norm(c.mostDropped),
       mostPlayed: norm(c.mostPlayed), mostOpened: norm(c.mostOpened),
     };
+  }
+
+  /** field_contributor_board (migration 0007): real pickups only; credits are shown as pending (no settlement yet). */
+  async contributorBoard(fieldKey: string, period: BoardPeriod): Promise<ContributorBoard> {
+    if (RANKING_SAMPLE) {
+      const acc = await this.currentAccount();
+      return sampleBoard(period, acc?.userId ?? "guest", acc?.username ?? "you");
+    }
+    const { data, error } = await this.sb.rpc("field_contributor_board", { p_field_key: fieldKey, p_period: period });
+    if (error) fail("load_failed", "Couldn't load the contributor ranking.", error);
+    type Row = Omit<BoardContributor, "emotion"> & { emotion: string | null };
+    const b = data as { start: string; end: string; rows: Row[]; me: (Omit<Row, "rank"> & { rank: number | null }) | null; previousWinners: Row[]; rewards: RewardEntry[] };
+    const row = <T extends { emotion: string | null }>(r: T) => ({ ...r, emotion: normalizeEmotion(r.emotion) });
+    const rewards = b.rewards ?? [];
+    return {
+      source: "live", period, start: b.start, end: b.end,
+      rows: (b.rows ?? []).map(row),
+      me: b.me ? row(b.me) : null,
+      previousWinners: (b.previousWinners ?? []).map(row),
+      wallet: { balance: 0, pending: rewards.reduce((n, r) => n + r.credits, 0), settlement: "disabled", history: rewards },
+    };
+  }
+
+  async redeemCredits(credits: number, label: string): Promise<CreditWallet> {
+    if (RANKING_SAMPLE) return sampleRedeem((await this.currentAccount())?.userId ?? "guest", credits, label);
+    throw new RepoError("redemption_disabled", "Credit redemption isn't available yet in this beta.");
   }
 
   /** Server-ingested: /api/activity validates a signed visitor cookie and calls record_listen_event with a server secret. */

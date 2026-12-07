@@ -1,5 +1,60 @@
 # Changelog
 
+## sample-ranking switch for the live site — 2026-12-07
+
+- `NEXT_PUBLIC_RANKING_SAMPLE=1` (Vercel env, Production) makes the **live** site show the same labelled sample
+  board as the Preview — for the presentation — without touching the database: accounts, Archives, Drops and
+  pickups stay real. Each signed-in account sees itself at #7 / 25 C; redeeming is simulated in that browser.
+  Remove the variable and **Redeploy** → real ranking from `field_contributor_board`. No code change needed.
+- Unit test for the switch (per-account wallet, simulated redemption).
+
+## contributor ranking + interactive memory album — 2026-12-07
+
+**Top Contributors (Explore → Pick up)**
+- The old *Contributors* list tab is gone; a **Top Contributors** card sits between the feeling filters and the list
+  tabs (trophy, "Share music. Earn credits. Make an impact.", my rank, my credits). Old `?list=contributors` links
+  redirect to the new page.
+- New page **`/explore/contributors`** (full page on phone, two columns on desktop, Day/Night): Weekly / Monthly /
+  Yearly tabs, reset date + time left (Asia/Seoul), top-3 podium with mood avatars, ranked list (points, Drops,
+  pickups received, unique collectors), My rank with progress to the next rank, last period's winners, My Credits
+  wallet + reward history, reward table, "Coming soon" reward ideas (no partners claimed), How points work, and a
+  contributor sheet with their public songs. Back returns to Pick up with its filters.
+- **Points ≠ credits.** 1 point = a valid pickup of your community Drop by another registered user (self, repeat,
+  anonymous and curated pickups excluded). The old 3-Drop threshold is removed. Top 3 earn credits:
+  weekly 10/5/3 · monthly 30/20/10 · yearly 100/60/30. 1 credit = 1 bonus recognition.
+- **Live** (production): real data only via `field_contributor_board` (migration **0007**, read-only). Credits are
+  shown as pending; settlement and redemption are not enabled.
+- **Demo / Preview**: a labelled preset board ("Preview data · sample contributors") — 12 fictional aliases with
+  modest, consistent numbers per period; you start at #7 weekly / #9 monthly / #11 yearly with 25 C (earned 28,
+  redeemed 3). Redeeming is simulated (balance + history in this browser; no recognition request, real limits
+  unchanged). No invented previous-year winners (first beta year). Preview data never touches the API.
+
+**Memory Album & share card**
+- The album preview is now one composition in the album's own mood colours (no white cards): cover with a record
+  peeking out, editorial title + date range, stats (songs/places/feelings/memories), a **feeling bar that filters the
+  tracklist**, numbered rows (mood thumbnail in the song's depth, title/artist, feeling + place, Listen — Spotify
+  player when there's a Spotify id, otherwise the official or a search link), rows that expand to the memory
+  (note, photo, pickup provenance), and a feeling timeline whose dots open their track.
+- **Share card 1080×1920 in three editions** — Mood (full-bleed gradient, stats, distribution, 5 featured tracks),
+  Vinyl (sleeve + record, side A/B tracklist), Memory (photo frame + mood stamp + quote). Live previews in Day and
+  Night; the PNG uses the chosen edition (`…_Share_Card_<edition>_<theme>.png`). Featured tracks: 3–5 songs,
+  newest first, round-robin across feelings, no repeats. Stats and the bar now show the album's real distribution
+  (the art still uses its top 3 feelings).
+- **Private by default**: notes and photos appear in the HTML/print/card exports only when "Include my notes" /
+  "Include my photos" are ticked (both off by default). The Memory edition uses your art and the song/place as its
+  quote unless you opt in.
+- **HTML album** redesigned to match: hero cover, stats, tap-to-filter feeling bar, numbered `<details>` tracklist
+  with mood thumbnails and listen links, timeline, places; prints with every row open. Cover, banner and print
+  exports kept.
+- **Keep it as something more**: only **NFC Memory Tag** and **Printed Memory Album** (Soundscape Plus and the
+  Digital Edition are removed).
+
+Verified here: typecheck; 181 unit/SQL tests (new: board points/exclusions/Seoul periods/pending credits, preview
+data consistency + wallet, album note privacy + tracklist, featured tracks); sentinel build + secret scan (42 files,
+none found); seed validation; 37 e2e (new: ranking flow, desktop/night, album filter/expand/editions/privacy).
+Screenshots in `docs/screenshots/2026-12-07/`. Not exercised against a real Supabase project here — apply 0007 and
+check the board on the Preview first.
+
 ## accounts + own place names — 2026-12-04
 
 - **Sign-in screen first**: soundscape wordmark on a soft mood-palette gradient (calm/romantic/happy/sad depth-2
