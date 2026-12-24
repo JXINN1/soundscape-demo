@@ -220,13 +220,13 @@ test.describe("keepsakes and partners", () => {
 
     await page.goto("/partners");
     await expect(page.getByRole("heading", { level: 1, name: "Be part of the music people keep." })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Place Insights — a live sample" })).toBeVisible();
-    await expect(page.locator(".pt-place").first()).toBeVisible();
-    await expect(page.getByText(/insights unlock at 3 listeners/).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "What a Place Insights report shows" })).toBeVisible();
+    await expect(page.getByRole("article", { name: /Example Place Insights report/ })).toContainText("Example data");
+    await expect(page.getByText(/insights unlock/)).toHaveCount(0);
     const featured = page.getByRole("article", { name: "Featured Pick" });
     await featured.getByRole("button", { name: "Register interest" }).click();
-    await expect(featured.getByRole("status")).toHaveText("You're #1 on the waitlist");
-    await expect(page.locator(".pt-stats")).toContainText("On keepsake waitlists");
+    await expect(featured.getByRole("status")).toHaveText("Interest registered — we'll be in touch");
+    await expect(featured).not.toContainText(/waiting|#\d/); // no queue numbers on partner offers
     await settle(page);
     await page.screenshot({ path: `${SHOTS}/68_partners_390.png`, fullPage: true });
     await page.setViewportSize({ width: 1440, height: 1000 });

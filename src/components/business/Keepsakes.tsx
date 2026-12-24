@@ -22,8 +22,10 @@ export function useWaitlist() {
   return { state, setState };
 }
 
-export function OfferCard({ offer, state, onState, spec, note, cta = "Join the waitlist" }: {
+export function OfferCard({ offer, state, onState, spec, note, cta = "Join the waitlist", hideCounts = false }: {
   offer: Offer;
+  /** partner offers: no queue numbers, just "interest registered" */
+  hideCounts?: boolean;
   state: WaitlistState | null;
   onState: (s: WaitlistState) => void;
   /** what the listener would order (e.g. the album they just made) — stored with the waitlist entry */
@@ -43,13 +45,13 @@ export function OfferCard({ offer, state, onState, spec, note, cta = "Join the w
       const s = await repo.joinWaitlist(offer.id, note ?? null, spec ?? {});
       onState(s);
       log("premium_interest", { product: offer.id, waitlist: true });
-      toast(`You're on the ${offer.name} waitlist — no order was made and nothing was charged.`);
+      toast(hideCounts ? `Thanks — interest in ${offer.name} registered.` : `You're on the ${offer.name} waitlist — no order was made and nothing was charged.`);
     } catch (e) {
       toast(e instanceof RepoError ? e.message : "Couldn't join the waitlist.");
     } finally {
       setBusy(false);
     }
-  }, [repo, offer, note, spec, onState, log, toast]);
+  }, [repo, offer, note, spec, onState, log, toast, hideCounts]);
   const leave = async () => {
     if (!repo) return;
     setBusy(true);
@@ -73,17 +75,17 @@ export function OfferCard({ offer, state, onState, spec, note, cta = "Join the w
       <div className="mt-auto grid gap-1.5">
         {mine ? (
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[13px] font-semibold text-ok" role="status">You&apos;re #{mine.position} on the waitlist</p>
+            <p className="text-[13px] font-semibold text-ok" role="status">{hideCounts ? "Interest registered — we'll be in touch" : `You're #${mine.position} on the waitlist`}</p>
             <button type="button" className="text-[12.5px] text-muted underline" onClick={() => void leave()} disabled={busy}>Leave</button>
           </div>
         ) : (
           <Button small onClick={() => void join()} disabled={busy}>{busy ? "Joining…" : cta}</Button>
         )}
-        <p className="meta">
+        {hideCounts ? <p className="meta">No contract, no payment — a conversation first.</p> : <p className="meta">
           {state === null ? "…" : count === 0 ? "Be the first on the waitlist." : `${count.toLocaleString()} ${count === 1 ? "person" : "people"} waiting`}
           {offline > 0 ? ` · incl. ${offline} offline sign-ups` : ""}
           {state?.source === "preview" ? " · Preview: in-app sign-ups counted in this browser" : ""} · no payment
-        </p>
+        </p>}
       </div>
     </article>
   );
@@ -113,7 +115,7 @@ export function PartnerOffers() {
   const { state, setState } = useWaitlist();
   return (
     <div className="grid gap-3 md:grid-cols-3">
-      {PARTNER_OFFERS.map((o) => <OfferCard key={o.id} offer={o} state={state} onState={setState} cta="Register interest" />)}
+      {PARTNER_OFFERS.map((o) => <OfferCard key={o.id} offer={o} state={state} onState={setState} cta="Register interest" hideCounts />)}
     </div>
   );
 }

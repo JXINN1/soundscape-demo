@@ -2,27 +2,20 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { INSIGHT_MIN_CONTRIBUTORS, KEEPSAKES, PARTNER_OFFERS } from "@/lib/business/catalog";
-import { fieldTotals, placeInsights } from "@/lib/business/insights";
+import { INSIGHT_MIN_CONTRIBUTORS, KEEPSAKES } from "@/lib/business/catalog";
+import { placeInsights } from "@/lib/business/insights";
 import { emotionLabel } from "@/lib/domain/emotions";
 import { core, moodKey } from "@/lib/mood/rules";
-import { useApp } from "../AppProvider";
 import { useField } from "../field/FieldData";
-import { ButtonLink, Icon, Notice, Orb, PageIntro, Spinner } from "../ui";
-import { PartnerOffers, useWaitlist, waitlistTotal } from "./Keepsakes";
+import { ButtonLink, Icon, Orb, PageIntro } from "../ui";
+import { PartnerOffers } from "./Keepsakes";
 
 const PART = { morning: "Mornings", afternoon: "Afternoons", evening: "Evenings", night: "Late nights" } as const;
 
 /** Soundscape for places: the B2B side — value, real anonymous place insights, partner offers and the business model. */
 export function PartnersScreen() {
-  const { mode } = useApp();
   const field = useField();
-  const totals = useMemo(() => fieldTotals(field.drops ?? []), [field.drops]);
-  const insights = useMemo(() => placeInsights(field.drops ?? []).slice(0, 8), [field.drops]);
-  const { state } = useWaitlist();
-  const keepsakeWaiting = waitlistTotal(state, KEEPSAKES.map((k) => k.id));
-  const partnerWaiting = waitlistTotal(state, PARTNER_OFFERS.map((k) => k.id));
-  const offlineTotal = KEEPSAKES.reduce((n, k) => n + (state?.offline?.[k.id] ?? 0), 0);
+  const live = useMemo(() => placeInsights(field.drops ?? []).filter((p) => p.community).slice(0, 6), [field.drops]);
 
   return (
     <div className="pt-page">
@@ -39,49 +32,29 @@ export function PartnersScreen() {
         <li><Icon name="gift" className="h-5 w-5" /><div><b>Rewards that bring people back</b><span>Sponsor contributor rewards — a coffee for this week&apos;s top Drops near you.</span></div></li>
       </ul>
 
-      <section className="pt-section" aria-labelledby="pt-now-h">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <h2 id="pt-now-h" className="pt-h2">The KAIST field right now</h2>
-          <span className="meta">{mode === "demo" ? "Preview: starter Picks + your own test data" : "Live data from the public map"}</span>
-        </div>
-        {field.loading && !field.drops ? <Spinner label="Reading the map…" /> : field.error ? <Notice tone="error">{field.error}</Notice> : (
-          <dl className="pt-stats">
-            <div><dt>Places with music</dt><dd>{totals.places}</dd></div>
-            <div><dt>Songs on the map</dt><dd>{totals.songs}</dd></div>
-            <div><dt>Listener Drops</dt><dd>{totals.communityDrops}</dd></div>
-            <div><dt>Contributors</dt><dd>{totals.contributors}</dd></div>
-            <div><dt>On keepsake waitlists</dt><dd>{state ? keepsakeWaiting : "…"}</dd>{offlineTotal > 0 && <span className="meta">incl. {offlineTotal} offline</span>}</div>
-            <div><dt>Partners interested</dt><dd>{state ? partnerWaiting : "…"}</dd></div>
-          </dl>
-        )}
-      </section>
-
       <section className="pt-section" aria-labelledby="pt-ins-h">
         <div className="flex flex-wrap items-end justify-between gap-2">
-          <h2 id="pt-ins-h" className="pt-h2">Place Insights — a live sample</h2>
-          <span className="meta">Real, anonymous, public data · shown once {INSIGHT_MIN_CONTRIBUTORS}+ listeners dropped at a place</span>
+          <h2 id="pt-ins-h" className="pt-h2">What a Place Insights report shows</h2>
+          <span className="meta">Anonymous and aggregated · a place appears once {INSIGHT_MIN_CONTRIBUTORS}+ different listeners dropped there</span>
         </div>
-        {insights.length === 0 ? <p className="meta">No places yet.</p> : (
-          <ul className="pt-insights">
-            {insights.map((p) => (
-              <li key={p.placeId} className="pt-place" style={{ ["--tone" as string]: core(moodKey(p.community?.topFeeling ?? null), 2) }}>
-                <Orb emotion={p.community?.topFeeling ?? null} depth={3} size={40} />
-                <div className="min-w-0 flex-1">
-                  <b className="block truncate text-[15px]">{p.name}</b>
-                  {p.community ? (
+        <ExampleReport />
+        {live.length > 0 && (
+          <>
+            <h3 className="mono text-[11px] uppercase tracking-[0.1em] text-muted">Live on the KAIST map now</h3>
+            <ul className="pt-insights">
+              {live.map((p) => (
+                <li key={p.placeId} className="pt-place" style={{ ["--tone" as string]: core(moodKey(p.community!.topFeeling), 2) }}>
+                  <Orb emotion={p.community!.topFeeling} depth={3} size={40} />
+                  <div className="min-w-0 flex-1">
+                    <b className="block truncate text-[15px]">{p.name}</b>
                     <span className="block text-[12.5px] text-muted">
-                      {p.community.drops} Drops · {p.community.contributors} listeners · {p.community.topFeeling ? `${Math.round(p.community.topFeelingShare * 100)}% ${emotionLabel(p.community.topFeeling)}` : "mixed feelings"}{p.community.busiest ? ` · ${PART[p.community.busiest]}` : ""}
+                      {p.community!.drops} Drops · {p.community!.contributors} listeners · {p.community!.topFeeling ? `${Math.round(p.community!.topFeelingShare * 100)}% ${emotionLabel(p.community!.topFeeling)}` : "mixed feelings"}{p.community!.busiest ? ` · ${PART[p.community!.busiest]}` : ""}
                     </span>
-                  ) : (
-                    <span className="block text-[12.5px] text-muted">{p.picks} Soundscape {p.picks === 1 ? "Pick" : "Picks"} · {p.contributors < INSIGHT_MIN_CONTRIBUTORS ? `insights unlock at ${INSIGHT_MIN_CONTRIBUTORS} listeners (${p.contributors} so far)` : ""}</span>
-                  )}
-                </div>
-                <Link href={`/explore/places/${encodeURIComponent(field.places.find((f) => f.drops.some((d) => d.place.id === p.placeId))?.routeId ?? p.placeId)}`} className="pt-open" aria-label={`Open ${p.name} on the map`}>
-                  <Icon name="chevron" className="h-5 w-5" />
-                </Link>
-              </li>
-            ))}
-          </ul>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </section>
 
@@ -110,5 +83,43 @@ export function PartnersScreen() {
         <p className="meta">The core app stays free. Credits are earned by contributing and can&apos;t be bought, so the ranking stays fair.</p>
       </section>
     </div>
+  );
+}
+
+/** A clearly labelled example of the monthly report a partner place receives (illustrative numbers). */
+function ExampleReport() {
+  const hours = [2, 3, 5, 8, 6, 4, 7, 9, 6, 3];
+  const feelings: [string, number, Parameters<typeof core>[0]][] = [["Calm", 38, "calm"], ["Nostalgic", 24, "nostalgic"], ["Happy", 21, "happy"], ["Romantic", 17, "romantic"]];
+  return (
+    <article className="pt-report" aria-label="Example Place Insights report (illustrative data)">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="mono text-[11px] uppercase tracking-[0.1em] text-muted">Monthly report · your café</p>
+          <b className="text-[18px] tracking-[-0.02em]">How your place sounded this month</b>
+        </div>
+        <span className="pt-example">Example data</span>
+      </div>
+      <div className="pt-report-grid">
+        <div>
+          <h3 className="pt-report-h">Feelings near you</h3>
+          <div className="wr-bar" aria-hidden>{feelings.map(([l, n, k]) => <span key={l} style={{ flexGrow: n, background: core(k, 4) }} />)}</div>
+          <ul className="mt-2 grid gap-1 text-[13px]">{feelings.map(([l, n, k]) => <li key={l} className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: core(k, 4) }} />{l}<b className="mono ml-auto">{n}%</b></li>)}</ul>
+        </div>
+        <div>
+          <h3 className="pt-report-h">When people keep songs here</h3>
+          <div className="pt-hours" aria-hidden>{hours.map((h, i) => <span key={i} style={{ height: `${h * 10}%` }} />)}</div>
+          <div className="mono flex justify-between text-[10.5px] text-muted"><span>10:00</span><span>15:00</span><span>20:00</span></div>
+        </div>
+        <div>
+          <h3 className="pt-report-h">Most kept at your place</h3>
+          <ol className="grid gap-1.5 text-[13px]">
+            <li><b>Your Pick #1</b> <span className="text-muted">· most picked up</span></li>
+            <li><b>A listener&apos;s Drop</b> <span className="text-muted">· trending this week</span></li>
+            <li><b>Your Pick #3</b> <span className="text-muted">· most played</span></li>
+          </ol>
+        </div>
+      </div>
+      <p className="meta">Illustration of the report format — real reports use your place&apos;s anonymous, aggregated activity only. Never individual listeners, notes or photos.</p>
+    </article>
   );
 }
