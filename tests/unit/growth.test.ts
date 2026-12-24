@@ -1,0 +1,90 @@
+/**
+ * Business & growth upgrade: Wrapped year stats, Place Insights privacy floor, Preview ranking simulation,
+ * milestones, the demo invite and waitlist flows.
+ */
+import { describe, expect, it } from "vitest";
+import { buildSampleDrops } from "@/fixtures/sampleDrops";
+import { fieldTotals, placeInsights } from "@/lib/business/insights";
+import { milestoneProgress, previewBoard, previewRows, previewWalletStart } from "@/lib/discovery/contributors";
+import { blankTrack } from "@/lib/domain/drops";
+import type { PublicDrop, Soundmark } from "@/lib/domain/types";
+import { computeWrapped } from "@/lib/wrapped";
+
+const NOW = new Date("2026-12-24T03:00:00Z");
+function sm(over: Partial<Soundmark> & { id: string }): Soundmark {
+  return {
+    collection: "personal", captureSource: "manual", correctedFromRecognition: false, track: blankTrack("Song", "Artist"), memoryTitle: null,
+    capturedAt: "2026-06-01T03:00:00Z", timezone: "Asia/Seoul", location: { lat: 36.369, lng: 127.364, accuracy: 10, source: "device" },
+    placeLabel: "KI Café", emotion: "calm", note: null, photoPath: null, pickup: null, identifiedAt: null,
+    createdAt: NOW.toISOString(), updatedAt: NOW.toISOString(), ...over,
+  };
+}
+
+describe("Soundscape Wrapped", () => {
+  const ms = [
+    sm({ id: "1", track: blankTrack("Holocene", "Bon Iver"), capturedAt: new Date(2026, 2, 3, 23, 30).toISOString(), placeLabel: "Duck Pond" }),
+    sm({ id: "2", track: blankTrack("holocene ", "BON IVER"), capturedAt: new Date(2026, 2, 9, 22, 0).toISOString(), placeLabel: "Duck Pond" }),
+    sm({ id: "3", track: blankTrack("Ditto", "NewJeans"), emotion: "happy", capturedAt: new Date(2026, 10, 1, 23, 0).toISOString(), placeLabel: "Library" }),
+    sm({ id: "4", track: null, emotion: "nostalgic", capturedAt: new Date(2026, 10, 2, 1, 0).toISOString() }),
+    sm({ id: "5", collection: "sample", capturedAt: new Date(2026, 4, 1).toISOString() }), // sample collection never counts
+    sm({ id: "6", capturedAt: new Date(2025, 11, 31, 12).toISOString() }), // other year
+  ];
+  const w = computeWrapped(ms, 2026);
+
+  it("counts only this year's personal memories, with case-insensitive song identity", () => {
+    expect([w.memories, w.songs, w.artists, w.places, w.days]).toEqual([4, 2, 2, 3, 4]);
+    expect(w.topSong).toMatchObject({ title: "holocene", count: 2, key: "calm" }); // newest wording (trimmed), 2 saves
+    expect(w.topArtist?.count).toBe(2);
+    expect(w.topPlace).toEqual({ name: "Duck Pond", count: 2 });
+    expect(w.topFeeling).toEqual({ key: "calm", share: 0.5 });
+    expect(w.feelings.map((f) => f.key)).toEqual(["calm", "nostalgic", "happy"]); // ties: most recent first
+    expect(w.busiestMonth).toEqual({ month: 2, count: 2 }); // March (ties → first)
+    expect(w.months[10]).toMatchObject({ count: 2 });
+    expect(w.first?.title).toBe("Holocene");
+  });
+
+  it("names a listening persona from the main feeling and time of day", () => {
+    expect(w.timeOfDay).toBe("midnight");
+    expect(w.persona.title).toBe("The Midnight Drifter");
+    expect(computeWrapped([], 2026)).toMatchObject({ memories: 0, topSong: null, topFeeling: null, busiestMonth: null });
+  });
+});
+
+describe("Place Insights", () => {
+  const base = buildSampleDrops(NOW).map((d) => ({ ...d, status: "published", inField: true })) as PublicDrop[];
+  const at = (id: string, contributor: string, emotion: PublicDrop["emotion"], placeId = "p-cafe"): PublicDrop =>
+    ({ ...base[0], id, contentSource: "community", contributorId: contributor, emotion, createdAt: "2026-12-20T11:00:00Z", place: { ...base[0].place, id: placeId, name: "Café" } });
+
+  it("shows a place's community numbers only from the 3rd distinct listener on", () => {
+    const two = placeInsights([at("a", "c1", "calm"), at("b", "c2", "calm"), at("c", "c2", "happy")]);
+    expect(two[0]).toMatchObject({ name: "Café", community: null, contributors: 2 });
+    const three = placeInsights([at("a", "c1", "calm"), at("b", "c2", "calm"), at("c", "c3", "happy")]);
+    expect(three[0].community).toMatchObject({ drops: 3, contributors: 3, topFeeling: "calm", busiest: "evening" }); // 20:00 KST
+    expect(three[0].community?.topFeelingShare).toBeCloseTo(2 / 3);
+  });
+
+  it("totals only visible Drops", () => {
+    const t = fieldTotals([at("a", "c1", "calm"), { ...at("b", "c2", "calm"), status: "withdrawn" }]);
+    expect(t).toMatchObject({ places: 1, communityDrops: 1, contributors: 1 });
+  });
+});
+
+describe("Preview ranking simulation", () => {
+  it("without own activity the preset board is unchanged (#7 with 3 points this week)", () => {
+    expect(previewRows("week", "me").find((r) => r.isMe)).toMatchObject({ rank: 7, points: 3 });
+  });
+  it("sample listeners' pickups move the listener up and re-rank everyone", () => {
+    const rows = previewRows("week", "me", { points: 4, drops: 1, pickupsReceived: 4, collectors: 4 });
+    const me = rows.find((r) => r.isMe)!;
+    expect(me).toMatchObject({ points: 7, rank: 2 }); // ties #2 on points (7), wins on collectors (7 vs 6)
+    expect(rows.map((r) => r.rank)).toEqual(rows.map((_, i) => i + 1));
+    expect(previewBoard("week", "me", previewWalletStart(NOW), NOW, { points: 4, drops: 1, pickupsReceived: 4, collectors: 4 }).rows[1].isMe).toBe(true);
+    // equal points AND collectors: the listener reached it last, so after the preset row
+    expect(previewRows("week", "me", { points: 4, drops: 1, pickupsReceived: 4, collectors: 3 }).find((r) => r.isMe)?.rank).toBe(3);
+  });
+  it("weekly milestones: 3 points → 1 C, 10 points → 2 C more", () => {
+    expect(milestoneProgress(0)).toMatchObject({ earned: 0, gap: 3 });
+    expect(milestoneProgress(3)).toMatchObject({ earned: 1, gap: 7 });
+    expect(milestoneProgress(12)).toMatchObject({ earned: 3, next: null, gap: 0 });
+  });
+});

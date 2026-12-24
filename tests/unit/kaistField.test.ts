@@ -196,6 +196,9 @@ describe("KAIST Shared Field (database)", () => {
     // A fresh view at a fixed 'now' with a fixture: self-pickups, the same song from two Drops, reposts, a withdrawn Drop
     const now = new Date("2026-12-20T03:00:00Z");
     const ago = (d: number) => new Date(now.getTime() - d * 86_400_000).toISOString();
+    // Drops published earlier in this file carry the real clock time; keep them inside the fixed window whatever today is
+    await t.db.exec(`update public.drops set created_at = '${ago(10)}' where content_source = 'community' and created_at > '${now.toISOString()}'`);
+    await t.db.exec(`update public.pickup_facts set first_at = '${ago(10)}' where first_at > '${now.toISOString()}'`);
     const drops: Record<string, string> = {};
     const mk = async (u: string, req: string, items: { title: string; artist: string; spotifyId?: string; isrc?: string }[], at: number, emotion: Emotion | null, catalog = "kaist-auditorium") => {
       const r = await t.as(u, () => publish(t, req, { kind: items.length > 1 ? "playlist" : "moment", items, catalog, emotion }));

@@ -44,7 +44,8 @@ type Mode = "signin" | "signup";
 
 function LoginScreen() {
   const { signIn, signUp, mode: appMode } = useApp();
-  const [mode, setMode] = useState<Mode>("signin");
+  const invited = /^\/invite\//.test(usePathname() ?? "");
+  const [mode, setMode] = useState<Mode>(invited ? "signup" : "signin");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -89,6 +90,11 @@ function LoginScreen() {
           <p className="auth-tagline">Songs, places and feelings —<br />your own musical archive.</p>
         </header>
 
+        {invited && (
+          <p className="auth-invite" role="note">
+            <b>A friend invited you.</b> Create an account and save your first memory — you both get 2 bonus song recognitions.
+          </p>
+        )}
         <section className="auth-card" aria-labelledby={`${uid}-h`}>
           <div className="auth-tabs" role="tablist" aria-label="Account">
             {(["signin", "signup"] as Mode[]).map((m) => (

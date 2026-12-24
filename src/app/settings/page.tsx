@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AppearanceControl, AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
-import { Button, cx, Icon, Notice, PageIntro, Panel, SectionTitle } from "@/components/ui";
+import { InviteCard } from "@/components/growth/InviteCard";
+import { Button, ButtonLink, cx, Icon, Notice, PageIntro, Panel, SectionTitle } from "@/components/ui";
 import type { Collection, RecognitionStatus } from "@/lib/domain/types";
 import { RepoError, type AccountInfo } from "@/lib/repo/types";
 
@@ -105,9 +106,20 @@ function Settings() {
           <p>Not signed in.</p>
         )}
         {recog && (
-          <p className="meta">Song recognition this month: {recog.monthlyUsed} of {recog.monthlyCap} · today {recog.dailyUsed} of {recog.dailyCap}{recog.globalAvailable ? "" : " · paused (beta budget used up)"}. Choosing a song yourself is always free.</p>
+          <p className="meta">Song recognition this month: {recog.monthlyUsed} of {recog.monthlyCap} · today {recog.dailyUsed} of {recog.dailyCap}{recog.bonusRemaining ? ` · ${recog.bonusRemaining} bonus from credits` : ""}{recog.globalAvailable ? "" : " · paused (beta budget used up)"}. Choosing a song yourself is always free.</p>
         )}
       </Panel>
+
+      <SectionTitle id="share">Friends & extras</SectionTitle>
+      <div className="grid gap-3">
+        <InviteCard />
+        <Panel className="flex flex-wrap gap-2 p-4">
+          <ButtonLink href="/wrapped" variant="secondary" small><Icon name="sparkle" className="h-4 w-4" /> Soundscape Wrapped</ButtonLink>
+          <ButtonLink href="/explore/contributors" variant="secondary" small><Icon name="trophy" className="h-4 w-4" /> Credits & ranking</ButtonLink>
+          <ButtonLink href="/products" variant="secondary" small><Icon name="gift" className="h-4 w-4" /> Keepsakes</ButtonLink>
+          <ButtonLink href="/partners" variant="secondary" small><Icon name="map" className="h-4 w-4" /> Soundscape for places</ButtonLink>
+        </Panel>
+      </div>
 
       <SectionTitle id="field">KAIST Shared Field</SectionTitle>
       <Panel className="grid gap-2 p-5 text-[14px] leading-relaxed">

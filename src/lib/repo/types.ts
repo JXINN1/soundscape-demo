@@ -4,7 +4,8 @@ import type {
   UsageState,
 } from "@/lib/domain/types";
 import type { ChartsQuery, FieldCharts } from "@/lib/discovery/rankings";
-import type { BoardPeriod, ContributorBoard, CreditWallet } from "@/lib/discovery/contributors";
+import type { BoardPeriod, ContributorBoard, CreditWallet, DropPerformance, InviteAcceptStatus, InviteInfo } from "@/lib/discovery/contributors";
+import type { WaitlistProduct, WaitlistState } from "@/lib/business/catalog";
 
 export const EVENT_NAMES = [
   // capture
@@ -154,8 +155,18 @@ export interface Repository {
   fieldCharts(q: ChartsQuery): Promise<FieldCharts>;
   /** Contributor leaderboard for a calendar week / month / year (Asia/Seoul), with the listener's rank and wallet. */
   contributorBoard(fieldKey: string, period: BoardPeriod): Promise<ContributorBoard>;
-  /** Spend credits on a reward. Preview: simulated in this browser. Live: disabled in this release. */
+  /** Spend credits on bonus recognitions (1 C = 1). Live: real (0008). Preview: simulated in this browser. */
   redeemCredits(credits: number, label: string): Promise<CreditWallet>;
+  /** My own community Drops with the points they earned in the period and in total. */
+  myContributorDrops(fieldKey: string, period: BoardPeriod): Promise<DropPerformance[]>;
+  /** My invite code and how many friends joined; null without a study account. */
+  inviteInfo(): Promise<InviteInfo | null>;
+  /** Accept a friend's invite (new accounts only). */
+  acceptInvite(code: string): Promise<InviteAcceptStatus>;
+  /** Keepsake / partner waitlist: public counts and my positions. */
+  waitlist(): Promise<WaitlistState>;
+  joinWaitlist(product: WaitlistProduct, note?: string | null, spec?: Record<string, string | number | boolean>): Promise<WaitlistState>;
+  leaveWaitlist(product: WaitlistProduct): Promise<WaitlistState>;
   /** Report an observed play start / external open. Never blocks listening; returns whether it counted. */
   recordActivity(e: ActivityEvent): Promise<{ recorded: boolean; reason: string | null }>;
   /** Legacy radius query (field-visible Drops only). */

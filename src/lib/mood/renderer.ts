@@ -217,6 +217,22 @@ export interface AlbumFrameData {
   photo?: Drawable | null;
   /** Memory Edition only — a private note, present ONLY when the person chose to include notes */
   quote?: string | null;
+  /** Soundscape Wrapped year card (1080×1920) — drawn instead of an edition when present */
+  wrapped?: WrappedCardData;
+}
+
+export interface WrappedCardData {
+  year: number;
+  persona: string;
+  memories: number;
+  songs: number;
+  places: number;
+  topFeeling: { key: MoodKey; share: number } | null;
+  topSong: { title: string; artist: string } | null;
+  topPlace: string | null;
+  /** 12 months: memories and the month's main feeling */
+  months: { count: number; key: MoodKey | null }[];
+  community: { drops: number; points: number; rank: number | null } | null;
 }
 
 export type CardTemplate = "mood" | "vinyl" | "memory";
@@ -344,6 +360,8 @@ export function renderAlbumFrame(
     const z = fitSize(c, data.title, fonts.mono, 700, 120, W - m * 2, -4);
     text(c, data.title, m, H - m - 96, { font: fonts.mono, size: z, weight: 700, color: ink, ls: -4 * (z / 120) });
     text(c, meta, m, H - m, { font: fonts.sans, size: 44, color: inkMuted });
+  } else if (frame === "card" && data.wrapped) {
+    drawWrappedCard(c, W, H, data.wrapped, { theme, fonts, art });
   } else if (frame === "card" && data.template) {
     drawCardEdition(c, W, H, data, { theme, fonts, art, shares });
   } else if (frame === "card") {
@@ -376,6 +394,79 @@ export function renderAlbumFrame(
     legend(c, shares, m, H - m, 24, ink, 32, fonts);
   }
   return cv;
+}
+
+/* ---------- Soundscape Wrapped year card, 1080 × 1920 ---------- */
+
+function drawWrappedCard(
+  c: CanvasRenderingContext2D, W: number, H: number, w: WrappedCardData,
+  { theme, fonts, art }: { theme: ThemeName; fonts: FrameFonts; art: (w: number, h: number) => HTMLCanvasElement },
+) {
+  const T = P.themes[theme];
+  const day = theme === "day";
+  const ink = T.text;
+  const muted = day ? "rgba(17,17,17,0.6)" : "rgba(255,246,239,0.64)";
+  const hair = day ? "rgba(17,17,17,0.14)" : "rgba(255,246,239,0.16)";
+  const m = 72;
+  const A = W - m * 2;
+  c.drawImage(art(W, H), 0, 0);
+  const g = c.createLinearGradient(0, H * 0.22, 0, H);
+  g.addColorStop(0, rgba(T.bg, 0));
+  g.addColorStop(0.3, rgba(T.bg, day ? 0.58 : 0.64));
+  g.addColorStop(0.6, rgba(T.bg, day ? 0.9 : 0.92));
+  g.addColorStop(1, rgba(T.bg, 0.97));
+  c.fillStyle = g;
+  c.fillRect(0, 0, W, H);
+
+  text(c, "SOUNDSCAPE · WRAPPED", m, 112, { font: fonts.mono, size: 24, weight: 500, color: muted, ls: 4 });
+  text(c, String(w.year), W - m, 112, { font: fonts.mono, size: 24, weight: 600, color: muted, align: "right" });
+  text(c, "My", m, 420, { font: fonts.mono, size: 120, weight: 700, color: ink, ls: -4 });
+  text(c, String(w.year), m, 620, { font: fonts.mono, size: 200, weight: 700, color: ink, ls: -8 });
+  const p = wrapFit(c, w.persona, fonts.sans, 700, 58, A, 2, -1);
+  p.lines.forEach((l, i) => text(c, l, m, 730 + i * p.size * 1.12, { font: fonts.sans, size: p.size, weight: 700, color: ink, ls: -1 }));
+
+  const y0 = 730 + p.lines.length * p.size * 1.12 + 40;
+  statBlock(c, [[w.memories, w.memories === 1 ? "memory" : "memories"], [w.songs, w.songs === 1 ? "song" : "songs"], [w.places, w.places === 1 ? "place" : "places"]], m, y0 + 70, A, fonts, ink, muted);
+
+  // three "top" rows
+  const rows: [string, string, string | null, MoodKey | null][] = [
+    ["TOP FEELING", w.topFeeling ? `${LABELS[w.topFeeling.key]} · ${Math.round(w.topFeeling.share * 100)}%` : "—", null, w.topFeeling?.key ?? null],
+    ["TOP SONG", w.topSong?.title ?? "—", w.topSong?.artist ?? null, null],
+    ["TOP PLACE", w.topPlace ?? "—", null, null],
+  ];
+  let y = y0 + 240;
+  for (const [label, value, sub, key] of rows) {
+    c.fillStyle = hair;
+    c.fillRect(m, y - 46, A, 2);
+    text(c, label, m, y, { font: fonts.mono, size: 22, weight: 600, color: muted, ls: 3 });
+    if (key) dot(c, m + 300, y - 9, 12, core(key, 4));
+    text(c, clip1(c, value, fonts.sans, 700, 40, A - 330), m + (key ? 326 : 300), y + 4, { font: fonts.sans, size: 40, weight: 700, color: ink });
+    if (sub) text(c, clip1(c, sub, fonts.sans, 400, 28, A - 300), m + 300, y + 46, { font: fonts.sans, size: 28, color: muted });
+    y += sub ? 132 : 104;
+  }
+
+  // the year by month
+  const cy = y + 30;
+  text(c, "THE YEAR, MONTH BY MONTH", m, cy, { font: fonts.mono, size: 22, weight: 600, color: muted, ls: 3 });
+  const max = Math.max(1, ...w.months.map((x) => x.count));
+  const bw = A / 12;
+  const bh = 150;
+  w.months.forEach((x, i) => {
+    const h = x.count ? Math.max(12, (x.count / max) * bh) : 4;
+    const bx = m + i * bw + bw * 0.18;
+    c.fillStyle = x.count ? core(x.key ?? "unspecified", 4) : hair;
+    rrect(c, bx, cy + 40 + bh - h, bw * 0.64, h, Math.min(10, bw * 0.3));
+    c.fill();
+    text(c, "JFMAMJJASOND"[i], bx + bw * 0.32, cy + 40 + bh + 38, { font: fonts.mono, size: 22, weight: 500, color: muted, align: "center" });
+  });
+
+  if (w.community && (w.community.drops > 0 || w.community.points > 0)) {
+    const bits = [`${w.community.drops} ${w.community.drops === 1 ? "Drop" : "Drops"} left`, `${w.community.points} ${w.community.points === 1 ? "listener" : "listeners"} kept my songs`];
+    if (w.community.rank) bits.push(`#${w.community.rank} contributor`);
+    text(c, clip1(c, bits.join(" · "), fonts.sans, 600, 30, A), m, H - 150, { font: fonts.sans, size: 30, weight: 600, color: ink });
+  }
+  text(c, "soundscape.", m, H - 72, { font: fonts.mono, size: 32, weight: 700, color: ink });
+  text(c, "Every place has a soundtrack.", W - m, H - 72, { font: fonts.sans, size: 26, color: muted, align: "right" });
 }
 
 /* ---------- share card editions (Mood / Vinyl / Memory), 1080 × 1920 ---------- */

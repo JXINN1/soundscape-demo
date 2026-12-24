@@ -15,6 +15,7 @@ import { Button, ButtonLink, cx, Empty, Icon, Notice, PageIntro, Panel, SectionT
 import { MusicalWorld, type WorldKey } from "./MusicalWorld";
 import { KAIST_FIELD } from "@/lib/fields/kaist";
 import { dropDepth } from "@/lib/mood/intensity";
+import { memoriesOfYear, WRAPPED_MIN_MEMORIES } from "@/lib/wrapped";
 
 type Tab = "moments" | "picked" | "later" | "drops";
 
@@ -81,6 +82,8 @@ export function ArchiveScreen() {
         subtitle="Your songs, places and little moments — a collection only you can see."
         action={<ButtonLink href="/capture">Capture a moment</ButtonLink>}
       />
+
+      <WrappedBanner />
 
       <section className="grid gap-4 rounded-[22px] border border-line bg-soft p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -209,3 +212,22 @@ function Stat({ n, label }: { n: number; label: string }) {
   );
 }
 
+/** Year-in-review entry: December and the first half of January, once there are enough memories from that year. */
+function WrappedBanner() {
+  const { data } = useApp();
+  const now = new Date();
+  const year = now.getMonth() === 0 && now.getDate() <= 15 ? now.getFullYear() - 1 : now.getFullYear();
+  const inSeason = now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 15);
+  const count = memoriesOfYear(data?.soundmarks ?? [], year).length;
+  if (!inSeason || count < WRAPPED_MIN_MEMORIES) return null;
+  return (
+    <Link href="/wrapped" className="wr-banner mb-4" aria-label={`Open your Soundscape Wrapped ${year}`}>
+      <span className="wr-banner-icon" aria-hidden><Icon name="sparkle" className="h-6 w-6" /></span>
+      <span className="min-w-0 flex-1">
+        <b className="block text-[16px] tracking-[-0.01em]">Your {year} Wrapped is here</b>
+        <span className="block text-[13px] opacity-80">{count} moments — your feelings, song of the year and listening persona. Share it as a story.</span>
+      </span>
+      <Icon name="chevron" className="h-5 w-5 shrink-0" />
+    </Link>
+  );
+}

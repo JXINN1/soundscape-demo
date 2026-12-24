@@ -8,6 +8,8 @@ import { memoryTitle } from "@/lib/domain/drops";
 import { formatDate } from "@/lib/domain/time";
 import type { Soundmark } from "@/lib/domain/types";
 import { albumMix, albumRange, canvasToBlob, renderFrame } from "@/lib/mood/album";
+import { shareImage } from "@/lib/share";
+import { KeepsakeOffers } from "../business/Keepsakes";
 import { memoryDepth, songKey } from "@/lib/mood/intensity";
 import { CARD_TEMPLATES, LABELS, type AlbumFrame, type AlbumFrameData, type CardTemplate, type CardTrack, type Drawable } from "@/lib/mood/renderer";
 import { core, moodKey, planAlbum, type MoodKey, type ThemeName } from "@/lib/mood/rules";
@@ -37,7 +39,7 @@ const FRAMES: { id: AlbumFrame; label: string; size: string; file: string }[] = 
  * device; nothing is uploaded. Private notes and photos reach an export only when the person ticks them.
  */
 export function AlbumBuilder() {
-  const { data, dataLoading, resolvePhoto, log, theme: appTheme } = useApp();
+  const { data, dataLoading, resolvePhoto, log, toast, theme: appTheme } = useApp();
   const router = useRouter();
   const all = useMemo(() => albumChrono(data?.soundmarks ?? []), [data]);
   const [step, setStep] = useState<Step>("select");
@@ -190,6 +192,23 @@ export function AlbumBuilder() {
     }
   };
 
+  /** The share card straight to the phone's share sheet (Instagram Stories, KakaoTalk…); a download elsewhere. */
+  const shareCard = async () => {
+    setBusyFrame("card");
+    setError(null);
+    try {
+      const cv = await renderFrame("card", cardData(template), artTheme);
+      const blob = await canvasToBlob(cv, "image/png");
+      const r = await shareImage(blob, `${fileBase}_Share_Card_${template}_${artTheme}.png`, { title: frameData.title, text: `${frameData.title} — made with Soundscape` });
+      log("album_exported", { format: `share_card_${template}`, outcome: r, memories: chosen.length, theme: artTheme });
+      if (r === "downloaded") toast("Saved the card — post it from your photos.");
+    } catch {
+      setError("That image couldn't be created on this device.");
+    } finally {
+      setBusyFrame(null);
+    }
+  };
+
   const exportHtml = () => {
     if (!html) return;
     downloadBlob(`${fileBase}_Soundscape_Album.html`, new Blob([html], { type: "text/html" }));
@@ -323,7 +342,8 @@ export function AlbumBuilder() {
                   <div className="grid gap-3">
                     <h3 className="album-label">Keep & share</h3>
                     <div className="flex flex-wrap gap-2">
-                      <Button onClick={exportHtml}><Icon name="download" className="h-4 w-4" /> Download album (HTML)</Button>
+                      <Button onClick={() => void shareCard()} disabled={busyFrame !== null}><Icon name="share" className="h-4 w-4" /> Share card</Button>
+                      <Button variant="secondary" onClick={exportHtml}><Icon name="download" className="h-4 w-4" /> Download album (HTML)</Button>
                       <Button variant="secondary" onClick={printPdf}>Print / Save as PDF</Button>
                     </div>
                     <div className="grid gap-2" role="group" aria-label="Download images">
@@ -350,7 +370,7 @@ export function AlbumBuilder() {
         </div>
       )}
 
-      <ProductInterest />
+      <KeepsakeOffers spec={{ tracks: chosen.length, template, theme: artTheme, notes: withNotes, photos: withPhotos }} />
     </div>
   );
 }
@@ -373,44 +393,5 @@ function TemplatePicker({ value, onChange, cards }: { value: CardTemplate; onCha
         </button>
       ))}
     </div>
-  );
-}
-
-/** Physical keepsakes only for now (digital editions and subscriptions are not offered in this beta). */
-const PRODUCTS = [
-  { id: "nfc_tag", name: "NFC Memory Tag", price: "₩9,900", unit: "per tag", body: "A physical tag that opens a chosen collection when tapped with a phone." },
-  { id: "printed_album", name: "Printed Memory Album", price: "from ₩19,900", unit: "", body: "Songs, places, photos and words, printed and bound." },
-];
-
-/** Proposed paid products. Interest is recorded; there is no checkout and nothing is charged. */
-export function ProductInterest() {
-  const { log } = useApp();
-  const [noted, setNoted] = useState<Set<string>>(new Set());
-  return (
-    <section className="mt-10" aria-labelledby="products-h">
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-        <h2 id="products-h" className="text-[24px]">Keep it as something more</h2>
-        <span className="meta">Proposed prices for the beta · payments are not enabled</span>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {PRODUCTS.map((p) => (
-          <Panel key={p.id} className="grid content-start gap-2 p-4">
-            <div className="flex items-start justify-between gap-2">
-              <b className="text-[15px]">{p.name}</b>
-              <span className="tag">Proposed</span>
-            </div>
-            <p className="text-[22px] font-semibold tracking-[-0.03em]">{p.price} <span className="text-[13px] font-normal text-muted">{p.unit}</span></p>
-            <p className="meta">{p.body}</p>
-            {noted.has(p.id) ? (
-              <p className="text-[13px] font-semibold text-ok" role="status">Interest noted — no order was created and nothing was charged.</p>
-            ) : (
-              <Button small variant="secondary" onClick={() => { log("premium_interest", { product: p.id }); setNoted((s) => new Set(s).add(p.id)); }}>
-                I&apos;d be interested (no order)
-              </Button>
-            )}
-          </Panel>
-        ))}
-      </div>
-    </section>
   );
 }

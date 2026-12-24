@@ -13,7 +13,10 @@ const key = (account: string) => `soundscape.sample.credits:${account}`;
 function read(account: string, now: Date): CreditWallet {
   try {
     const raw = globalThis.localStorage?.getItem(key(account));
-    if (raw) return JSON.parse(raw) as CreditWallet;
+    if (raw) {
+      const w = JSON.parse(raw) as CreditWallet;
+      return { ...w, bonusRemaining: w.bonusRemaining ?? 0, settlement: "preview" };
+    }
   } catch {
     /* unreadable or unavailable: start again */
   }
@@ -32,6 +35,7 @@ export function sampleRedeem(account: string, credits: number, label: string, no
   const next: CreditWallet = {
     ...w,
     balance: w.balance - credits,
+    bonusRemaining: (w.bonusRemaining ?? 0) + credits,
     history: [{ id: crypto.randomUUID(), at: now.toISOString(), kind: "redeemed", credits: -credits, label: `${label} · preview, not applied` }, ...w.history],
   };
   try {

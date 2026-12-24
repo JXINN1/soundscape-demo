@@ -1,0 +1,245 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * Business & growth upgrade, demo mode (Preview): the working ranking loop with simulated sample listeners,
+ * real-flow invites between two accounts of this browser, Soundscape Wrapped with a shareable card, keepsake
+ * waitlist and the partners page. Screenshots go to test-results/screens (6x_*).
+ */
+
+const KAIST = { latitude: 36.37112, longitude: 127.36488 };
+const SHOTS = "test-results/screens";
+const TILE_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP4/+/ffwAJ+wP9BUMwUQAAAABJRU5ErkJggg==", "base64");
+const PASSWORD = "listen-here-42";
+
+async function signUp(page: Page, id = `tester${Math.floor(Math.random() * 1e6)}`) {
+  await page.getByRole("tab", { name: "Create account" }).click();
+  await page.getByLabel("ID").fill(id);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByLabel("Confirm password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("tab", { name: "Create account" })).toHaveCount(0);
+  return id;
+}
+async function fresh(page: Page, start = "/explore/contributors") {
+  await page.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ body: TILE_PNG, contentType: "image/png", headers: { "access-control-allow-origin": "*" } }));
+  await page.route(/open\.spotify\.com/, (r) => r.abort());
+  await page.goto("/settings");
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    indexedDB.deleteDatabase("soundscape-photos");
+  });
+  await page.reload();
+  const id = await signUp(page);
+  await page.goto(start);
+  return id;
+}
+async function signOut(page: Page) {
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: "Sign out" }).last().click();
+  await expect(page.getByRole("tab", { name: "Sign in" })).toBeVisible();
+}
+async function saveMemory(page: Page, title: string, artist: string) {
+  await page.goto("/capture");
+  await page.getByRole("button", { name: "Choose a song" }).first().click();
+  await page.getByLabel("Song title").fill(title);
+  await page.getByLabel("Artist").fill(artist);
+  await page.getByRole("button", { name: /^Continue/ }).click();
+  await page.getByRole("group", { name: "How did this moment feel?" }).getByRole("button", { name: "Calm" }).click();
+  await page.getByRole("button", { name: /Save Soundmark/ }).click();
+  await expect(page.getByText(/Saved to My Archive/)).toBeVisible();
+}
+const settle = (page: Page) => expect(page.locator(".orb-ph")).toHaveCount(0, { timeout: 20_000 });
+const credits = (page: Page) => page.getByRole("region", { name: "My Credits" }).locator("p").first();
+
+test.describe("working ranking loop (Preview)", () => {
+  test.use({ geolocation: KAIST, permissions: ["geolocation"] });
+
+  test("Drop → sample listeners pick it up → points, rank and milestone move; credits become bonus recognitions", async ({ page }) => {
+    await fresh(page);
+    await expect(page.getByRole("button", { name: /^7th: .*\(you\), 3 points/ })).toBeVisible();
+    await expect(page.getByRole("list", { name: "How it works" })).toBeVisible();
+    await expect(page.getByLabel("This week's milestones")).toContainText("+1 C secured"); // 3 points
+    await expect(page.getByText(/You haven.t dropped a song yet/)).toBeVisible();
+
+    // leave a Drop from a fresh memory
+    await saveMemory(page, "Holocene", "Bon Iver");
+    await page.getByRole("button", { name: "Drop on the shared field" }).click();
+    const sheet = page.getByRole("dialog", { name: "Leave a Sound Drop" });
+    await sheet.getByLabel("Title").fill("Pond at dusk");
+    await sheet.getByRole("radio", { name: /Here, where this memory was saved/ }).check();
+    await sheet.getByLabel("Public place name").fill("Pond bench");
+    await sheet.getByRole("button", { name: "Preview what becomes public" }).click();
+    await sheet.getByRole("button", { name: "Publish Drop" }).click();
+    await expect(page.getByText("Dropped on the KAIST Shared Field")).toBeVisible();
+
+    // ten minutes later (test data: the Drop is moved back in time in this browser's store)
+    await page.evaluate(() => {
+      const key = "soundscape.demo.v3:" + localStorage.getItem("soundscape.demo.account");
+      const s = JSON.parse(localStorage.getItem(key)!);
+      s.drops[0].createdAt = new Date(Date.now() - 10 * 60_000).toISOString();
+      localStorage.setItem(key, JSON.stringify(s));
+    });
+    await page.goto("/explore/pickup");
+    const card = page.getByRole("link", { name: /Top Contributors/ });
+    await expect(card).toContainText(/\+\d new points?/); // since the last visit
+    await card.click();
+    const mine = page.getByRole("region", { name: "My Drops" }).or(page.locator("section[aria-labelledby='cb-mine-h']"));
+    await expect(mine.getByRole("link", { name: /Pond at dusk/ })).toBeVisible();
+    await expect(mine.locator(".cb-gain.is-on")).toHaveText(/^\+[2-5]/);
+    await expect(page.getByText("incl. sample listeners")).toBeVisible();
+    const me = page.getByRole("button", { name: /\(you\), \d+ points/ });
+    const label = (await me.getAttribute("aria-label"))!;
+    const pts = Number(label.match(/(\d+) points/)![1]);
+    expect(pts).toBeGreaterThanOrEqual(5);
+    expect(Number(label.match(/^(\d+)/)![1])).toBeLessThan(7); // moved up from #7
+    await expect(page.getByLabel("This week's milestones")).toContainText("+1 C secured");
+    await settle(page);
+    await page.screenshot({ path: `${SHOTS}/60_ranking_loop_390.png`, fullPage: true });
+
+    // spend credits on bonus recognitions
+    await expect(credits(page)).toContainText("25");
+    await page.getByRole("button", { name: "3 bonus recognitions for 3 credits" }).click();
+    await expect(credits(page)).toContainText("22");
+    await expect(page.getByRole("region", { name: "My Credits" })).toContainText("3 bonus recognitions ready");
+  });
+});
+
+test.describe("invite a friend (Preview, two accounts in this browser)", () => {
+  test.use({ geolocation: KAIST, permissions: ["geolocation"] });
+
+  test("friend signs up from the link, saves a first memory → both get +2 C once", async ({ page }) => {
+    const inviter = await fresh(page);
+    const link = (await page.getByLabel("Your invite link").textContent())!.trim();
+    expect(link).toMatch(/\/invite\/[a-z0-9]{8}$/);
+    await settle(page);
+    await page.getByRole("region", { name: "Invite a friend" }).or(page.locator(".invite-card")).first().scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${SHOTS}/61_invite_card_390.png` });
+    await signOut(page);
+
+    await page.goto("/" + link.split("/").slice(1).join("/"));
+    await expect(page.getByRole("note")).toContainText("A friend invited you");
+    await expect(page.getByRole("tab", { name: "Create account" })).toHaveAttribute("aria-selected", "true");
+    await page.screenshot({ path: `${SHOTS}/62_invite_signup_390.png` });
+    const friend = `friend${Math.floor(Math.random() * 1e5)}`;
+    await page.getByLabel("ID").fill(friend);
+    await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+    await page.getByLabel("Confirm password").fill(PASSWORD);
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expect(page.getByText("Invite applied.")).toBeVisible();
+    await saveMemory(page, "Ditto", "NewJeans");
+    await page.goto("/explore/contributors");
+    await expect(credits(page)).toContainText("27");
+    await expect(page.getByRole("region", { name: "My Credits" })).toContainText("Welcome bonus");
+    await page.reload();
+    await expect(credits(page)).toContainText("27"); // once
+
+    await signOut(page);
+    await page.getByLabel("ID").fill(inviter);
+    await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByRole("tab", { name: "Sign in" })).toHaveCount(0);
+    await page.goto("/explore/contributors");
+    await expect(credits(page)).toContainText("27");
+    await expect(page.getByRole("region", { name: "My Credits" })).toContainText("a friend saved their first memory");
+    await expect(page.locator(".invite-card")).toContainText("1 joined · 1 rewarded");
+    // the inviter can't use their own link
+    await page.goto("/" + link.split("/").slice(1).join("/"));
+    await expect(page.getByText(/That.s your own invite link/)).toBeVisible();
+  });
+});
+
+test.describe("Soundscape Wrapped", () => {
+  test("year story from my memories, shareable 1080×1920 card", async ({ page }) => {
+    await fresh(page, "/settings");
+    await page.evaluate(() => {
+      const key = "soundscape.demo.v3:" + localStorage.getItem("soundscape.demo.account");
+      const data = JSON.parse(localStorage.getItem(key) ?? "{}");
+      const y = new Date().getFullYear();
+      const t = (title: string, artist: string) => ({ title, artist, album: null, releaseDate: null, artworkUrl: null, songLink: null, spotifyUrl: null, appleMusicUrl: null, spotifyId: null, appleMusicId: null, isrc: null });
+      const rows: [string, string, string, string, number, number, number][] = [
+        ["Holocene", "Bon Iver", "calm", "Duck Pond", 2, 3, 23], ["Holocene", "Bon Iver", "calm", "Duck Pond", 3, 14, 22],
+        ["Spring Day", "BTS", "nostalgic", "Creative Learning Bldg (E11)", 3, 20, 18], ["Ditto", "NewJeans", "nostalgic", "KAIST Main Gate", 11, 1, 8],
+        ["Hype Boy", "NewJeans", "excited", "Sports Complex", 8, 9, 19], ["Rain", "Taeyeon", "sad", "Library (E9)", 10, 12, 23],
+        ["Love wins all", "IU", "romantic", "Tteul (Yard)", 5, 9, 21], ["Weightless", "Marconi Union", "calm", "Duck Pond", 11, 18, 23],
+      ];
+      data.soundmarks = rows.map(([title, artist, emotion, place, m, d, h], i) => {
+        const at = new Date(y, m, d, h, 15).toISOString();
+        return { id: `wr-${i}`, collection: "personal", captureSource: "manual", correctedFromRecognition: false, track: t(title, artist), memoryTitle: null,
+          capturedAt: at, timezone: "Asia/Seoul", location: { lat: 36.37, lng: 127.362 + i * 0.001, accuracy: 15, source: "device" }, placeLabel: place,
+          emotion, note: null, photoPath: null, pickup: null, identifiedAt: null, createdAt: at, updatedAt: at };
+      });
+      localStorage.setItem(key, JSON.stringify(data));
+    });
+    await page.goto("/wrapped");
+    const story = page.getByRole("region", { name: /Soundscape Wrapped \d{4}/ }).or(page.locator(".wr-story"));
+    await expect(page.getByRole("group", { name: /^1 of 6: Your year/ })).toBeVisible();
+    await expect(story.first()).toContainText("8 moments kept");
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: `${SHOTS}/63_wrapped_intro_390.png` });
+    await page.getByRole("button", { name: "Next", exact: true }).last().click();
+    await expect(page.getByRole("group", { name: /^2 of 6: Feelings/ })).toContainText("Mostly");
+    await expect(page.getByRole("group", { name: /^2 of 6/ })).toContainText("Calm");
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: `${SHOTS}/64_wrapped_feelings_390.png` });
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("group", { name: /^3 of 6: Song of the year/ })).toContainText("Holocene");
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("group", { name: /^4 of 6: Places/ })).toContainText("Duck Pond");
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: `${SHOTS}/65_wrapped_places_390.png` });
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    const last = page.getByRole("group", { name: /^6 of 6: Your listening persona/ });
+    await expect(last).toContainText("The Midnight Drifter");
+    await expect(last.getByRole("img", { name: /Wrapped \d{4} share card/ })).toBeVisible({ timeout: 20_000 });
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: `${SHOTS}/66_wrapped_persona_390.png` });
+    const [png] = await Promise.all([page.waitForEvent("download"), last.getByRole("button", { name: "Save image" }).click()]);
+    expect(png.suggestedFilename()).toMatch(/^Soundscape_Wrapped_\d{4}_(day|night)\.png$/);
+    await png.saveAs(`${SHOTS}/wrapped_card.png`);
+    // the Archive points to it
+    await page.goto("/archive");
+    if (new Date().getMonth() === 11) await expect(page.getByRole("link", { name: /Open your Soundscape Wrapped/ })).toBeVisible();
+  });
+});
+
+test.describe("keepsakes and partners", () => {
+  test("waitlist with real positions; partners page with place insights and offers", async ({ page }) => {
+    await fresh(page, "/products");
+    const album = page.getByRole("article", { name: "Printed Memory Album" });
+    await expect(album).toContainText("₩19,900");
+    await expect(album).toContainText("Be the first on the waitlist.");
+    await album.getByRole("button", { name: "Join the waitlist" }).click();
+    await expect(album.getByRole("status")).toHaveText("You're #1 on the waitlist");
+    await expect(album).toContainText("1 listener waiting");
+    await page.screenshot({ path: `${SHOTS}/67_keepsakes_390.png`, fullPage: true });
+    await page.reload();
+    await expect(page.getByRole("article", { name: "Printed Memory Album" }).getByRole("status")).toHaveText("You're #1 on the waitlist");
+
+    await page.goto("/partners");
+    await expect(page.getByRole("heading", { level: 1, name: "Be part of the music people keep." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Place Insights — a live sample" })).toBeVisible();
+    await expect(page.locator(".pt-place").first()).toBeVisible();
+    await expect(page.getByText(/insights unlock at 3 listeners/).first()).toBeVisible();
+    const featured = page.getByRole("article", { name: "Featured Pick" });
+    await featured.getByRole("button", { name: "Register interest" }).click();
+    await expect(featured.getByRole("status")).toHaveText("You're #1 on the waitlist");
+    await expect(page.locator(".pt-stats")).toContainText("On keepsake waitlists");
+    await settle(page);
+    await page.screenshot({ path: `${SHOTS}/68_partners_390.png`, fullPage: true });
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.screenshot({ path: `${SHOTS}/69_partners_1440.png`, fullPage: true });
+  });
+});
+
+test.describe("desktop", () => {
+  test("ranking v2 and Wrapped at 1440", async ({ page }) => {
+    await fresh(page);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await expect(page.getByRole("button", { name: /^1st place: / })).toBeVisible();
+    await settle(page);
+    await page.screenshot({ path: `${SHOTS}/70_ranking_v2_1440.png`, fullPage: true });
+  });
+});

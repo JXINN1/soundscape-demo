@@ -287,6 +287,8 @@ export interface RecognitionStatus {
   dailyUsed: number;
   dailyCap: number;
   globalAvailable: boolean;
+  /** bonus recognitions redeemed from credits and not used yet (0008) */
+  bonusRemaining?: number;
 }
 
 export const NOTE_MAX = 200;
