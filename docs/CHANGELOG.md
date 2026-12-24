@@ -1,5 +1,43 @@
 # Changelog
 
+## business & growth upgrade: working credits, invites, Wrapped, keepsakes, partners — 2026-12-24
+
+**Top Contributors — now a working system** (migration **0008**)
+- Credits are real in live mode: closed weeks/months/years settle automatically (idempotent ledger) — top three as
+  before plus **weekly milestones for everyone** (3 points → +1 C, 10 → +2 C). Spend credits on **bonus song
+  recognitions** (1, 3, 5 or 10), used only after your own daily/monthly limit and never past the beta's global
+  budget. Settings shows the bonus left.
+- Board v2: a 4-step "how it works" strip, milestone track, **My Drops** (each Drop's points this period and in
+  total, "Leave a Drop"), wallet with bonus recognitions ready, invite card. The Pick up card shows **"+N new points"**
+  since your last visit and the gap to your next milestone.
+- Preview (demo): labelled sample listeners pick up your own Drops over the first minutes, so Drop → points → rank →
+  milestone can be tried end to end; redemption stays simulated.
+
+**Invite a friend** — `/invite/<code>` opens the sign-up with a welcome note; after the friend's first memory both
+get +2 C (one invite per new account, ≤14 days old; inviter max 10). Share sheet or copy. On the board and in Settings.
+
+**Soundscape Wrapped** (`/wrapped`, Archive banner in Dec–mid Jan) — a 6-slide year story from your own memories:
+moments/songs/places/days, main feeling and mix, song and artist of the year, top place and month-by-month chart,
+your music on the map (Drops, listeners who kept them, rank, credits), and a listening persona ("The Midnight
+Drifter"). A 1080×1920 card to **share** (phone share sheet) or save.
+
+**Sharing** — the album's share card can go straight to the share sheet (Instagram Stories, KakaoTalk…), with a
+download fallback.
+
+**Keepsakes & partners** (business model)
+- "Keep it as something more" is now a real **waitlist** (NFC Memory Tag ₩9,900, Printed Memory Album from ₩19,900):
+  your position and honest counts; from the album it records what you'd print (tracks, edition, theme). No orders,
+  no payments.
+- **`/partners` — Soundscape for places**: value for cafés/venues/events, live field numbers, **Place Insights** from
+  public Drops (shown only from 3 distinct listeners at a place), partner offers with waitlist (Featured Pick
+  ₩49,000/mo, Place Insights ₩29,000/mo, Campus & Event custom), and the growth loop + revenue streams.
+
+Fixed: a date-dependent chart test (fixture times now pinned).
+Verified here: typecheck; 195 unit/SQL tests (new: settlement once, milestones, redemption + bonus quota, global
+budget, invites, waitlist privacy, Wrapped, insights floor, Preview simulation); live sentinel build + secret scan
+(45 files, none found); seed validation; 42 e2e (new: ranking loop, invite between two accounts, Wrapped, waitlist,
+partners). Screenshots in `docs/screenshots/2026-12-24/`. Not run against a real Supabase project here.
+
 ## sample-ranking switch for the live site — 2026-12-07
 
 - `NEXT_PUBLIC_RANKING_SAMPLE=1` (Vercel env, Production) makes the **live** site show the same labelled sample

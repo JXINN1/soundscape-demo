@@ -8,7 +8,8 @@ import type {
   RecognitionStatus, ReportReason, Soundmark, SoundmarkPatch, UsageState,
 } from "@/lib/domain/types";
 import type { ChartsQuery, FieldCharts } from "@/lib/discovery/rankings";
-import type { BoardContributor, BoardPeriod, ContributorBoard, CreditWallet, RewardEntry } from "@/lib/discovery/contributors";
+import type { BoardContributor, BoardPeriod, ContributorBoard, CreditWallet, DropPerformance, InviteAcceptStatus, InviteInfo, RewardEntry } from "@/lib/discovery/contributors";
+import type { WaitlistProduct, WaitlistState } from "@/lib/business/catalog";
 import { uuid } from "./demoRepo";
 import { sampleNearby } from "./sampleField";
 import {
@@ -191,7 +192,23 @@ const FRIENDLY: [RegExp, string, string][] = [
   [/invalid_soundmarks/, "invalid_soundmarks", "Some selected memories are no longer available. Refresh and try again."],
   [/playlist_cannot_be_empty/, "invalid", "A playlist needs at least one memory."],
   [/not_found/, "not_found", "This item no longer exists."],
+  [/insufficient_credits/, "insufficient_credits", "Not enough credits for this reward."],
+  [/credits_paused/, "credits_paused", "Credits are paused for maintenance. Your balance is safe — try again later."],
+  [/not_registered/, "not_registered", "Create a Soundscape ID (sign up) to earn and use credits."],
+  [/invalid_amount/, "invalid", "Choose a reward first."],
+  [/function public\.(my_credit_wallet|redeem_credits|my_invite_code|accept_invite|my_contributor_drops|waitlist_state|join_waitlist)/, "not_configured", "This feature needs the latest database update (migration 0008)."],
 ];
+
+function liveWallet(data: unknown): CreditWallet {
+  const w = data as { balance: number; history: RewardEntry[]; bonusRemaining: number; settlement: "live" | "paused"; registered: boolean };
+  return {
+    balance: w.balance ?? 0,
+    pending: 0,
+    settlement: w.registered === false ? "guest" : w.settlement ?? "live",
+    history: w.history ?? [],
+    bonusRemaining: w.bonusRemaining ?? 0,
+  };
+}
 
 function fail(fallbackCode: string, fallback: string, cause?: { message?: string } | null): never {
   const msg = cause?.message ?? "";
@@ -495,30 +512,83 @@ export class LiveRepository implements Repository {
     };
   }
 
-  /** field_contributor_board (migration 0007): real pickups only; credits are shown as pending (no settlement yet). */
+  /** field_contributor_board (0007) + my_credit_wallet (0008: settles closed periods, real balance). */
   async contributorBoard(fieldKey: string, period: BoardPeriod): Promise<ContributorBoard> {
     if (RANKING_SAMPLE) {
       const acc = await this.currentAccount();
       return sampleBoard(period, acc?.userId ?? "guest", acc?.username ?? "you");
     }
-    const { data, error } = await this.sb.rpc("field_contributor_board", { p_field_key: fieldKey, p_period: period });
+    const [boardRes, wallet] = await Promise.all([
+      this.sb.rpc("field_contributor_board", { p_field_key: fieldKey, p_period: period }),
+      this.creditWallet(fieldKey),
+    ]);
+    const { data, error } = boardRes;
     if (error) fail("load_failed", "Couldn't load the contributor ranking.", error);
     type Row = Omit<BoardContributor, "emotion"> & { emotion: string | null };
     const b = data as { start: string; end: string; rows: Row[]; me: (Omit<Row, "rank"> & { rank: number | null }) | null; previousWinners: Row[]; rewards: RewardEntry[] };
     const row = <T extends { emotion: string | null }>(r: T) => ({ ...r, emotion: normalizeEmotion(r.emotion) });
-    const rewards = b.rewards ?? [];
     return {
       source: "live", period, start: b.start, end: b.end,
       rows: (b.rows ?? []).map(row),
       me: b.me ? row(b.me) : null,
       previousWinners: (b.previousWinners ?? []).map(row),
-      wallet: { balance: 0, pending: rewards.reduce((n, r) => n + r.credits, 0), settlement: "disabled", history: rewards },
+      wallet,
     };
   }
 
-  async redeemCredits(credits: number, label: string): Promise<CreditWallet> {
-    if (RANKING_SAMPLE) return sampleRedeem((await this.currentAccount())?.userId ?? "guest", credits, label);
-    throw new RepoError("redemption_disabled", "Credit redemption isn't available yet in this beta.");
+  /** Real wallet; guests and databases without 0008 get an empty one (never an error on the board). */
+  private async creditWallet(fieldKey: string): Promise<CreditWallet> {
+    const guest: CreditWallet = { balance: 0, pending: 0, settlement: "guest", history: [], bonusRemaining: 0 };
+    if (!(await this.currentAccount())) return guest;
+    const { data, error } = await this.sb.rpc("my_credit_wallet", { p_field_key: fieldKey });
+    if (error) return { ...guest, settlement: "paused" };
+    return liveWallet(data);
+  }
+
+  async redeemCredits(credits: number): Promise<CreditWallet> {
+    if (RANKING_SAMPLE) return sampleRedeem((await this.currentAccount())?.userId ?? "guest", credits, `${credits} bonus recognitions`);
+    const { data, error } = await this.sb.rpc("redeem_credits", { p_credits: credits, p_request_id: crypto.randomUUID() });
+    if (error) fail("redeem_failed", "Couldn't redeem your credits. Try again.", error);
+    return liveWallet(data);
+  }
+
+  async myContributorDrops(fieldKey: string, period: BoardPeriod): Promise<DropPerformance[]> {
+    if (RANKING_SAMPLE || !(await this.currentAccount())) return [];
+    const { data, error } = await this.sb.rpc("my_contributor_drops", { p_field_key: fieldKey, p_period: period });
+    if (error) return [];
+    return ((data ?? []) as (Omit<DropPerformance, "emotion"> & { emotion: string | null })[]).map((d) => ({ ...d, emotion: normalizeEmotion(d.emotion) }));
+  }
+
+  async inviteInfo(): Promise<InviteInfo | null> {
+    if (!(await this.currentAccount())) return null;
+    const { data, error } = await this.sb.rpc("my_invite_code");
+    if (error) fail("invite_failed", "Couldn't load your invite link.", error);
+    return { ...(data as Omit<InviteInfo, "source">), source: "live" };
+  }
+
+  async acceptInvite(code: string): Promise<InviteAcceptStatus> {
+    const { data, error } = await this.sb.rpc("accept_invite", { p_code: code });
+    if (error) fail("invite_failed", "Couldn't use this invite.", error);
+    return (data as { status: InviteAcceptStatus }).status;
+  }
+
+  async waitlist(): Promise<WaitlistState> {
+    const { data, error } = await this.sb.rpc("waitlist_state");
+    if (error) return { counts: {}, mine: {}, source: "live" };
+    return { ...(data as Omit<WaitlistState, "source">), source: "live" };
+  }
+
+  async joinWaitlist(product: WaitlistProduct, note: string | null = null, spec: Record<string, string | number | boolean> = {}): Promise<WaitlistState> {
+    await this.ensureSession();
+    const { data, error } = await this.sb.rpc("join_waitlist", { p_product: product, p_note: note, p_spec: spec });
+    if (error) fail("waitlist_failed", "Couldn't join the waitlist. Try again.", error);
+    return { ...(data as Omit<WaitlistState, "source">), source: "live" };
+  }
+
+  async leaveWaitlist(product: WaitlistProduct): Promise<WaitlistState> {
+    const { data, error } = await this.sb.rpc("leave_waitlist", { p_product: product });
+    if (error) fail("waitlist_failed", "Couldn't update the waitlist.", error);
+    return { ...(data as Omit<WaitlistState, "source">), source: "live" };
   }
 
   /** Server-ingested: /api/activity validates a signed visitor cookie and calls record_listen_event with a server secret. */

@@ -7,11 +7,14 @@
  *    guest sessions and curated starter songs never count. Computed from pickup_facts; contributors are shown by
  *    their opaque public handle and their latest public alias.
  *  - Periods are calendar weeks (Mon–Sun), months and years in Asia/Seoul time.
- *  - After a period closes, the top three earn Credits (table below). 1 Credit = 1 bonus music recognition.
- *    Production settlement and redemption are disabled in this release: live earnings are shown as pending.
+ *  - After a period closes, the top three earn Credits (table below); every listener also earns weekly milestone
+ *    credits (3 points → +1, 10 points → +2). Invites: +2 each once a friend saves a first memory.
+ *    1 Credit = 1 bonus music recognition, spent only after the listener's own daily/monthly cap (never past the
+ *    beta's global budget). Live: settled automatically by my_credit_wallet (migration 0008), redeemed for real.
  *
  * The Preview (demo mode) shows a preset leaderboard — fictional contributors, clearly labelled — like the
- * starter songs preset the map. It never touches Supabase, real metrics or recognition balances.
+ * starter songs preset the map, and simulates sample listeners picking up your own Drops so the loop can be tried.
+ * It never touches Supabase, real metrics or recognition balances.
  */
 import type { Emotion } from "@/lib/domain/types";
 
@@ -46,20 +49,66 @@ export interface BoardContributor {
   isMe?: boolean;
 }
 
+/** Weekly milestone credits for everyone (cumulative): reach the points, earn the credits when the week closes. */
+export const WEEKLY_MILESTONES: { points: number; credits: number }[] = [
+  { points: 3, credits: 1 },
+  { points: 10, credits: 2 },
+];
+/** Credits each side gets when an invited friend saves their first memory. */
+export const INVITE_REWARD = 2;
+export const REDEEM_AMOUNTS = [1, 3, 5, 10] as const;
+
 export interface RewardEntry {
   id: string;
   at: string;
   kind: "earned" | "pending" | "redeemed";
+  /** where it came from (live ledger) */
+  source?: "rank" | "milestone" | "invite" | "redeem";
   credits: number;
   label: string;
 }
 
 export interface CreditWallet {
   balance: number;
-  /** earned but not settled (live: settlement disabled in this release) */
+  /** earned but not settled yet (e.g. this week's milestones, shown at reset) */
   pending: number;
-  settlement: "enabled" | "disabled";
+  /** live = settled + redeemable for real · preview = simulated in this browser · paused = settlement switched off · guest = sign in to earn */
+  settlement: "live" | "preview" | "paused" | "guest";
   history: RewardEntry[];
+  /** bonus recognitions redeemed and not used yet */
+  bonusRemaining: number;
+}
+
+/** One of my own community Drops with the points it earned. */
+export interface DropPerformance {
+  dropId: string;
+  title: string;
+  placeName: string;
+  emotion: Emotion | null;
+  createdAt: string;
+  status: "published" | "withdrawn";
+  periodPoints: number;
+  totalPoints: number;
+  /** preview: points come from simulated sample listeners */
+  simulated?: boolean;
+}
+
+export interface InviteInfo {
+  code: string;
+  /** friends who joined with the code / of whom rewarded (saved a first memory) */
+  joined: number;
+  rewarded: number;
+  rewardCredits: number;
+  maxRewarded: number;
+  source: "live" | "preview";
+}
+export type InviteAcceptStatus = "accepted" | "unknown_code" | "own_code" | "already_invited" | "not_new";
+
+/** Milestone progress for a week's points: credits secured so far and the next step. */
+export function milestoneProgress(points: number) {
+  const reached = WEEKLY_MILESTONES.filter((m) => points >= m.points);
+  const next = WEEKLY_MILESTONES.find((m) => points < m.points) ?? null;
+  return { earned: reached.reduce((n, m) => n + m.credits, 0), next, gap: next ? next.points - points : 0 };
 }
 
 export interface ContributorSong {
@@ -71,6 +120,8 @@ export interface ContributorSong {
 
 export interface ContributorBoard {
   source: "live" | "preview";
+  /** preview: some of the listener's points come from simulated sample listeners */
+  simulated?: boolean;
   period: BoardPeriod;
   start: string;
   end: string;
@@ -226,18 +277,29 @@ const PREVIEW_PREVIOUS: Record<BoardPeriod, [number, number][]> = {
   year: [], // the beta's first year: no earlier year to show
 };
 
-export function previewRows(period: BoardPeriod, myName: string): BoardContributor[] {
-  return PREVIEW_TABLES[period].map(([i, points, drops, pickupsReceived, collectors], r) => {
+/** The listener's own additions in the Preview: simulated sample listeners picking up their Drops. */
+export interface PreviewBoost { points: number; drops: number; pickupsReceived: number; collectors: number }
+const NO_BOOST: PreviewBoost = { points: 0, drops: 0, pickupsReceived: 0, collectors: 0 };
+
+export function previewRows(period: BoardPeriod, myName: string, boost: PreviewBoost = NO_BOOST): BoardContributor[] {
+  const rows = PREVIEW_TABLES[period].map(([i, points, drops, pickupsReceived, collectors], idx) => {
     const f = i >= 0 ? PREVIEW_CONTRIBUTORS[i] : null;
     return {
-      rank: r + 1,
+      rank: 0,
       contributorId: f ? f.id : PREVIEW_ME_ID,
       displayName: f ? f.alias : myName,
-      points, drops, pickupsReceived, collectors,
-      emotion: f ? f.emotion : "calm",
+      points: f ? points : points + boost.points,
+      drops: f ? drops : drops + boost.drops,
+      pickupsReceived: f ? pickupsReceived : pickupsReceived + boost.pickupsReceived,
+      collectors: f ? collectors : collectors + boost.collectors,
+      emotion: f ? f.emotion : ("calm" as const),
       isMe: !f,
+      // ties keep the preset order; once the listener's own points move them, they reached it last
+      order: !f && boost.points > 0 ? Number.MAX_SAFE_INTEGER : idx,
     };
   });
+  rows.sort((a, b) => b.points - a.points || b.collectors - a.collectors || a.order - b.order);
+  return rows.map(({ order: _o, ...r }, k) => ({ ...r, rank: k + 1 }));
 }
 
 export function previewPrevious(period: BoardPeriod): BoardContributor[] {
@@ -265,12 +327,12 @@ export function previewWalletStart(now: Date = new Date()): CreditWallet {
     { id: "pv-e2", at: endOf("week", wk(6)), kind: "earned", credits: 5, label: `Weekly · 2nd place · ${periodLabel("week", wk(6))}` },
     { id: "pv-e1", at: endOf("week", wk(9)), kind: "earned", credits: 10, label: `Weekly · 1st place · ${periodLabel("week", wk(9))}` },
   ];
-  return { balance: 25, pending: 0, settlement: "enabled", history };
+  return { balance: 25, pending: 0, settlement: "preview", history, bonusRemaining: 0 };
 }
 
-export function previewBoard(period: BoardPeriod, myName: string, wallet: CreditWallet, now: Date = new Date()): ContributorBoard {
+export function previewBoard(period: BoardPeriod, myName: string, wallet: CreditWallet, now: Date = new Date(), boost: PreviewBoost = NO_BOOST): ContributorBoard {
   const { start, end } = periodBounds(period, now);
-  const rows = previewRows(period, myName);
+  const rows = previewRows(period, myName, boost);
   const meRow = rows.find((r) => r.isMe)!;
   return {
     source: "preview",

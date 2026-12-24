@@ -4,16 +4,18 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  BOARD_PERIODS, PERIOD_REWARDS, periodLabel, pointsToNext, resetLabel, timeLeft, UPCOMING_REWARDS,
-  type BoardContributor, type BoardPeriod, type ContributorBoard, type ContributorSong, type CreditWallet,
+  BOARD_PERIODS, INVITE_REWARD, milestoneProgress, PERIOD_REWARDS, periodLabel, pointsToNext, REDEEM_AMOUNTS, resetLabel,
+  timeLeft, UPCOMING_REWARDS, WEEKLY_MILESTONES,
+  type BoardContributor, type BoardPeriod, type ContributorBoard, type ContributorSong, type CreditWallet, type DropPerformance,
 } from "@/lib/discovery/contributors";
 import { emotionLabel } from "@/lib/domain/emotions";
 import { core, moodKey, type Depth } from "@/lib/mood/rules";
 import { RepoError } from "@/lib/repo/types";
 import { useApp } from "../AppProvider";
+import { InviteCard } from "../growth/InviteCard";
 import { Sheet } from "../Sheet";
 import { TrackList } from "../tracks/TrackList";
-import { BackButton, Button, cx, Icon, Notice, Orb, SongArt, Spinner } from "../ui";
+import { BackButton, Button, ButtonLink, cx, Icon, Notice, Orb, SongArt, Spinner } from "../ui";
 import { useField } from "./FieldData";
 import { goBack } from "./scrollMemory";
 
@@ -44,6 +46,38 @@ export function useContributorBoard(period: BoardPeriod) {
   return { board, error, reload: load, setBoard };
 }
 
+function useMyDrops(period: BoardPeriod, refreshKey: unknown) {
+  const { repo, account } = useApp();
+  const field = useField();
+  const [drops, setDrops] = useState<DropPerformance[] | null>(null);
+  useEffect(() => {
+    if (!repo) return;
+    let live = true;
+    repo.myContributorDrops(field.fieldKey, period).then((d) => live && setDrops(d)).catch(() => live && setDrops([]));
+    return () => {
+      live = false;
+    };
+  }, [repo, field.fieldKey, period, account?.userId, refreshKey]);
+  return drops;
+}
+
+/** Weekly points the listener had when they last opened the ranking (per account, this browser). */
+const SEEN_KEY = (user: string | undefined) => `soundscape.board.seen:${user ?? "guest"}`;
+function readSeen(user: string | undefined): { week: string; points: number } | null {
+  try {
+    return JSON.parse(localStorage.getItem(SEEN_KEY(user)) ?? "null");
+  } catch {
+    return null;
+  }
+}
+function writeSeen(user: string | undefined, week: string, points: number) {
+  try {
+    localStorage.setItem(SEEN_KEY(user), JSON.stringify({ week, points }));
+  } catch {
+    /* private mode */
+  }
+}
+
 /* ---------- avatar ---------- */
 
 /** Mood avatar: the contributor's feeling as an orb, with their initial. Deeper shade for the podium. */
@@ -59,20 +93,28 @@ export function ContributorAvatar({ c, size = 40, depth = 3 }: { c: Pick<BoardCo
 
 /* ---------- Pick up page card ---------- */
 
-/** Compact entry on the Pick up page: rank + credits → /explore/contributors (keeps the Pick up URL for Back). */
+/** Compact entry on the Pick up page: rank, credits and new points since the last visit → /explore/contributors. */
 export function TopContributorsCard() {
+  const { account } = useApp();
   const { board } = useContributorBoard("week");
   const leader = board?.rows[0] ?? null;
   const me = board?.me ?? null;
+  const [seen, setSeen] = useState<{ week: string; points: number } | null>(null);
+  useEffect(() => setSeen(readSeen(account?.userId)), [account?.userId]);
+  const fresh = board && me && seen && seen.week === board.start ? Math.max(0, me.points - seen.points) : board && me && seen && seen.week !== board.start ? me.points : 0;
+  const ms = me ? milestoneProgress(me.points) : null;
   return (
-    <Link href="/explore/contributors" className="cb-card" aria-label="Top Contributors — open the ranking">
+    <Link href="/explore/contributors" className="cb-card" aria-label={`Top Contributors — open the ranking${fresh ? ` (${plural(fresh, "new point")})` : ""}`}>
       <span className="cb-card-trophy" aria-hidden><Icon name="trophy" className="h-6 w-6" /></span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
           <b className="text-[15.5px] tracking-[-0.01em]">Top Contributors</b>
           {board?.source === "preview" && <span className="cb-preview-tag">Preview</span>}
+          {fresh > 0 && <span className="cb-new" role="status">+{fresh} new {fresh === 1 ? "point" : "points"}</span>}
         </span>
-        <span className="block truncate text-[12.5px] text-muted">Share music. Earn credits. Make an impact.</span>
+        <span className="block truncate text-[12.5px] text-muted">
+          {ms?.next ? `${plural(ms.gap, "point")} to your next +${ms.next.credits} C this week` : "Share music. Earn credits. Make an impact."}
+        </span>
         <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]">
           <span className="mono"><span className="text-muted">My rank</span> <b>{!board ? "…" : me?.rank ? `#${me.rank}` : "—"}</b></span>
           <span className="mono"><span className="text-muted">Credits</span> <b>{!board ? "…" : `${board.wallet.balance} C`}</b></span>
@@ -88,12 +130,17 @@ export function TopContributorsCard() {
 
 export function ContributorBoardPage() {
   const router = useRouter();
-  const { log } = useApp();
+  const { log, account } = useApp();
   const [period, setPeriod] = useState<BoardPeriod>("week");
   const { board, error, setBoard } = useContributorBoard(period);
+  const myDrops = useMyDrops(period, board?.wallet.balance);
   const [detail, setDetail] = useState<BoardContributor | null>(null);
 
   useEffect(() => log("place_opened", { from: "contributors" }), [log]);
+  // remember this week's points so the Pick up card can say what's new next time
+  useEffect(() => {
+    if (board && board.period === "week" && board.me) writeSeen(account?.userId, board.start, board.me.points);
+  }, [board, account?.userId]);
 
   // Back to the Pick up view the person came from (its URL holds search, feeling, place and list), else Pick up
   const back = () => goBack(router, "/explore/pickup");
@@ -112,6 +159,13 @@ export function ContributorBoardPage() {
           <p className="mt-1 text-[14px] text-muted">Share music. Earn credits. Make an impact.</p>
         </div>
       </header>
+
+      <ol className="cb-loop" aria-label="How it works">
+        <li><span><b>Drop</b> a song at a place</span></li>
+        <li><span>Others <b>pick it up</b> · 1 point each</span></li>
+        <li><span><b>Rank</b> & milestones</span></li>
+        <li><span><b>Credits</b> = extra song recognitions</span></li>
+      </ol>
 
       <div className="cb-tabs" role="tablist" aria-label="Ranking period">
         {BOARD_PERIODS.map((p) => (
@@ -135,6 +189,7 @@ export function ContributorBoardPage() {
             </p>
             <Podium rows={board.rows.slice(0, 3)} period={period} onOpen={setDetail} />
             <MyRank board={board} />
+            <MyDrops drops={myDrops} board={board} />
             <section aria-labelledby="cb-list-h" className="grid gap-2">
               <h2 id="cb-list-h" className="cb-h2">Ranking</h2>
               {board.rows.length === 0 ? (
@@ -165,6 +220,7 @@ export function ContributorBoardPage() {
           </div>
           <aside className="grid min-w-0 content-start gap-5">
             <Wallet board={board} onWallet={(w) => setBoard({ ...board, wallet: w })} />
+            <InviteCard compact />
             <Rewards period={period} />
             <HowItWorks />
           </aside>
@@ -192,7 +248,7 @@ function Podium({ rows, period, onOpen }: { rows: BoardContributor[]; period: Bo
             <span className="cb-step-who">
               {r.rank === 1 && <span className="cb-crown" aria-hidden><Icon name="trophy" className="h-5 w-5" /></span>}
               <ContributorAvatar c={r} size={r.rank === 1 ? 76 : 58} depth={4} />
-              <b className="mt-1.5 block max-w-full truncate text-[13.5px]">{nameOf(r)}</b>
+              <b className="mt-1.5 block max-w-full truncate text-[13.5px]">{nameOf(r)}{r.isMe && <span className="cb-you">You</span>}</b>
               <span className="mono text-[12px] text-muted">{r.points} pts</span>
             </span>
             <span className="cb-step-block">
@@ -206,7 +262,7 @@ function Podium({ rows, period, onOpen }: { rows: BoardContributor[]; period: Bo
   );
 }
 
-/* ---------- my rank ---------- */
+/* ---------- my rank + weekly milestones ---------- */
 
 function MyRank({ board }: { board: ContributorBoard }) {
   const me = board.me;
@@ -222,6 +278,7 @@ function MyRank({ board }: { board: ContributorBoard }) {
           <h2 id="cb-me-h" className="mono text-[11px] uppercase tracking-[0.1em] text-muted">My rank</h2>
           <p className="text-[22px] font-semibold tracking-[-0.02em]">{me.rank ? `#${me.rank}` : "Not ranked yet"} <span className="text-[14px] font-normal text-muted">· {plural(me.points, "point")}</span></p>
         </div>
+        {board.simulated && <span className="cb-sim" title="In the Preview, sample listeners pick up your Drops">incl. sample listeners</span>}
       </div>
       <div className="cb-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Progress to the next rank">
         <span style={{ width: `${pct}%` }} />
@@ -231,6 +288,7 @@ function MyRank({ board }: { board: ContributorBoard }) {
           : next ? <>{plural(next.gap, "more point")} to reach <b>#{next.target}</b>{next.target <= 3 ? ` and earn ${PERIOD_REWARDS[board.period][next.target - 1]} credits` : ""}.</>
           : "Drop a song — when another listener picks it up you earn your first point."}
       </p>
+      {board.period === "week" && <Milestones points={me.points} />}
       <dl className="cb-stats">
         <div><dt>Drops</dt><dd>{me.drops}</dd></div>
         <div><dt>Pickups</dt><dd>{me.pickupsReceived}</dd></div>
@@ -240,24 +298,82 @@ function MyRank({ board }: { board: ContributorBoard }) {
   );
 }
 
-/* ---------- wallet ---------- */
+/** Weekly milestones everyone can reach (paid when the week closes). */
+function Milestones({ points }: { points: number }) {
+  const max = WEEKLY_MILESTONES[WEEKLY_MILESTONES.length - 1].points;
+  const p = milestoneProgress(points);
+  return (
+    <div className="cb-ms" aria-label="This week's milestones">
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="mono text-[11px] uppercase tracking-[0.1em] text-muted">This week&apos;s milestones</h3>
+        <span className="mono text-[12px]">{p.earned > 0 ? <><b>+{p.earned} C</b> secured</> : "none yet"}</span>
+      </div>
+      <div className="cb-ms-track" role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.min(points, max)} aria-label="Points toward the weekly milestones">
+        <span className="cb-ms-fill" style={{ width: `${Math.min(100, (points / max) * 100)}%` }} />
+        {WEEKLY_MILESTONES.map((m) => (
+          <span key={m.points} className={cx("cb-ms-stop", points >= m.points && "is-on")} style={{ left: `${(m.points / max) * 100}%` }}>
+            <span className="cb-ms-dot" />
+            <span className="cb-ms-lbl mono">{m.points} pts · +{m.credits} C</span>
+          </span>
+        ))}
+      </div>
+      <p className="text-[12px] text-muted">{p.next ? `${plural(p.gap, "point")} to +${p.next.credits} C.` : "Every milestone reached this week."} Paid when the week resets — rank rewards come on top.</p>
+    </div>
+  );
+}
 
-const REDEEM_OPTIONS = [
-  { credits: 1, label: "1 bonus recognition" },
-  { credits: 5, label: "5 bonus recognitions" },
-];
+/* ---------- my Drops ---------- */
+
+function MyDrops({ drops, board }: { drops: DropPerformance[] | null; board: ContributorBoard }) {
+  const noun = BOARD_PERIODS.find((p) => p.id === board.period)!.noun;
+  const shown = (drops ?? []).filter((d) => d.status === "published" || d.periodPoints > 0).slice(0, 6);
+  return (
+    <section aria-labelledby="cb-mine-h" className="grid gap-2">
+      <div className="flex items-end justify-between gap-2">
+        <h2 id="cb-mine-h" className="cb-h2">My Drops</h2>
+        <ButtonLink href="/capture" small variant="secondary">Leave a Drop</ButtonLink>
+      </div>
+      {drops === null ? (
+        <p className="meta">Loading your Drops…</p>
+      ) : shown.length === 0 ? (
+        <div className="cb-empty-drop">
+          <Icon name="pin" className="h-5 w-5 shrink-0" />
+          <p className="text-[13px]">You haven&apos;t dropped a song yet. Capture a moment, then <b>Share as a Drop</b> — every listener who keeps it gives you a point.</p>
+        </div>
+      ) : (
+        <ul className="grid gap-1.5">
+          {shown.map((d) => (
+            <li key={d.dropId}>
+              <Link href={`/drop/${d.dropId}`} className="cb-mydrop" style={{ ["--tone" as string]: core(moodKey(d.emotion), 2) }}>
+                <Orb emotion={d.emotion} depth={3} size={36} />
+                <span className="min-w-0 flex-1">
+                  <b className="block truncate text-[14px]">{d.title}</b>
+                  <span className="block truncate text-[12px] text-muted">{d.placeName}{d.status === "withdrawn" ? " · withdrawn" : ""} · {plural(d.totalPoints, "point")} in total</span>
+                </span>
+                <span className={cx("cb-gain mono", d.periodPoints > 0 && "is-on")}>+{d.periodPoints}<span className="sr-only"> points this {noun}</span></span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {drops?.some((d) => d.simulated) && <p className="meta">Preview: sample listeners pick up your Drops over the first minutes so you can watch points come in. Live, only real listeners count.</p>}
+    </section>
+  );
+}
+
+/* ---------- wallet ---------- */
 
 function Wallet({ board, onWallet }: { board: ContributorBoard; onWallet: (w: CreditWallet) => void }) {
   const { repo, toast } = useApp();
   const w = board.wallet;
   const [busy, setBusy] = useState<number | null>(null);
-  const live = w.settlement === "disabled";
-  const redeem = async (credits: number, label: string) => {
+  const preview = w.settlement === "preview";
+  const redeem = async (credits: number) => {
     if (!repo) return;
     setBusy(credits);
     try {
-      onWallet(await repo.redeemCredits(credits, label));
-      toast(`Redeemed ${credits} C — preview only, nothing was applied.`);
+      onWallet(await repo.redeemCredits(credits, `${credits} bonus ${credits === 1 ? "recognition" : "recognitions"}`));
+      toast(preview ? `Redeemed ${credits} C — Preview only, your real limits don't change.` : `+${credits} bonus song ${credits === 1 ? "recognition" : "recognitions"} — used after your daily limit.`);
     } catch (e) {
       toast(e instanceof RepoError ? e.message : "Couldn't redeem.");
     } finally {
@@ -273,25 +389,30 @@ function Wallet({ board, onWallet }: { board: ContributorBoard; onWallet: (w: Cr
         </div>
         <span className="cb-wallet-coin" aria-hidden><Icon name="coin" className="h-7 w-7" /></span>
       </div>
-      <p className="mt-2 text-[12.5px] opacity-80">1 credit = 1 bonus music recognition, on top of your daily limit.</p>
-      {live ? (
-        <p className="mt-3 rounded-xl bg-white/10 px-3 py-2 text-[12.5px]">
-          {w.pending > 0 ? <><b>{w.pending} C pending.</b> </> : null}Credits are settled after each period closes — settlement and redemption open after the beta.
-        </p>
+      <p className="mt-2 text-[12.5px] opacity-80">1 credit = 1 bonus song recognition, used after your daily limit.</p>
+      <div className="mt-3 flex flex-wrap gap-2 text-[12.5px]">
+        <span className="cb-chip"><b className="mono">{w.bonusRemaining}</b> bonus {w.bonusRemaining === 1 ? "recognition" : "recognitions"} ready</span>
+        {w.pending > 0 && <span className="cb-chip"><b className="mono">+{w.pending} C</b> at reset</span>}
+      </div>
+      {w.settlement === "guest" ? (
+        <p className="mt-3 rounded-xl bg-white/10 px-3 py-2 text-[12.5px]">Sign in with your Soundscape ID to earn and spend credits.</p>
+      ) : w.settlement === "paused" ? (
+        <p className="mt-3 rounded-xl bg-white/10 px-3 py-2 text-[12.5px]">Credits are paused right now — your balance is safe and nothing expires.</p>
       ) : (
-        <div className="mt-3 grid gap-2" role="group" aria-label="Redeem credits">
-          {REDEEM_OPTIONS.map((o) => (
-            <button key={o.credits} type="button" className="cb-redeem" disabled={busy !== null || w.balance < o.credits} onClick={() => void redeem(o.credits, o.label)}>
-              <span>{o.label}</span>
-              <b className="mono">{busy === o.credits ? "…" : `${o.credits} C`}</b>
+        <div className="mt-3 grid grid-cols-1 gap-2 min-[440px]:grid-cols-2 lg:grid-cols-2" role="group" aria-label="Redeem credits">
+          {REDEEM_AMOUNTS.map((n) => (
+            <button key={n} type="button" className="cb-redeem" disabled={busy !== null || w.balance < n} onClick={() => void redeem(n)}
+              aria-label={`${n} bonus ${n === 1 ? "recognition" : "recognitions"} for ${n} credits`}>
+              <span>+{n} {n === 1 ? "recognition" : "recognitions"}</span>
+              <b className="mono">{busy === n ? "…" : `${n} C`}</b>
             </button>
           ))}
-          <p className="text-[11.5px] opacity-70">Preview: redeeming is simulated — no recognition request is made and your real limits don&apos;t change.</p>
+          {preview && <p className="text-[11.5px] opacity-70 min-[440px]:col-span-2 lg:col-span-2">Preview: redeeming is simulated — your real limits don&apos;t change.</p>}
         </div>
       )}
       <h3 className="mono mt-4 text-[11px] uppercase tracking-[0.1em] opacity-70">Reward history</h3>
       {w.history.length === 0 ? (
-        <p className="mt-1 text-[12.5px] opacity-80">No rewards yet — finish a period in the top three.</p>
+        <p className="mt-1 text-[12.5px] opacity-80">No credits yet — reach 3 points this week, finish in the top three, or invite a friend.</p>
       ) : (
         <ul className="cb-history">
           {w.history.slice(0, 8).map((h) => (
@@ -324,7 +445,13 @@ function Rewards({ period }: { period: BoardPeriod }) {
           ))}
         </tbody>
       </table>
-      <p className="meta">Top three earn credits after each period closes (Asia/Seoul time).</p>
+      <ul className="grid gap-1.5 text-[13px]">
+        {WEEKLY_MILESTONES.map((m) => (
+          <li key={m.points} className="flex items-center justify-between gap-2"><span>Weekly milestone · {m.points} points</span><b className="mono">+{m.credits} C</b></li>
+        ))}
+        <li className="flex items-center justify-between gap-2"><span>Invite · friend saves a first memory</span><b className="mono">+{INVITE_REWARD} C each</b></li>
+      </ul>
+      <p className="meta">Paid automatically after each period closes (Asia/Seoul time).</p>
       <h3 className="mono mt-1 text-[11px] uppercase tracking-[0.1em] text-muted">Upcoming rewards</h3>
       <ul className="grid gap-2">
         {UPCOMING_REWARDS.map((r) => (
@@ -335,7 +462,7 @@ function Rewards({ period }: { period: BoardPeriod }) {
           </li>
         ))}
       </ul>
-      <p className="meta">Examples of rewards being explored — no partnership is in place yet.</p>
+      <p className="meta">Examples of rewards being explored — no partnership is in place yet. <Link href="/partners" className="underline">Partner with Soundscape</Link></p>
     </section>
   );
 }
@@ -366,12 +493,13 @@ function PreviousWinners({ rows, period }: { rows: BoardContributor[]; period: B
 function HowItWorks() {
   return (
     <details className="cb-how">
-      <summary>How points work</summary>
+      <summary>How points and credits work</summary>
       <ul>
         <li><b>1 point</b> each time another registered listener picks up one of your Drops (once per listener per Drop).</li>
         <li>Your own pickups, picking up the same Drop again, guest sessions and Soundscape Picks don&apos;t count.</li>
         <li>Weeks start Monday 00:00; months and years follow the calendar — all in Asia/Seoul time.</li>
         <li>Points rank you; <b>credits</b> are rewards you can spend. They&apos;re separate.</li>
+        <li>Credits arrive automatically after a period closes. Spend them on bonus song recognitions, used only after your own daily or monthly limit.</li>
         <li>Ties: more different collectors first, then whoever got there first.</li>
       </ul>
     </details>

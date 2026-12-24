@@ -8,7 +8,11 @@ import type {
   SoundmarkPatch, UsageState,
 } from "@/lib/domain/types";
 import { computeCharts, seoulDay, type ChartsQuery, type FieldCharts, type RankDrop } from "@/lib/discovery/rankings";
-import { previewBoard, previewWalletStart, type BoardPeriod, type ContributorBoard, type CreditWallet } from "@/lib/discovery/contributors";
+import {
+  INVITE_REWARD, milestoneProgress, periodBounds, previewBoard, previewWalletStart,
+  type BoardPeriod, type ContributorBoard, type CreditWallet, type DropPerformance, type InviteAcceptStatus, type InviteInfo,
+} from "@/lib/discovery/contributors";
+import type { WaitlistProduct, WaitlistState } from "@/lib/business/catalog";
 import { TrackIdentity } from "@/lib/discovery/trackIdentity";
 import { publicPointFor } from "@/lib/fields/geometry";
 import { fieldByKey, KAIST_FIELD } from "@/lib/fields/kaist";
@@ -95,6 +99,9 @@ export const DEMO_ACCOUNTS_KEY = "soundscape.demo.accounts";
 export const DEMO_CURRENT_KEY = "soundscape.demo.account";
 /** set once the first account on this browser took over pre-account demo data */
 const DEMO_LEGACY_ADOPTED_KEY = "soundscape.demo.legacyAdopted";
+/** Preview invites and waitlist are shared by the study accounts of this browser. */
+const DEMO_INVITES_KEY = "soundscape.demo.invites";
+const DEMO_WAITLIST_KEY = "soundscape.demo.waitlist";
 /** Each demo account's data lives under its own key; with no account (unit tests, legacy) the old key is used. */
 export const demoDataKey = (username: string | null) => (username ? `${KEY}:${username}` : KEY);
 
@@ -417,6 +424,7 @@ export class DemoRepository implements Repository {
       updatedAt: ts,
     };
     this.commit({ ...s, soundmarks: [m, ...s.soundmarks], saveKeys: { ...s.saveKeys, [input.clientRequestId]: m.id } });
+    if (m.collection === "personal") this.claimDemoInvites();
     return m;
   }
 
@@ -688,23 +696,58 @@ export class DemoRepository implements Repository {
     ];
   }
 
-  /* contributor ranking: the Preview's preset board (fictional contributors, labelled in the UI) */
-  private walletKey() {
-    return `soundscape.demo.credits:${this.currentUsername() ?? "guest"}`;
+  /* contributor ranking: the Preview's preset board (fictional contributors, labelled in the UI) plus simulated
+     sample listeners who pick up the listener's own Drops, so the Drop → points → rank → credits loop can be tried */
+  private walletKey(user = this.currentUsername()) {
+    return `soundscape.demo.credits:${user ?? "guest"}`;
   }
-  private wallet(): CreditWallet {
+  private wallet(user = this.currentUsername()): CreditWallet {
     try {
-      const raw = this.storage.getItem(this.walletKey());
-      if (raw) return JSON.parse(raw) as CreditWallet;
+      const raw = this.storage.getItem(this.walletKey(user));
+      if (raw) {
+        const w = JSON.parse(raw) as CreditWallet;
+        return { ...w, settlement: "preview", bonusRemaining: w.bonusRemaining ?? 0, pending: 0 };
+      }
     } catch {
       /* unreadable: start again */
     }
     return previewWalletStart(this.now());
   }
-  async contributorBoard(_fieldKey: string, period: BoardPeriod): Promise<ContributorBoard> {
-    return previewBoard(period, this.currentUsername() ?? "you", this.wallet(), this.now());
+  private saveWallet(w: CreditWallet, user = this.currentUsername()) {
+    this.storage.setItem(this.walletKey(user), JSON.stringify(w));
   }
-  /** Simulated: moves credits in this browser's preview wallet only — no recognition request, quota or payment. */
+
+  /** When each simulated sample listener picks up one of my published Drops (2–5 listeners per Drop). */
+  private simulatedPickupTimes(d: StoredDrop): number[] {
+    if (d.status !== "published" || !this.visible(d) || !fieldKeyFor(d.place.lat, d.place.lng)) return [];
+    let h = 0;
+    for (const ch of d.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const listeners = 2 + (h % 4);
+    const t0 = Date.parse(d.createdAt);
+    return [0.5, 2, 5, 12, 30].slice(0, listeners).map((m) => t0 + m * 60_000).filter((t) => t <= this.now().getTime());
+  }
+  private boost(period: BoardPeriod) {
+    const { start, end } = periodBounds(period, this.now());
+    const [a, b] = [Date.parse(start), Date.parse(end)];
+    let points = 0;
+    let drops = 0;
+    for (const d of this.load().drops) {
+      const created = Date.parse(d.createdAt);
+      if (created >= a && created < b) drops++;
+      points += this.simulatedPickupTimes(d).filter((t) => t >= a && t < b).length;
+    }
+    return { points, drops, pickupsReceived: points, collectors: points };
+  }
+
+  async contributorBoard(_fieldKey: string, period: BoardPeriod): Promise<ContributorBoard> {
+    this.claimDemoInvites();
+    const boost = this.boost(period);
+    const board = previewBoard(period, this.currentUsername() ?? "you", this.wallet(), this.now(), boost);
+    const week = period === "week" ? board.me?.points ?? 0 : previewBoard("week", "you", this.wallet(), this.now(), this.boost("week")).me?.points ?? 0;
+    return { ...board, simulated: boost.points > 0, wallet: { ...board.wallet, pending: milestoneProgress(week).earned } };
+  }
+
+  /** Simulated: credits become bonus recognitions in this browser's preview wallet — no real limit changes. */
   async redeemCredits(credits: number, label: string): Promise<CreditWallet> {
     const w = this.wallet();
     if (!Number.isInteger(credits) || credits <= 0) throw new RepoError("invalid_amount", "Choose a reward first.");
@@ -712,10 +755,121 @@ export class DemoRepository implements Repository {
     const next: CreditWallet = {
       ...w,
       balance: w.balance - credits,
-      history: [{ id: uuid(), at: this.now().toISOString(), kind: "redeemed", credits: -credits, label: `${label} · preview, not applied` }, ...w.history],
+      bonusRemaining: w.bonusRemaining + credits,
+      history: [{ id: uuid(), at: this.now().toISOString(), kind: "redeemed", source: "redeem", credits: -credits, label: `${label} · preview, not applied` }, ...w.history],
     };
-    this.storage.setItem(this.walletKey(), JSON.stringify(next));
+    this.saveWallet(next);
     return next;
+  }
+
+  async myContributorDrops(_fieldKey: string, period: BoardPeriod): Promise<DropPerformance[]> {
+    const { start, end } = periodBounds(period, this.now());
+    const [a, b] = [Date.parse(start), Date.parse(end)];
+    return this.load().drops
+      .filter((d) => fieldKeyFor(d.place.lat, d.place.lng))
+      .map((d) => {
+        const times = this.simulatedPickupTimes(d);
+        return {
+          dropId: d.id, title: d.title, placeName: d.place.name, emotion: d.emotion, createdAt: d.createdAt, status: d.status,
+          periodPoints: times.filter((t) => t >= a && t < b).length, totalPoints: times.length, simulated: true,
+        };
+      })
+      .sort((x, y) => y.periodPoints - x.periodPoints || y.totalPoints - x.totalPoints || y.createdAt.localeCompare(x.createdAt));
+  }
+
+  /* invites between the study accounts of this browser (Preview) */
+  private invites(): { codes: Record<string, string>; referrals: Record<string, { inviter: string; rewarded: boolean }> } {
+    try {
+      return { codes: {}, referrals: {}, ...JSON.parse(this.storage.getItem(DEMO_INVITES_KEY) ?? "{}") };
+    } catch {
+      return { codes: {}, referrals: {} };
+    }
+  }
+  async inviteInfo(): Promise<InviteInfo | null> {
+    const me = this.currentUsername();
+    if (!me) return null;
+    const inv = this.invites();
+    if (!inv.codes[me]) {
+      inv.codes[me] = uuid().replace(/-/g, "").slice(0, 8);
+      this.storage.setItem(DEMO_INVITES_KEY, JSON.stringify(inv));
+    }
+    const mine = Object.values(inv.referrals).filter((r) => r.inviter === me);
+    return { code: inv.codes[me], joined: mine.length, rewarded: mine.filter((r) => r.rewarded).length, rewardCredits: INVITE_REWARD, maxRewarded: 10, source: "preview" };
+  }
+  async acceptInvite(code: string): Promise<InviteAcceptStatus> {
+    const me = this.currentUsername();
+    if (!me) throw new RepoError("not_registered", "Create a Soundscape ID (sign up) to earn and use credits.");
+    const inv = this.invites();
+    const inviter = Object.entries(inv.codes).find(([, c]) => c === code.trim().toLowerCase())?.[0];
+    if (!inviter) return "unknown_code";
+    if (inviter === me) return "own_code";
+    if (inv.referrals[me]) return "already_invited";
+    inv.referrals[me] = { inviter, rewarded: false };
+    this.storage.setItem(DEMO_INVITES_KEY, JSON.stringify(inv));
+    this.claimDemoInvites();
+    return "accepted";
+  }
+  /** The invitee's first personal memory rewards both wallets once. */
+  private claimDemoInvites() {
+    const me = this.currentUsername();
+    if (!me) return;
+    const inv = this.invites();
+    const r = inv.referrals[me];
+    if (!r || r.rewarded || !this.load().soundmarks.some((m) => m.collection === "personal")) return;
+    const at = this.now().toISOString();
+    const add = (user: string, label: string) => {
+      const w = this.wallet(user);
+      this.saveWallet({ ...w, balance: w.balance + INVITE_REWARD, history: [{ id: uuid(), at, kind: "earned", source: "invite", credits: INVITE_REWARD, label: `${label} · preview` }, ...w.history] }, user);
+    };
+    add(me, "Welcome bonus · joined with a friend's invite");
+    add(r.inviter, "Invite · a friend saved their first memory");
+    inv.referrals[me] = { ...r, rewarded: true };
+    this.storage.setItem(DEMO_INVITES_KEY, JSON.stringify(inv));
+  }
+
+  /* keepsake / partner waitlist — this browser only in the Preview */
+  private waitlistStore(): Record<string, Partial<Record<WaitlistProduct, { since: string; note: string | null }>>> {
+    try {
+      return JSON.parse(this.storage.getItem(DEMO_WAITLIST_KEY) ?? "{}");
+    } catch {
+      return {};
+    }
+  }
+  async waitlist(): Promise<WaitlistState> {
+    const all = this.waitlistStore();
+    const counts: WaitlistState["counts"] = {};
+    const order: Partial<Record<WaitlistProduct, [string, string][]>> = {};
+    for (const [user, entries] of Object.entries(all)) {
+      for (const [prod, e] of Object.entries(entries) as [WaitlistProduct, { since: string }][]) {
+        counts[prod] = (counts[prod] ?? 0) + 1;
+        (order[prod] ??= []).push([e.since, user]);
+      }
+    }
+    const me = this.currentUsername() ?? "guest";
+    const mine: WaitlistState["mine"] = {};
+    for (const [prod, list] of Object.entries(order) as [WaitlistProduct, [string, string][]][]) {
+      list.sort();
+      const k = list.findIndex(([, u]) => u === me);
+      if (k >= 0) mine[prod] = { position: k + 1, since: list[k][0] };
+    }
+    return { counts, mine, source: "preview" };
+  }
+  async joinWaitlist(product: WaitlistProduct, note: string | null = null): Promise<WaitlistState> {
+    const me = this.currentUsername();
+    if (!me) throw new RepoError("not_registered", "Sign up with a Soundscape ID to join the waitlist.");
+    const all = this.waitlistStore();
+    all[me] = { ...all[me], [product]: { since: all[me]?.[product]?.since ?? this.now().toISOString(), note: note?.trim().slice(0, 200) || null } };
+    this.storage.setItem(DEMO_WAITLIST_KEY, JSON.stringify(all));
+    return this.waitlist();
+  }
+  async leaveWaitlist(product: WaitlistProduct): Promise<WaitlistState> {
+    const me = this.currentUsername();
+    const all = this.waitlistStore();
+    if (me && all[me]) {
+      delete all[me][product];
+      this.storage.setItem(DEMO_WAITLIST_KEY, JSON.stringify(all));
+    }
+    return this.waitlist();
   }
 
   async fieldCharts(q: ChartsQuery): Promise<FieldCharts> {

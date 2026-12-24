@@ -51,7 +51,7 @@ deployed HTTPS URL. Explore never requires location: the KAIST field opens on it
 ```bash
 npm ci
 npm run typecheck
-npm test                     # unit + SQL tests (PGlite, with and without PostGIS): migrations 0001–0007, RLS, RPCs, seed, charts
+npm test                     # unit + SQL tests (PGlite, with and without PostGIS): migrations 0001–0008, RLS, RPCs, seed, charts
 npm run seed:validate        # KAIST catalog: 10 hubs · 55 distinct songs · 5–6 per hub · ids · moods · boundary · generated files in sync
 npm run build
 AUDD_API_TOKEN=sentinel_audd KAKAO_REST_API_KEY=sentinel_kakao ACTIVITY_SECRET=sentinel_activity_secret_0123456789abcdef npm run build \
@@ -104,7 +104,17 @@ npm run test:e2e                  # demo-mode browser journeys against `next sta
       Additive and re-runnable. Demo/Preview mode shows labelled sample contributors instead and never calls it.
       On the live site, `NEXT_PUBLIC_RANKING_SAMPLE=1` shows that sample board too (e.g. for a presentation); remove
       it and redeploy to show real data.
-   8. **Seed the 55 Soundscape Picks** (after 0006, on a development project first):
+   8. `supabase/migrations/0008_credits_invites_waitlist.sql` — **working credits**, invites and the keepsake/partner
+      waitlist. New tables (`credit_ledger`, `recognition_bonus`, `invite_codes`, `referrals`, `waitlist_entries`,
+      `credit_settlements`; RLS on, no direct client writes) and functions (`my_credit_wallet`, `redeem_credits`,
+      `my_invite_code`, `accept_invite`, `my_contributor_drops`, `waitlist_state`, `join_waitlist`, `leave_waitlist`).
+      Closed periods settle automatically the next time anyone opens their wallet (idempotent; the last 8 weeks,
+      6 months and 2 years): top three as in 0007, plus weekly milestones (3 points → 1 C, 10 → +2 C). Invites: +2 C
+      each once the friend saves a first memory (inviter max 10). 1 credit = 1 bonus recognition, spent only after the
+      listener's own daily/monthly cap — never past `recognition_global_monthly_budget`. Replaces
+      `consume_recognition_quota_v2` / `recognition_status` with compatible versions (same limits). Additive and
+      re-runnable. Pause credits without touching balances: `update public.prototype_config set credits_enabled = false where id;`
+   9. **Seed the 55 Soundscape Picks** (after 0006, on a development project first):
       - SQL Editor → paste `supabase/seed/kaist_beta_v1.sql` → Run. It calls `public.import_kaist_seed(…, false)`.
         Re-running is safe: it updates seed-owned text only, never deletes, never touches user data or engagement.
         To preview first, change the last argument to `true` (dry run — reports inserted/updated/unchanged, writes nothing).
@@ -139,7 +149,10 @@ update public.prototype_config set
   recognition_min_interval_seconds = 6,
   drops_user_daily_cap = 20,
   pickups_user_daily_cap = 100,
-  report_hide_threshold = 3                 -- distinct reports that hide a Drop pending review
+  report_hide_threshold = 3,                -- distinct reports that hide a Drop pending review
+  credits_enabled = true,                   -- 0008: credit settlement + redemption on/off (balances are kept)
+  invite_reward_credits = 2,                -- 0008: credits for each side of a rewarded invite
+  invite_max_rewarded = 10                  -- 0008: rewarded invites per inviter
 where id;
 ```
 
