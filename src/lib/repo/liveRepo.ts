@@ -8,8 +8,9 @@ import type {
   RecognitionStatus, ReportReason, Soundmark, SoundmarkPatch, UsageState,
 } from "@/lib/domain/types";
 import type { ChartsQuery, FieldCharts } from "@/lib/discovery/rankings";
+import { CREW_ENABLED, crewSongs, mergeCrew } from "@/lib/discovery/contributors";
 import type { BoardContributor, BoardPeriod, ContributorBoard, CreditWallet, DropPerformance, InviteAcceptStatus, InviteInfo, RewardEntry } from "@/lib/discovery/contributors";
-import type { WaitlistProduct, WaitlistState } from "@/lib/business/catalog";
+import { withOffline, type WaitlistProduct, type WaitlistState } from "@/lib/business/catalog";
 import { uuid } from "./demoRepo";
 import { sampleNearby } from "./sampleField";
 import {
@@ -527,12 +528,17 @@ export class LiveRepository implements Repository {
     type Row = Omit<BoardContributor, "emotion"> & { emotion: string | null };
     const b = data as { start: string; end: string; rows: Row[]; me: (Omit<Row, "rank"> & { rank: number | null }) | null; previousWinners: Row[]; rewards: RewardEntry[] };
     const row = <T extends { emotion: string | null }>(r: T) => ({ ...r, emotion: normalizeEmotion(r.emotion) });
+    const rows = (b.rows ?? []).map(row);
+    const me = b.me ? row(b.me) : null;
+    const merged = CREW_ENABLED ? mergeCrew(period, rows, me) : { rows, me };
     return {
       source: "live", period, start: b.start, end: b.end,
-      rows: (b.rows ?? []).map(row),
-      me: b.me ? row(b.me) : null,
+      rows: merged.rows,
+      me: merged.me,
       previousWinners: (b.previousWinners ?? []).map(row),
       wallet,
+      crewIncluded: CREW_ENABLED,
+      songs: CREW_ENABLED ? crewSongs() : undefined,
     };
   }
 
@@ -574,21 +580,21 @@ export class LiveRepository implements Repository {
 
   async waitlist(): Promise<WaitlistState> {
     const { data, error } = await this.sb.rpc("waitlist_state");
-    if (error) return { counts: {}, mine: {}, source: "live" };
-    return { ...(data as Omit<WaitlistState, "source">), source: "live" };
+    if (error) return withOffline({ counts: {}, mine: {}, source: "live" });
+    return withOffline({ ...(data as Omit<WaitlistState, "source">), source: "live" });
   }
 
   async joinWaitlist(product: WaitlistProduct, note: string | null = null, spec: Record<string, string | number | boolean> = {}): Promise<WaitlistState> {
     await this.ensureSession();
     const { data, error } = await this.sb.rpc("join_waitlist", { p_product: product, p_note: note, p_spec: spec });
     if (error) fail("waitlist_failed", "Couldn't join the waitlist. Try again.", error);
-    return { ...(data as Omit<WaitlistState, "source">), source: "live" };
+    return withOffline({ ...(data as Omit<WaitlistState, "source">), source: "live" });
   }
 
   async leaveWaitlist(product: WaitlistProduct): Promise<WaitlistState> {
     const { data, error } = await this.sb.rpc("leave_waitlist", { p_product: product });
     if (error) fail("waitlist_failed", "Couldn't update the waitlist.", error);
-    return { ...(data as Omit<WaitlistState, "source">), source: "live" };
+    return withOffline({ ...(data as Omit<WaitlistState, "source">), source: "live" });
   }
 
   /** Server-ingested: /api/activity validates a signed visitor cookie and calls record_listen_event with a server secret. */

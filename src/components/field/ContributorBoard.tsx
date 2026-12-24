@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  BOARD_PERIODS, INVITE_REWARD, milestoneProgress, PERIOD_REWARDS, periodLabel, pointsToNext, REDEEM_AMOUNTS, resetLabel,
+  BOARD_PERIODS, INVITE_REWARD, milestoneProgress, PERIOD_REWARDS, periodLabel, pointsToNext, REDEEM_AMOUNTS, resetLabel, rewardFor,
   timeLeft, UPCOMING_REWARDS, WEEKLY_MILESTONES,
   type BoardContributor, type BoardPeriod, type ContributorBoard, type ContributorSong, type CreditWallet, type DropPerformance,
 } from "@/lib/discovery/contributors";
@@ -191,7 +191,9 @@ export function ContributorBoardPage() {
             <MyRank board={board} />
             <MyDrops drops={myDrops} board={board} />
             <section aria-labelledby="cb-list-h" className="grid gap-2">
-              <h2 id="cb-list-h" className="cb-h2">Ranking</h2>
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <h2 id="cb-list-h" className="cb-h2">Ranking</h2>
+              </div>
               {board.rows.length === 0 ? (
                 <p className="empty-note">No contributions yet this {BOARD_PERIODS.find((p) => p.id === period)!.noun}. Drop a song — the first listener who picks it up puts you on the board.</p>
               ) : (
@@ -216,6 +218,7 @@ export function ContributorBoardPage() {
                 </ol>
               )}
             </section>
+            {board.crewIncluded && <p className="meta">Includes a few starter entries while the beta grows — they never take credits; the top three listeners do.</p>}
             <PreviousWinners rows={board.previousWinners} period={period} />
           </div>
           <aside className="grid min-w-0 content-start gap-5">
@@ -242,9 +245,10 @@ function Podium({ rows, period, onOpen }: { rows: BoardContributor[]; period: Bo
     <section className="cb-podium" aria-label="Top three">
       {order.map((r) => {
         const tone = core(moodKey(r.emotion), r.rank === 1 ? 4 : 3);
+        const reward = rewardFor(r, period);
         return (
           <button key={r.contributorId} type="button" className={cx("cb-step", `is-${r.rank}`)} style={{ ["--tone" as string]: tone }} onClick={() => onOpen(r)}
-            aria-label={`${ordinal(r.rank)} place: ${nameOf(r)}, ${plural(r.points, "point")}, earns ${PERIOD_REWARDS[period][r.rank - 1]} credits`}>
+            aria-label={`${ordinal(r.rank)} place: ${nameOf(r)}, ${plural(r.points, "point")}${reward ? `, earns ${reward} credits` : ""}`}>
             <span className="cb-step-who">
               {r.rank === 1 && <span className="cb-crown" aria-hidden><Icon name="trophy" className="h-5 w-5" /></span>}
               <ContributorAvatar c={r} size={r.rank === 1 ? 76 : 58} depth={4} />
@@ -253,7 +257,7 @@ function Podium({ rows, period, onOpen }: { rows: BoardContributor[]; period: Bo
             </span>
             <span className="cb-step-block">
               <span className="cb-step-num mono">{r.rank}</span>
-              <span className="cb-step-reward mono">+{PERIOD_REWARDS[period][r.rank - 1]} C</span>
+              <span className="cb-step-reward mono">{reward ? `+${reward} C` : ""}</span>
             </span>
           </button>
         );
@@ -285,9 +289,10 @@ function MyRank({ board }: { board: ContributorBoard }) {
       </div>
       <p className="text-[13px]">
         {me.rank === 1 ? "You're leading this period — keep dropping songs people want to keep."
-          : next ? <>{plural(next.gap, "more point")} to reach <b>#{next.target}</b>{next.target <= 3 ? ` and earn ${PERIOD_REWARDS[board.period][next.target - 1]} credits` : ""}.</>
+          : next ? <>{plural(next.gap, "more point")} to reach <b>#{next.target}</b>{!board.crewIncluded && next.target <= 3 ? ` and earn ${PERIOD_REWARDS[board.period][next.target - 1]} credits` : ""}.</>
           : "Drop a song — when another listener picks it up you earn your first point."}
       </p>
+      {board.crewIncluded && <ListenerRewardLine board={board} />}
       {board.period === "week" && <Milestones points={me.points} />}
       <dl className="cb-stats">
         <div><dt>Drops</dt><dd>{me.drops}</dd></div>
@@ -295,6 +300,24 @@ function MyRank({ board }: { board: ContributorBoard }) {
         <div><dt>Collectors</dt><dd>{me.collectors}</dd></div>
       </dl>
     </section>
+  );
+}
+
+/** With the Crew on the board, credits follow the place among real listeners. */
+function ListenerRewardLine({ board }: { board: ContributorBoard }) {
+  const me = board.me as (ContributorBoard["me"] & { rewardRank?: number | null }) | null;
+  const rr = me?.rewardRank ?? null;
+  const listeners = board.rows.filter((r) => !r.crew);
+  const third = listeners[2];
+  const reward = rr && rr <= 3 ? PERIOD_REWARDS[board.period][rr - 1] : null;
+  return (
+    <p className="cb-listener">
+      <Icon name="trophy" className="h-4 w-4 shrink-0" />
+      <span>
+        {rr ? <>You&apos;re <b>#{rr} in the credits race</b>{reward ? <> — <b>+{reward} C</b> if you hold it at reset.</> : third ? <> — {plural(Math.max(1, third.points - (me?.points ?? 0) + 1), "more point")} for the top three.</> : "."}</>
+          : <>Top three listeners earn {PERIOD_REWARDS[board.period].join(" / ")} C at reset.{listeners.length < 3 ? " A spot is still open — your first point puts you in." : ""}</>}
+      </span>
+    </p>
   );
 }
 
@@ -452,6 +475,11 @@ function Rewards({ period }: { period: BoardPeriod }) {
         <li className="flex items-center justify-between gap-2"><span>Invite · friend saves a first memory</span><b className="mono">+{INVITE_REWARD} C each</b></li>
       </ul>
       <p className="meta">Paid automatically after each period closes (Asia/Seoul time).</p>
+      <Link href="/partners#offers" className="cb-sponsor" aria-label="Sponsor slot open — sponsor this week's rewards">
+        <span className="cb-sponsor-badge mono">Sponsor slot · open</span>
+        <b className="block text-[14.5px]">Your café could reward this week&apos;s top three</b>
+        <span className="block text-[12.5px] text-muted">A coffee or a discount for the listeners whose Drops people kept most near you — shown here and on their Drops.</span>
+      </Link>
       <h3 className="mono mt-1 text-[11px] uppercase tracking-[0.1em] text-muted">Upcoming rewards</h3>
       <ul className="grid gap-2">
         {UPCOMING_REWARDS.map((r) => (
@@ -501,6 +529,7 @@ function HowItWorks() {
         <li>Points rank you; <b>credits</b> are rewards you can spend. They&apos;re separate.</li>
         <li>Credits arrive automatically after a period closes. Spend them on bonus song recognitions, used only after your own daily or monthly limit.</li>
         <li>Ties: more different collectors first, then whoever got there first.</li>
+        <li>While the beta grows, the board includes a few <b>starter entries</b> with fixed scores. Pass them by beating their points; credits always go to the top three listeners.</li>
       </ul>
     </details>
   );
@@ -510,7 +539,7 @@ function HowItWorks() {
 
 function ContributorDetail({ c, board, onClose }: { c: BoardContributor | null; board: ContributorBoard | null; onClose: () => void }) {
   const field = useField();
-  const liveSongs = useMemo(() => (c && board?.source === "live" ? field.entries.filter((e) => e.drop.contributorId === c.contributorId) : []), [c, board, field.entries]);
+  const liveSongs = useMemo(() => (c && board?.source === "live" && !c.crew ? field.entries.filter((e) => e.drop.contributorId === c.contributorId) : []), [c, board, field.entries]);
   const previewSongs: ContributorSong[] = (c && board?.songs?.[c.contributorId]) || [];
   return (
     <Sheet open={!!c} onClose={onClose} label={c ? `${nameOf(c)} — contributor` : "Contributor"}>
@@ -532,7 +561,7 @@ function ContributorDetail({ c, board, onClose }: { c: BoardContributor | null; 
           </dl>
           <section className="grid gap-2" aria-labelledby="cb-songs-h">
             <h3 id="cb-songs-h" className="cb-h2">Publicly shared songs</h3>
-            {board?.source === "live" ? (
+            {board?.source === "live" && !c.crew ? (
               <TrackList entries={liveSongs} label={`Songs shared by ${nameOf(c)}`} from="contributor_detail"
                 empty={<p className="meta">Their public Drops aren&apos;t on the map right now.</p>} />
             ) : previewSongs.length ? (
@@ -543,7 +572,7 @@ function ContributorDetail({ c, board, onClose }: { c: BoardContributor | null; 
                     <span className="min-w-0 flex-1"><b className="block truncate text-[14px]">{s.title}</b><span className="block truncate text-[12px] text-muted">{s.artist} · {s.emotion ? emotionLabel(s.emotion) : "No feeling"} · {s.place}</span></span>
                   </li>
                 ))}
-                <li className="meta">Preview: sample songs of a sample contributor.</li>
+                <li className="meta">{c.crew ? "Starter entry from the Soundscape beta team's song set — never takes credits from listeners." : "Preview: sample songs of a sample contributor."}</li>
               </ul>
             ) : (
               <p className="meta">No public songs.</p>

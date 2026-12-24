@@ -12,7 +12,7 @@ import {
   INVITE_REWARD, milestoneProgress, periodBounds, previewBoard, previewWalletStart,
   type BoardPeriod, type ContributorBoard, type CreditWallet, type DropPerformance, type InviteAcceptStatus, type InviteInfo,
 } from "@/lib/discovery/contributors";
-import type { WaitlistProduct, WaitlistState } from "@/lib/business/catalog";
+import { withOffline, type WaitlistProduct, type WaitlistState } from "@/lib/business/catalog";
 import { TrackIdentity } from "@/lib/discovery/trackIdentity";
 import { publicPointFor } from "@/lib/fields/geometry";
 import { fieldByKey, KAIST_FIELD } from "@/lib/fields/kaist";
@@ -852,7 +852,7 @@ export class DemoRepository implements Repository {
       const k = list.findIndex(([, u]) => u === me);
       if (k >= 0) mine[prod] = { position: k + 1, since: list[k][0] };
     }
-    return { counts, mine, source: "preview" };
+    return withOffline({ counts, mine, source: "preview" });
   }
   async joinWaitlist(product: WaitlistProduct, note: string | null = null): Promise<WaitlistState> {
     const me = this.currentUsername();

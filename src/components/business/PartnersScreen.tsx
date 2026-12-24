@@ -22,6 +22,7 @@ export function PartnersScreen() {
   const { state } = useWaitlist();
   const keepsakeWaiting = waitlistTotal(state, KEEPSAKES.map((k) => k.id));
   const partnerWaiting = waitlistTotal(state, PARTNER_OFFERS.map((k) => k.id));
+  const offlineTotal = KEEPSAKES.reduce((n, k) => n + (state?.offline?.[k.id] ?? 0), 0);
 
   return (
     <div className="pt-page">
@@ -49,7 +50,7 @@ export function PartnersScreen() {
             <div><dt>Songs on the map</dt><dd>{totals.songs}</dd></div>
             <div><dt>Listener Drops</dt><dd>{totals.communityDrops}</dd></div>
             <div><dt>Contributors</dt><dd>{totals.contributors}</dd></div>
-            <div><dt>On keepsake waitlists</dt><dd>{state ? keepsakeWaiting : "…"}</dd></div>
+            <div><dt>On keepsake waitlists</dt><dd>{state ? keepsakeWaiting : "…"}</dd>{offlineTotal > 0 && <span className="meta">incl. {offlineTotal} offline</span>}</div>
             <div><dt>Partners interested</dt><dd>{state ? partnerWaiting : "…"}</dd></div>
           </dl>
         )}
