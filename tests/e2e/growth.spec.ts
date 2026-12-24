@@ -213,7 +213,7 @@ test.describe("keepsakes and partners", () => {
     await expect(album).toContainText("Be the first on the waitlist.");
     await album.getByRole("button", { name: "Join the waitlist" }).click();
     await expect(album.getByRole("status")).toHaveText("You're #1 on the waitlist");
-    await expect(album).toContainText("1 listener waiting");
+    await expect(album).toContainText("1 person waiting");
     await page.screenshot({ path: `${SHOTS}/67_keepsakes_390.png`, fullPage: true });
     await page.reload();
     await expect(page.getByRole("article", { name: "Printed Memory Album" }).getByRole("status")).toHaveText("You're #1 on the waitlist");

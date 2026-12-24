@@ -1,5 +1,25 @@
 # Changelog
 
+## starter entries: beta-sized numbers, no per-row tag — 2026-12-24
+
+- The 12 fixed board entries now carry modest numbers (week ≤ 5, month ≤ 12, year ≤ 21 points) so the first real
+  listeners pass them quickly; the per-row "Crew" tag is gone. One line under the ranking discloses that the board
+  includes starter entries that never take credits; credits still go to the top three real listeners only.
+
+## Soundscape Crew on the live board, offline waitlist sign-ups, sponsor slot — 2026-12-24
+
+- **Live ranking = real listeners + Soundscape Crew.** The 12 fixed pacers keep their numbers per period and carry a
+  "Crew" tag (no "Preview data" banner). Real listeners rank among them by their real points (they pass a Crew member
+  only by beating its points). **Credits go to the top three real listeners** — Crew never earns; the board says
+  "You're #2 among listeners — +60 C if you hold it at reset". `NEXT_PUBLIC_RANKING_CREW=0` shows listeners only.
+  Requires `NEXT_PUBLIC_RANKING_SAMPLE` to be removed in Production.
+- **Offline waitlist sign-ups:** `NEXT_PUBLIC_WAITLIST_OFFLINE` (JSON) adds sign-ups collected outside the app to the
+  counts and positions, always labelled ("32 people waiting · incl. 31 offline sign-ups").
+- **Business:** "Sponsor slot · open" on the ranking (→ partner offers); Wrapped's last slide pre-orders a printed
+  album of the year (waitlist, records the year).
+- Verified: typecheck; 197 unit/SQL tests (Crew merge, ties, listener rewards, offline parsing); live-mode build
+  checked in a browser against a stubbed Supabase API (board, Crew tags, listener rewards, waitlist #32/#48); demo e2e.
+
 ## business & growth upgrade: working credits, invites, Wrapped, keepsakes, partners — 2026-12-24
 
 **Top Contributors — now a working system** (migration **0008**)

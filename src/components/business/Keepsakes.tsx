@@ -35,6 +35,7 @@ export function OfferCard({ offer, state, onState, spec, note, cta = "Join the w
   const [busy, setBusy] = useState(false);
   const mine = state?.mine[offer.id];
   const count = state?.counts[offer.id] ?? 0;
+  const offline = state?.offline?.[offer.id] ?? 0;
   const join = useCallback(async () => {
     if (!repo) return;
     setBusy(true);
@@ -79,8 +80,9 @@ export function OfferCard({ offer, state, onState, spec, note, cta = "Join the w
           <Button small onClick={() => void join()} disabled={busy}>{busy ? "Joining…" : cta}</Button>
         )}
         <p className="meta">
-          {state === null ? "…" : count === 0 ? "Be the first on the waitlist." : `${count.toLocaleString()} ${count === 1 ? "listener" : "listeners"} waiting`}
-          {state?.source === "preview" ? " · Preview: counted in this browser" : ""} · no payment
+          {state === null ? "…" : count === 0 ? "Be the first on the waitlist." : `${count.toLocaleString()} ${count === 1 ? "person" : "people"} waiting`}
+          {offline > 0 ? ` · incl. ${offline} offline sign-ups` : ""}
+          {state?.source === "preview" ? " · Preview: in-app sign-ups counted in this browser" : ""} · no payment
         </p>
       </div>
     </article>

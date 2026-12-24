@@ -88,3 +88,50 @@ describe("Preview ranking simulation", () => {
     expect(milestoneProgress(12)).toMatchObject({ earned: 3, next: null, gap: 0 });
   });
 });
+
+describe("starter entries on the live board", () => {
+  const real = (id: string, points: number, collectors = points) =>
+    ({ rank: 0, contributorId: id, displayName: id, points, drops: 1, pickupsReceived: points, collectors, emotion: null });
+  it("keeps 12 fixed, beta-sized starter rows; a listener passes one only by beating its points", async () => {
+    const { crewRows, mergeCrew, rewardFor } = await import("@/lib/discovery/contributors");
+    const crew = crewRows("year");
+    expect(crew).toHaveLength(12);
+    expect(crew.every((r) => r.crew)).toBe(true);
+    expect(crew.at(-1)).toMatchObject({ displayName: "seoyeon.sings", points: 2 });
+    expect(crew[0].points).toBeLessThanOrEqual(21);
+    expect(crew.every((r) => r.pickupsReceived >= r.points && r.points >= r.collectors)).toBe(true);
+
+    // 2 points ties seoyeon → stays below her (13th); 3 points passes her (12th)
+    let m = mergeCrew("year", [real("me", 2)], { contributorId: "me", points: 2, rank: 1 });
+    expect(m.me).toMatchObject({ rank: 13, rewardRank: 1 });
+    m = mergeCrew("year", [real("me", 3)], { contributorId: "me", points: 3, rank: 1 });
+    expect(m.me).toMatchObject({ rank: 12, rewardRank: 1 });
+    expect(m.rows[12]).toMatchObject({ displayName: "seoyeon.sings", rank: 13 });
+    expect(m.rows.find((r) => r.displayName === "n3.cooldown")?.points).toBe(3); // ties stay with the starter entry
+    expect(m.rows.find((r) => r.isMe)).toMatchObject({ crew: false, rank: 12 });
+
+    // credits follow the place among real listeners; Crew never earns
+    m = mergeCrew("year", [real("a", 30), real("b", 10), real("c", 3), real("d", 2)], { contributorId: "c", points: 3, rank: 3 });
+    expect(m.rows[0]).toMatchObject({ contributorId: "a", rank: 1, rewardRank: 1 });
+    expect(rewardFor(m.rows[0], "year")).toBe(100);
+    expect(rewardFor(m.rows[1], "year")).toBeNull(); // starter entry
+    expect(m.me).toMatchObject({ rewardRank: 3 });
+    expect(rewardFor(m.rows.find((r) => r.contributorId === "d")!, "year")).toBeNull(); // 4th listener
+    // no points yet: not ranked
+    expect(mergeCrew("week", [], { contributorId: "x", points: 0, rank: null }).me).toMatchObject({ rank: null, rewardRank: null });
+  });
+});
+
+describe("waitlist offline sign-ups", () => {
+  it("adds only valid, configured offline sign-ups and keeps them visible as such", async () => {
+    const { offlineSignups, withOffline } = await import("@/lib/business/catalog");
+    expect(offlineSignups(undefined)).toEqual({});
+    expect(offlineSignups("not json")).toEqual({});
+    const off = offlineSignups('{"printed_album":31,"nfc_tag":47,"free_money":9,"partner_featured":-2}');
+    expect(off).toEqual({ printed_album: 31, nfc_tag: 47 });
+    const s = withOffline({ counts: { printed_album: 1 }, mine: { printed_album: { position: 1, since: "x" } }, source: "live" }, off);
+    expect(s.counts).toEqual({ printed_album: 32, nfc_tag: 47 });
+    expect(s.mine.printed_album?.position).toBe(32);
+    expect(s.offline).toEqual(off);
+  });
+});

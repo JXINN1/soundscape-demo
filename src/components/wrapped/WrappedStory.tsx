@@ -136,7 +136,7 @@ export function WrappedStory({ year }: { year: number }) {
                 <div className="grid gap-2">
                   <Button onClick={() => void share()} disabled={!cardUrl || busy !== null}><Icon name="share" className="h-4 w-4" /> {busy === "share" ? "Opening…" : "Share my Wrapped"}</Button>
                   <Button variant="secondary" onClick={save} disabled={!cardUrl || busy !== null}><Icon name="download" className="h-4 w-4" /> Save image</Button>
-                  <ButtonLink href="/edition" variant="ghost">Make a Memory Album</ButtonLink>
+                  <PrintYear year={year} memories={stats.memories} />
                 </div>
               </div>
             )}
@@ -269,4 +269,35 @@ function buildSlides(s: WrappedStats, c: WrappedCommunity | null | undefined): S
     },
   ];
   return out;
+}
+
+/** Wrapped → keepsake: pre-order (waitlist, no payment) a printed album of the year. */
+function PrintYear({ year, memories }: { year: number; memories: number }) {
+  const { repo, toast, log } = useApp();
+  const [pos, setPos] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!repo) return;
+    let live = true;
+    repo.waitlist().then((s) => live && setPos(s.mine.printed_album?.position ?? null)).catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [repo]);
+  if (pos) return <ButtonLink href="/products" variant="ghost">Printed album: you&apos;re #{pos}</ButtonLink>;
+  const join = async () => {
+    if (!repo) return;
+    setBusy(true);
+    try {
+      const s = await repo.joinWaitlist("printed_album", null, { from: "wrapped", year, memories });
+      setPos(s.mine.printed_album?.position ?? null);
+      log("premium_interest", { product: "printed_album", from: "wrapped" });
+      toast(`You're on the list for a printed ${year} album — nothing was charged.`);
+    } catch {
+      toast("Couldn't join the waitlist.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return <Button variant="ghost" onClick={() => void join()} disabled={busy}><Icon name="album" className="h-4 w-4" /> Print my {year} (₩19,900)</Button>;
 }

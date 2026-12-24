@@ -47,6 +47,10 @@ export interface BoardContributor {
   /** most common feeling of their public Drops — drives the mood avatar */
   emotion: Emotion | null;
   isMe?: boolean;
+  /** Soundscape Crew pacer (fixed numbers, labelled, never rewarded) */
+  crew?: boolean;
+  /** place among real listeners only — decides credits when Crew is on the board */
+  rewardRank?: number | null;
 }
 
 /** Weekly milestone credits for everyone (cumulative): reach the points, earn the credits when the week closes. */
@@ -120,6 +124,8 @@ export interface ContributorSong {
 
 export interface ContributorBoard {
   source: "live" | "preview";
+  /** live board with the labelled Soundscape Crew pacers merged in */
+  crewIncluded?: boolean;
   /** preview: some of the listener's points come from simulated sample listeners */
   simulated?: boolean;
   period: BoardPeriod;
@@ -199,6 +205,54 @@ export function pointsToNext(rows: BoardContributor[], me: { rank: number | null
   const above = me.rank ? rows.find((r) => r.rank === me.rank! - 1) : rows[Math.min(2, rows.length - 1)];
   if (!above) return me.rank ? null : { gap: 1, target: 1 };
   return { gap: Math.max(1, above.points - me.points + 1), target: above.rank };
+}
+
+/** Credits a row would earn at reset: never for Crew; otherwise by its place among real listeners. */
+export function rewardFor(r: Pick<BoardContributor, "crew" | "rewardRank" | "rank">, period: BoardPeriod): number | null {
+  if (r.crew) return null;
+  const rr = r.rewardRank ?? r.rank;
+  return rr && rr <= 3 ? PERIOD_REWARDS[period][rr - 1] : null;
+}
+
+/* ---------- Soundscape Crew (live): fixed, labelled pacers on the real board ---------- */
+
+/** On by default in live mode; NEXT_PUBLIC_RANKING_CREW=0 shows real listeners only. */
+export const CREW_ENABLED = process.env.NEXT_PUBLIC_RANKING_CREW !== "0";
+
+/**
+ * Starter entries on the live board: modest, beta-sized numbers so the first real listeners pass them quickly.
+ * [contributor index, points, drops, pickups received, collectors] — pickups ≥ points ≥ collectors.
+ */
+const CREW_TABLES: Record<BoardPeriod, [number, number, number, number, number][]> = {
+  week: [[3, 5, 2, 6, 5], [0, 4, 2, 5, 4], [4, 4, 2, 4, 4], [1, 3, 1, 4, 3], [7, 3, 2, 3, 3], [2, 2, 1, 3, 2], [5, 2, 1, 2, 2], [9, 2, 1, 2, 2], [6, 1, 1, 1, 1], [11, 1, 1, 1, 1], [8, 1, 1, 1, 1], [10, 1, 1, 1, 1]],
+  month: [[0, 12, 4, 15, 10], [1, 10, 4, 12, 9], [3, 9, 3, 11, 8], [2, 7, 3, 8, 6], [4, 6, 3, 7, 5], [5, 5, 2, 6, 5], [7, 4, 2, 5, 4], [6, 4, 2, 4, 4], [9, 3, 2, 3, 3], [8, 2, 1, 2, 2], [11, 2, 1, 2, 2], [10, 1, 1, 1, 1]],
+  year: [[1, 21, 7, 26, 15], [0, 18, 6, 22, 13], [2, 15, 6, 18, 12], [5, 13, 5, 15, 10], [3, 11, 5, 13, 9], [4, 9, 4, 10, 8], [7, 8, 4, 9, 7], [6, 6, 3, 7, 5], [9, 5, 3, 5, 4], [8, 4, 2, 4, 4], [11, 3, 2, 3, 3], [10, 2, 1, 2, 2]],
+};
+
+/** The starter entries' fixed numbers for a period. */
+export function crewRows(period: BoardPeriod): BoardContributor[] {
+  return CREW_TABLES[period]
+    .map(([i, points, drops, pickupsReceived, collectors]) => {
+      const f = PREVIEW_CONTRIBUTORS[i];
+      return { rank: 0, contributorId: f.id, displayName: f.alias, points, drops, pickupsReceived, collectors, emotion: f.emotion, crew: true, rewardRank: null };
+    });
+}
+
+export const crewSongs = (): Record<string, ContributorSong[]> => Object.fromEntries(PREVIEW_CONTRIBUTORS.map((f) => [f.id, f.songs]));
+
+/**
+ * Real listeners ranked among the Crew by points. A listener passes a Crew member only by beating their points
+ * (ties stay with the Crew), then collectors decide; credits use the place among real listeners only.
+ */
+export function mergeCrew<M extends { contributorId: string; points: number; rank: number | null }>(
+  period: BoardPeriod, real: BoardContributor[], me: M | null,
+): { rows: BoardContributor[]; me: (M & { rewardRank: number | null }) | null } {
+  const listeners = real.map((r, k) => ({ ...r, crew: false, rewardRank: k + 1, isMe: !!me && r.contributorId === me.contributorId, order: k }));
+  const crew = crewRows(period).map((r, k) => ({ ...r, order: -100 + k }));
+  const all = [...crew, ...listeners].sort((a, b) => b.points - a.points || Number(!!b.crew) - Number(!!a.crew) || b.collectors - a.collectors || a.order - b.order);
+  const rows = all.map(({ order: _o, ...r }, k) => ({ ...r, rank: k + 1 }));
+  const mine = me ? rows.find((r) => r.isMe) : undefined;
+  return { rows, me: me ? { ...me, rank: mine ? mine.rank : null, rewardRank: mine?.rewardRank ?? null } : null };
 }
 
 /* ---------- Preview (demo mode): preset leaderboard ---------- */

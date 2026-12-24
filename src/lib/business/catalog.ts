@@ -70,11 +70,40 @@ export const ALL_OFFERS: Offer[] = [...KEEPSAKES, ...PARTNER_OFFERS];
 export const offerById = (id: WaitlistProduct) => ALL_OFFERS.find((o) => o.id === id)!;
 
 export interface WaitlistState {
-  /** real number of listeners on each waitlist (preview: this browser only) */
+  /** listeners on each waitlist (preview: this browser only), including offline sign-ups if configured */
   counts: Partial<Record<WaitlistProduct, number>>;
-  /** my place on the waitlists I joined */
+  /** my place on the waitlists I joined (after any offline sign-ups) */
   mine: Partial<Record<WaitlistProduct, { position: number; since: string }>>;
   source: "live" | "preview";
+  /** sign-ups collected outside the app (booth, survey), included in counts and shown as such */
+  offline?: Partial<Record<WaitlistProduct, number>>;
+}
+
+/**
+ * Sign-ups collected outside the app before in-app waitlists existed (e.g. a booth or survey sheet), set by the team
+ * in NEXT_PUBLIC_WAITLIST_OFFLINE as JSON, e.g. {"printed_album":31,"nfc_tag":47}. Only real sign-ups belong here —
+ * the app always labels them ("incl. 31 offline sign-ups"). Unset = 0.
+ */
+export function offlineSignups(raw = process.env.NEXT_PUBLIC_WAITLIST_OFFLINE): Partial<Record<WaitlistProduct, number>> {
+  if (!raw) return {};
+  try {
+    const v = JSON.parse(raw) as Record<string, unknown>;
+    const ids = new Set(ALL_OFFERS.map((o) => o.id as string));
+    return Object.fromEntries(Object.entries(v).filter(([k, n]) => ids.has(k) && Number.isInteger(n) && (n as number) > 0 && (n as number) < 100_000)) as Partial<Record<WaitlistProduct, number>>;
+  } catch {
+    return {};
+  }
+}
+
+/** Adds the offline sign-ups to the counts; in-app sign-ups come after them in line. */
+export function withOffline(s: Omit<WaitlistState, "offline">, off = offlineSignups()): WaitlistState {
+  const counts = { ...s.counts };
+  const mine = { ...s.mine };
+  for (const [k, n] of Object.entries(off) as [WaitlistProduct, number][]) {
+    counts[k] = (counts[k] ?? 0) + n;
+    if (mine[k]) mine[k] = { ...mine[k]!, position: mine[k]!.position + n };
+  }
+  return { ...s, counts, mine, offline: off };
 }
 
 /** Minimum number of distinct contributors at a place before its insights are shown (privacy floor). */

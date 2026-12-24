@@ -2116,3 +2116,31 @@ dialog.sheet::backdrop {
 .pt-streams li { padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); }
 .pt-streams b { display: block; font-size: 15px; }
 .pt-streams span { display: block; font-size: 13px; color: var(--muted); }
+.cb-crew {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in oklab, var(--ink) 22%, transparent);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 9.5px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  vertical-align: middle;
+}
+.cb-step-who .cb-crew { margin: 2px 0 0; }
+.cb-listener { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: color-mix(in oklab, #f2b93b 16%, transparent); font-size: 13px; }
+.cb-sponsor {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1.5px dashed color-mix(in oklab, #f2b93b 70%, transparent);
+  background: color-mix(in oklab, #f2b93b 10%, var(--surface));
+  transition: transform var(--dur) var(--ease);
+}
+.cb-sponsor:hover { transform: translateY(-1px); }
+.cb-sponsor-badge { justify-self: start; padding: 2px 8px; border-radius: 999px; background: #241c17; color: #ffe7a3; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
