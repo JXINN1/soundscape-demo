@@ -1,5 +1,12 @@
 # Changelog
 
+## partners page: example report, no queue numbers — 2026-12-24
+
+- Removed the "field right now" number row and the per-place "insights unlock (0 so far)" list; added a clearly
+  labelled **example** Place Insights report (feelings, hours, most-kept). Places that really pass the 3-listener
+  floor still appear underneath with live numbers.
+- Partner offers show "Interest registered — we'll be in touch" instead of waitlist positions/counts.
+
 ## starter entries: beta-sized numbers, no per-row tag — 2026-12-24
 
 - The 12 fixed board entries now carry modest numbers (week ≤ 5, month ≤ 12, year ≤ 21 points) so the first real

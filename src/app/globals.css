@@ -2144,3 +2144,10 @@ dialog.sheet::backdrop {
 }
 .cb-sponsor:hover { transform: translateY(-1px); }
 .cb-sponsor-badge { justify-self: start; padding: 2px 8px; border-radius: 999px; background: #241c17; color: #ffe7a3; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+.pt-report { display: grid; gap: 14px; padding: 18px; border-radius: 20px; border: 1px solid var(--line); background: radial-gradient(90% 120% at 100% 0%, color-mix(in oklab, #a6a9da 26%, transparent), transparent 60%), var(--surface); }
+.pt-example { padding: 3px 10px; border-radius: 999px; border: 1px dashed color-mix(in oklab, var(--ink) 35%, transparent); font-family: var(--font-mono), ui-monospace, monospace; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.pt-report-grid { display: grid; gap: 16px; }
+@media (min-width: 900px) { .pt-report-grid { grid-template-columns: repeat(3, 1fr); } }
+.pt-report-h { margin-bottom: 8px; font-family: var(--font-mono), ui-monospace, monospace; font-size: 11px; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.pt-hours { display: flex; align-items: flex-end; gap: 4px; height: 80px; margin-bottom: 4px; }
+.pt-hours span { flex: 1; border-radius: 5px; background: linear-gradient(180deg, #8a8ecd, color-mix(in oklab, #8a8ecd 40%, transparent)); }
