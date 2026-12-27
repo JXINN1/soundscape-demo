@@ -1,5 +1,24 @@
 # Changelog
 
+## live polish: no setup labels, real ranking only, order sheets, partners v2 — 2026-12-27
+
+- **Pick up:** the "Soundscape Picks" list is gone (default list: Trending here). Seeded songs carry no badge or
+  curator line anywhere (lists, song pages, Archive, sheets, place pages); they show place and context only. Lists show
+  rank order without per-song counts; an empty list shows "Songs on the map" instead of a getting-started note.
+  Top shared feeling: feeling + percentage only, no time window, no explanatory note. Settings keeps one neutral line
+  that some map songs are selected by the team and never count toward rankings or credits.
+- **Ranking:** the presentation sample switch is removed from the code — the live board is always real listeners +
+  the 12 starter entries (disclosed in "How points and credits work"), even if `NEXT_PUBLIC_RANKING_SAMPLE` is still
+  set. No "Preview" tags. Stats read "My Drops · Picked up · Listeners".
+- **Pre-order / waitlists with contact details:** Printed album → Pre-order sheet (name, email or phone, a book
+  mock-up of the selected album) → "Pre-order received"; NFC tag → style picker (keyring / card / sticker art),
+  quantity, contact → waitlist. Partner offers ask for company + contact with live previews. No queue numbers.
+  Cancelling always asks first ("Cancel your pre-order?"), then removes the entry and its contact details.
+- **Partners page v2:** new hero and copy; interactive sample Place Insights report (periods, moods / time of day with
+  heatmap / top songs / audience), interactive Featured Pick preview (map pin, Pick up row, song page — uses the
+  company name typed in the sheet), sponsored-rewards preview, how it works, plans (Place Insights · Featured Pick ·
+  Campus & Event, no "Pre-launch"), growth model, FAQ.
+
 ## partners page: example report, no queue numbers — 2026-12-24
 
 - Removed the "field right now" number row and the per-place "insights unlock (0 so far)" list; added a clearly

@@ -76,7 +76,7 @@ export function PickupSheet({ drop, open, onClose, onDone }: { drop: PublicDrop 
             <SongArt seed={drop.id} emotion={drop.emotion} depth={dropDepth(drop)} size={58} />
             <div className="min-w-0">
               <h2 className="break-words text-[24px]">{drop.title}</h2>
-              <p className="meta">{drop.place.name} · {drop.contentSource === "curated" ? "Soundscape Picks" : drop.alias || "Anonymous listener"}</p>
+              <p className="meta">{drop.place.name}{drop.contentSource === "curated" ? "" : ` · ${drop.alias || "Anonymous listener"}`}</p>
             </div>
           </div>
           {allSaved && <Notice tone="info">Everything here is already in your Archive.</Notice>}

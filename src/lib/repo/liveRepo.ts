@@ -1,5 +1,4 @@
 import { isEmotion, normalizeEmotion } from "@/lib/domain/emotions";
-import { RANKING_SAMPLE, sampleBoard, sampleRedeem } from "./sampleBoard";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { buildSampleInputs } from "@/fixtures/sampleSoundmarks";
 import type {
@@ -515,10 +514,6 @@ export class LiveRepository implements Repository {
 
   /** field_contributor_board (0007) + my_credit_wallet (0008: settles closed periods, real balance). */
   async contributorBoard(fieldKey: string, period: BoardPeriod): Promise<ContributorBoard> {
-    if (RANKING_SAMPLE) {
-      const acc = await this.currentAccount();
-      return sampleBoard(period, acc?.userId ?? "guest", acc?.username ?? "you");
-    }
     const [boardRes, wallet] = await Promise.all([
       this.sb.rpc("field_contributor_board", { p_field_key: fieldKey, p_period: period }),
       this.creditWallet(fieldKey),
@@ -552,14 +547,13 @@ export class LiveRepository implements Repository {
   }
 
   async redeemCredits(credits: number): Promise<CreditWallet> {
-    if (RANKING_SAMPLE) return sampleRedeem((await this.currentAccount())?.userId ?? "guest", credits, `${credits} bonus recognitions`);
     const { data, error } = await this.sb.rpc("redeem_credits", { p_credits: credits, p_request_id: crypto.randomUUID() });
     if (error) fail("redeem_failed", "Couldn't redeem your credits. Try again.", error);
     return liveWallet(data);
   }
 
   async myContributorDrops(fieldKey: string, period: BoardPeriod): Promise<DropPerformance[]> {
-    if (RANKING_SAMPLE || !(await this.currentAccount())) return [];
+    if (!(await this.currentAccount())) return [];
     const { data, error } = await this.sb.rpc("my_contributor_drops", { p_field_key: fieldKey, p_period: period });
     if (error) return [];
     return ((data ?? []) as (Omit<DropPerformance, "emotion"> & { emotion: string | null })[]).map((d) => ({ ...d, emotion: normalizeEmotion(d.emotion) }));

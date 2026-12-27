@@ -370,7 +370,16 @@ export function AlbumBuilder() {
         </div>
       )}
 
-      <KeepsakeOffers spec={{ tracks: chosen.length, template, theme: artTheme, notes: withNotes, photos: withPhotos }} />
+      <KeepsakeOffers
+        spec={{ tracks: chosen.length, template, theme: artTheme, notes: withNotes, photos: withPhotos, title: title.slice(0, 60) }}
+        album={{
+          title: title.trim() || "My Memory Album",
+          subtitle: subtitle.trim() || null,
+          coverUrl,
+          tracks: albumChrono(chosen).filter((m) => m.track).map((m) => ({ title: m.track!.title, artist: m.track!.artist, key: moodKey(m.emotion) })),
+        }}
+        tone={dominantKey(chosen)}
+      />
     </div>
   );
 }
@@ -394,4 +403,11 @@ function TemplatePicker({ value, onChange, cards }: { value: CardTemplate; onCha
       ))}
     </div>
   );
+}
+
+/** The album's main feeling (for keepsake previews). */
+function dominantKey(ms: Soundmark[]): MoodKey {
+  const n = new Map<MoodKey, number>();
+  for (const m of ms) if (m.emotion) n.set(moodKey(m.emotion), (n.get(moodKey(m.emotion)) ?? 0) + 1);
+  return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "calm";
 }

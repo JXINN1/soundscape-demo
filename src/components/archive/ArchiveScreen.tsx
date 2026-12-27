@@ -191,7 +191,7 @@ export function ArchiveScreen() {
               <SongArt seed={drop.id} emotion={drop.emotion} depth={dropDepth(drop)} size={52} />
               <div className="min-w-0 flex-1">
                 <b className="block truncate">{drop.title}</b>
-                <p className="meta">{drop.place.name}{drop.contentSource === "curated" ? " · Soundscape Picks" : ""} · {reasons.join(" · ") || "Nearby"}</p>
+                <p className="meta">{drop.place.name} · {reasons.join(" · ") || "Nearby"}</p>
               </div>
               <Button small variant="secondary" onClick={() => setPickup(drop)}>Explore</Button>
             </div>

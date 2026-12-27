@@ -27,14 +27,14 @@ const isWin = (v: string | null): v is ChartWindow => v === "7d" || v === "30d" 
  */
 export function FieldDiscovery() {
   const field = useField();
-  const { mode, log } = useApp();
+  const { log } = useApp();
   const router = useRouter();
   const pathname = usePathname() ?? "/explore/pickup";
   const sp = useSearchParams();
   const qUrl = sp.get("q") ?? "";
   const mood = parseMood(sp.get("mood"));
   const placeKey = sp.get("place");
-  const list: ListId = isList(sp.get("list")) ? (sp.get("list") as ListId) : "picks";
+  const list: ListId = isList(sp.get("list")) ? (sp.get("list") as ListId) : "trending";
   const win: ChartWindow = isWin(sp.get("win")) ? (sp.get("win") as ChartWindow) : "30d";
   const [q, setQ] = useState(qUrl);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -76,19 +76,17 @@ export function FieldDiscovery() {
   const hits = useMemo(() => (qUrl.trim() ? searchEntries(scoped, qUrl) : []), [scoped, qUrl]);
   const picks = useMemo(() => {
     const order = new Map(field.places.map((p, i) => [p.routeId, i]));
-    const cur = scoped.filter((e) => e.drop.contentSource === "curated");
-    return [...cur].sort((a, b) =>
+    return [...scoped].sort((a, b) =>
       (order.get(a.placeRouteId) ?? 99) - (order.get(b.placeRouteId) ?? 99) || (a.drop.editorialOrder ?? 99) - (b.drop.editorialOrder ?? 99) || a.key.localeCompare(b.key));
   }, [scoped, field.places]);
-  const needCharts = !qUrl.trim() && list !== "picks";
-  const { charts, error: chartError } = useCharts(needCharts ? { fieldKey: field.fieldKey, place: placeKey, window: list === "trending" ? "7d" : list === "picked" ? "all" : win } : null);
+  const needCharts = !qUrl.trim();
+  const { charts, error: chartError } = useCharts(needCharts ? { fieldKey: field.fieldKey, place: placeKey, window: list === "trending" ? "7d" : list === "picked" || list === "feeling" ? "all" : win } : null);
   const def = LISTS.find((l) => l.id === list)!;
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 px-4 pb-[calc(32px+var(--player-h,0px))] pt-3 sm:px-6">
       <div className="flex items-center justify-between gap-2">
         <BackButton onClick={() => goBack(router)} label="Map" />
-        {mode === "demo" && <span className="mono text-[10.5px] uppercase tracking-[0.08em] text-muted">Demo · this browser</span>}
       </div>
       <header>
         <h1 className="text-[28px] leading-tight">Pick up</h1>
@@ -154,10 +152,10 @@ export function FieldDiscovery() {
       ) : (
         <section aria-labelledby="list-h" className="grid gap-3">
           <TopContributorsCard />
-          <ListTabs value={list} onChange={(l) => push({ list: l === "picks" ? null : l })} />
+          <ListTabs value={list} onChange={(l) => push({ list: l === "trending" ? null : l })} />
           <div>
             <h2 id="list-h" className="text-[18px]">{def.label}{place ? ` · ${shortLabel(place.name)}` : ""}</h2>
-            <p className="meta mt-0.5">{def.definition}{mode === "demo" && list !== "picks" ? " Demo mode: only this browser's activity." : ""}</p>
+            <p className="meta mt-0.5">{def.definition}</p>
           </div>
           {def.windowed && (
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Time window">
@@ -166,29 +164,23 @@ export function FieldDiscovery() {
               ))}
             </div>
           )}
-          {list === "picks" ? (
-            <TrackList entries={picks} label="Soundscape Picks" from="picks" onFocusPlace={highlight}
-              empty={<p className="empty-note">No Soundscape Picks match these filters. <button type="button" className="underline" onClick={() => push({ mood: null, place: null })}>Clear filters</button></p>} />
-          ) : chartError ? (
+          {chartError ? (
             <Notice tone="error">{chartError}</Notice>
           ) : !charts ? (
             <Spinner label="Loading activity…" />
           ) : list === "feeling" ? (
-            <FeelingBars stat={charts.topFeeling} win={win} />
+            <FeelingBars stat={charts.topFeeling} />
           ) : (
             <ChartTracks
               rows={list === "trending" ? charts.trending : list === "picked" ? charts.mostPickedUp : list === "dropped" ? charts.mostDropped : list === "played" ? charts.mostPlayed : charts.mostOpened}
               list={list} win={list === "trending" ? "7d" : list === "picked" ? "all" : win} place={!!placeKey} mood={mood} label={def.label} from={`chart_${list}`}
               empty={
-                <div className="grid gap-3">
-                  <p className="empty-note">Activity is just getting started — nothing qualifies for this list yet. Nothing here is ranked until real listeners act.</p>
-                  {picks.length > 0 && (
-                    <>
-                      <h3 className="text-[15px]">Meanwhile · Soundscape Picks</h3>
-                      <TrackList entries={picks.slice(0, 8)} label="Soundscape Picks" from="picks_fallback" />
-                    </>
-                  )}
-                </div>
+                picks.length > 0 ? (
+                  <div className="grid gap-2">
+                    <h3 className="text-[15px]">Songs on the map</h3>
+                    <TrackList entries={picks.slice(0, 12)} label="Songs on the map" from="list_fallback" onFocusPlace={highlight} />
+                  </div>
+                ) : <p className="empty-note">No songs match these filters. <button type="button" className="underline" onClick={() => push({ mood: null, place: null })}>Clear filters</button></p>
               }
             />
           )}

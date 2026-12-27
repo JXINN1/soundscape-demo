@@ -178,8 +178,8 @@ test("mobile place page: near pin → place page with 6 picks; track → Drop pa
   await expect(page.getByRole("heading", { level: 1, name: "Duck Pond · KAIST" })).toBeVisible();
   await expect(page.getByText("2 of 6 songs here are Nostalgic.")).toBeVisible();
   await page.getByRole("button", { name: /^All · 6$/ }).click();
-  await expect(rowList(page, /Soundscape Picks at Duck Pond/).getByRole("listitem")).toHaveCount(6);
-  await expect(page.getByText("Soundscape Picks · Curated for the KAIST beta", { exact: true })).toBeVisible();
+  await expect(rowList(page, /Songs for Duck Pond/).getByRole("listitem")).toHaveCount(6);
+  await expect(page.getByText(/Soundscape Picks/)).toHaveCount(0); // seeded songs carry no badge
   await expect(page.getByText("No listener has left a song here yet.")).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/03_place_390_day.png`, fullPage: true });
   await page.evaluate(() => window.scrollTo(0, 400));
@@ -250,23 +250,29 @@ test("search: registered public content only, Korean/English, filters, empty sta
   await expect(page.getByText(/only what's been shared in the KAIST field/)).toBeVisible();
   await page.getByRole("button", { name: "Clear filters" }).click();
   await page.getByRole("button", { name: "Clear search" }).first().click();
-  await expect(page.getByRole("heading", { name: "Soundscape Picks" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Trending here" })).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/05_pickup_search_390_day.png` });
 });
 
-test("lists at zero activity are honest; after a real pickup the activity shows with its unit", async ({ page }) => {
-  await fresh(page, "/explore/pickup?list=trending");
-  await expect(page.getByText(/Activity is just getting started/)).toBeVisible();
-  await expect(page.locator(".track-rank")).toHaveCount(0); // no invented #1
+test("lists without activity show songs on the map; after a real pickup the list ranks it — no counts, no badges", async ({ page }) => {
+  await fresh(page, "/explore/pickup");
+  await expect(page.getByRole("tab", { name: "Soundscape Picks" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Trending here" })).toBeVisible();
+  await expect(page.getByText(/Activity is just getting started/)).toHaveCount(0);
+  await expect(page.locator(".track-rank")).toHaveCount(0); // nothing ranked yet
+  await expect(page.getByRole("heading", { name: "Songs on the map" })).toBeVisible();
+  await expect(page.getByText(/Soundscape Picks/)).toHaveCount(0);
   await page.getByRole("tab", { name: "Top shared feeling" }).click();
-  await expect(page.getByText(/Curated mood mix — the feelings of the 55 starter picks, not of people on campus/)).toBeVisible();
+  await expect(page.getByRole("list", { name: "Shared feelings" })).toBeVisible();
+  await expect(page.getByText(/Curated mood mix|starter pick/)).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Time window" })).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Shared feelings" }).getByText(/^\d+%$/).first()).toBeVisible(); // percentage only
   await page.screenshot({ path: `${SHOTS}/06_zero_activity_390_day.png` });
-  await page.getByRole("tab", { name: "Soundscape Picks" }).click();
-  await rowList(page, "Soundscape Picks").getByRole("button", { name: "Pick up Through the Night into your Archive" }).click();
-  await expect(rowList(page, "Soundscape Picks").getByRole("button", { name: /Through the Night is in your Archive/ })).toBeVisible();
   await page.getByRole("tab", { name: "Trending here" }).click();
-  await expect(page.getByText("1 listener · 7 days").first()).toBeVisible();
+  await rowList(page, "Songs on the map").getByRole("button", { name: "Pick up Through the Night into your Archive" }).click();
+  await page.reload();
   await expect(page.locator(".track-rank").first()).toHaveText("1");
+  await expect(page.getByText(/listener · 7 days|all time/)).toHaveCount(0);
 });
 
 test("one-tap pickup into the personal Archive: saved state, no duplicates, optional note, source attribution", async ({ page }) => {
@@ -286,7 +292,7 @@ test("one-tap pickup into the personal Archive: saved state, no duplicates, opti
   await expect(sticky.getByRole("button", { name: /In your Archive/ })).toBeVisible();
   await page.goto("/archive?tab=picked");
   await expect(page.getByRole("tab", { name: /Picked Up · 1/ })).toBeVisible();
-  await expect(page.getByText(/Picked up · Soundscape Picks · Duck Pond/)).toBeVisible();
+  await expect(page.getByText(/Picked up · Duck Pond/)).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/08_archive_pickup_390_day.png` });
   const raw = (await readDemoData(page)) ?? "";
   const s = JSON.parse(raw);
@@ -388,7 +394,7 @@ test("listening: one official player, playing only after a matching event, play 
       }});
     })();` }));
   await page.route(/open\.spotify\.com\/(?!embed\/iframe-api)/, (r) => r.abort());
-  const list = rowList(page, /Soundscape Picks at Duck Pond/);
+  const list = rowList(page, /Songs for Duck Pond/);
   await list.getByRole("button", { name: "Listen to Through the Night in the Spotify player" }).click();
   const dock = page.getByRole("region", { name: "Listening" });
   await expect(dock.getByText("Ready — press play in the player")).toBeVisible();
@@ -412,12 +418,12 @@ test("listening: one official player, playing only after a matching event, play 
   await expect(page.locator("iframe")).toHaveCount(0); // never one iframe per row
   await page.getByRole("button", { name: "Close player" }).click();
   await page.goto("/explore/pickup?list=played&win=7d");
-  await expect(page.getByText("1 play start · 7 days").first()).toBeVisible();
+  await expect(page.locator(".track-rank").first()).toHaveText("1");
 });
 
 test("player fallback when Spotify's API is blocked: limited official embed, no play counted, pickup still works", async ({ page }) => {
   await fresh(page, "/explore/places/kaist-duck-pond");
-  const list = rowList(page, /Soundscape Picks at Duck Pond/);
+  const list = rowList(page, /Songs for Duck Pond/);
   await list.getByRole("button", { name: "Listen to Anchor in the Spotify player" }).click();
   await expect(page.getByText("Limited player · no playback events")).toBeVisible({ timeout: 15_000 });
   await expect(page.locator("iframe[src*='open.spotify.com/embed/track/']")).toHaveCount(1);
@@ -425,7 +431,7 @@ test("player fallback when Spotify's API is blocked: limited official embed, no 
   await list.getByRole("button", { name: "Pick up Anchor into your Archive" }).click();
   await expect(list.getByRole("button", { name: /Anchor is in your Archive/ })).toBeVisible();
   await page.goto("/explore/pickup?list=played&win=7d");
-  await expect(page.getByText(/Activity is just getting started/)).toBeVisible();
+  await expect(page.locator(".track-rank")).toHaveCount(0); // no play was counted
 });
 
 test("mood kit v2 on the field map: far zones → mid clusters → near pins (rendered orbs, song badge, mono label)", async ({ page }) => {
@@ -565,8 +571,8 @@ test.describe("location denied", () => {
     await expect(page.locator("#unplaced").getByText("No Place Song")).toBeVisible();
 
     await page.goto("/explore/places/kaist-east-gate");
-    await rowList(page, /Soundscape Picks at East Gate/).getByRole("button", { name: /^Pick up .* into your Archive$/ }).first().click();
-    await expect(rowList(page, /Soundscape Picks at East Gate/).getByRole("button", { name: /is in your Archive/ })).toHaveCount(1);
+    await rowList(page, /Songs for East Gate/).getByRole("button", { name: /^Pick up .* into your Archive$/ }).first().click();
+    await expect(rowList(page, /Songs for East Gate/).getByRole("button", { name: /is in your Archive/ })).toHaveCount(1);
   });
 });
 test("detect in demo mode records with the mic, then reports recognition unavailable with recovery paths", async ({ page }) => {
@@ -629,8 +635,8 @@ test("research events export: field event names, no coordinates or notes", async
   await fresh(page, "/explore");
   await page.locator(".mm-pin, .mm-cluster").first().waitFor();
   await page.goto("/explore/places/kaist-main-gate");
-  await rowList(page, /Soundscape Picks at Main Gate/).getByRole("button", { name: /^Pick up .* into your Archive$/ }).first().click();
-  await expect(rowList(page, /Soundscape Picks at Main Gate/).getByRole("button", { name: /is in your Archive/ })).toHaveCount(1);
+  await rowList(page, /Songs for Main Gate/).getByRole("button", { name: /^Pick up .* into your Archive$/ }).first().click();
+  await expect(rowList(page, /Songs for Main Gate/).getByRole("button", { name: /is in your Archive/ })).toHaveCount(1);
   await page.goto("/explore/pickup?q=iu");
   await page.waitForTimeout(400);
   await page.goto("/settings");
@@ -783,7 +789,7 @@ test.describe("contributor ranking", () => {
     await fresh(page, "/explore/pickup?mood=calm");
     const card = page.getByRole("link", { name: /Top Contributors/ });
     await expect(card).toBeVisible();
-    await expect(card).toContainText("Preview");
+    await expect(card).not.toContainText("Preview");
     await expect(card).toContainText("#7");
     await expect(card).toContainText("25 C");
     await expect(page.getByRole("tab", { name: "Contributors" })).toHaveCount(0); // the old filter is gone
@@ -794,7 +800,7 @@ test.describe("contributor ranking", () => {
     await card.click();
     await expect(page).toHaveURL(/\/explore\/contributors$/);
     await expect(page.getByRole("heading", { name: "Top Contributors", level: 1 })).toBeVisible();
-    await expect(page.getByText("Preview data · sample contributors")).toBeVisible();
+    await expect(page.getByText(/Preview data|sample contributors/)).toHaveCount(0);
     const tabs = page.getByRole("tablist", { name: "Ranking period" });
     await expect(tabs.getByRole("tab", { name: "Weekly" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("button", { name: /^7th: .*\(you\), 3 points/ })).toBeVisible();

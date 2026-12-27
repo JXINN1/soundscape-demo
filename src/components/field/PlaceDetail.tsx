@@ -72,7 +72,6 @@ export function PlaceDetail({ routeId }: { routeId: string }) {
             {place.drops[0].place.approximate ? " · approximate location" : ""}
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {place.curated > 0 && <span className="tag-quiet">Soundscape Picks · Curated for the KAIST beta</span>}
             {place.community > 0 && <span className="tag">{place.community} from listeners</span>}
           </div>
         </div>
@@ -105,9 +104,8 @@ export function PlaceDetail({ routeId }: { routeId: string }) {
         <section aria-labelledby="picks-h" className="grid gap-2">
           <div>
             <h2 id="picks-h" className="text-[18px]">For this spot</h2>
-            <p className="meta">Soundscape Picks · curated for the KAIST beta. Editorial suggestions — not anyone&apos;s visit or a popularity ranking.</p>
           </div>
-          <TrackList entries={curated} label={`Soundscape Picks at ${place.name}`} hidePlace from="place_picks" />
+          <TrackList entries={curated} label={`Songs for ${place.name}`} hidePlace from="place_picks" />
         </section>
       )}
 

@@ -78,7 +78,7 @@ export function DropBody({ drop, headingLevel = 2, compactTracks, compact, hideT
         <div className="meta">
           {drop.contentSource === "curated" ? (
             <>
-              <span className="tag-quiet">Soundscape Picks</span> · Curated for the KAIST beta · {CONTEXT_LABELS[drop.context].label}
+              {dropKindLabel(drop)} · {CONTEXT_LABELS[drop.context].label}
             </>
           ) : (
             <>{dropKindLabel(drop)} · {drop.alias || "Anonymous listener"} · {formatDateTime(drop.createdAt)}</>
@@ -115,7 +115,7 @@ export function SourceLine({ placeName, alias, droppedAt, curated }: { placeName
       <Icon name="compass" className="mt-0.5 h-4 w-4 shrink-0" />
       <span>
         {curated ? (
-          <>Picked up from Soundscape Picks · curated for {placeName ?? "a KAIST place"} (KAIST beta). Not a place you visited.</>
+          <>Discovered on Soundscape · at {placeName ?? "a KAIST place"}. Not a place you visited.</>
         ) : (
           <>
             Discovered on Soundscape · left at {placeName ?? "a shared place"} by {alias || "an anonymous listener"}

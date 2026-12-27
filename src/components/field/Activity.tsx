@@ -9,37 +9,22 @@ import { TrackList } from "../tracks/TrackList";
 import { cx } from "../ui";
 import { useField } from "./FieldData";
 
-export type ListId = "picks" | "trending" | "picked" | "dropped" | "feeling" | "played" | "opened";
+export type ListId = "trending" | "picked" | "dropped" | "feeling" | "played" | "opened";
 
 export const LISTS: { id: ListId; label: string; windowed: boolean; definition: string }[] = [
-  { id: "picks", label: "Soundscape Picks", windowed: false, definition: "Curated for the KAIST beta, in editorial order. Not popularity, not anyone's visit." },
   { id: "trending", label: "Trending here", windowed: false, definition: "Different listeners who picked up the song in the last 7 days (your own Drops don't count; one listener counts once per song)." },
   { id: "picked", label: "Most picked up", windowed: false, definition: "The same count over all time." },
-  { id: "dropped", label: "Most dropped", windowed: true, definition: "Different listeners who left the song at a place (one per listener and place). Starter picks and reposts don't count." },
-  { id: "feeling", label: "Top shared feeling", windowed: true, definition: "One feeling per public Drop by listeners (a playlist counts once). Untagged Drops are shown but not in the percentages." },
+  { id: "dropped", label: "Most dropped", windowed: true, definition: "Different listeners who left the song at a place (one per listener and place). Reposts don't count." },
+  { id: "feeling", label: "Top shared feeling", windowed: false, definition: "The feelings shared with songs on the KAIST map." },
   { id: "played", label: "Most played in Soundscape", windowed: true, definition: "In-app play starts reported by the official Spotify player (one per listener, song and day). Not completed listens or Spotify-wide plays." },
   { id: "opened", label: "Most opened on Spotify", windowed: true, definition: "Opens of the song's Spotify link from Soundscape (one per listener, song and day). Kept separate from plays." },
 ];
 
 export const WINDOW_LABEL: Record<ChartWindow, string> = { "7d": "7 days", "30d": "30 days", all: "all time" };
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
-export function metricText(list: ListId, v: number, win: ChartWindow, place: boolean): string {
-  switch (list) {
-    case "trending":
-      return `${plural(v, "listener")} · 7 days`;
-    case "picked":
-      return `${plural(v, "listener")} · all time`;
-    case "dropped":
-      return `${plural(v, "listener Drop")} · ${WINDOW_LABEL[win]}`;
-    case "played":
-      return `${plural(v, "play start")}${place ? " here" : ""} · ${WINDOW_LABEL[win]}`;
-    case "opened":
-      return `${plural(v, "open")} · ${WINDOW_LABEL[win]}`;
-    default:
-      return "";
-  }
+/** Lists are shown in rank order without per-song counts. */
+export function metricText(_list: ListId, _v: number, _win: ChartWindow, _place: boolean): string {
+  return "";
 }
 
 /** Chart rows → interactive track rows (only rows whose source item is visible in the field). */
@@ -55,35 +40,27 @@ export function ChartTracks({ rows, list, win, place, mood, label, empty, from }
   const value = new Map(shown.map(({ r, e }) => [e.key, r.value]));
   return (
     <TrackList entries={shown.map((x) => x.e)} label={label} ranked from={from} hidePlace={place}
-      metric={(e) => metricText(list, value.get(e.key) ?? 0, win, place)} empty={empty} />
+      metric={(e) => metricText(list, value.get(e.key) ?? 0, win, place) || null} empty={empty} />
   );
 }
 
-export function FeelingBars({ stat, win }: { stat: FeelingStat; win: ChartWindow }) {
+export function FeelingBars({ stat }: { stat: FeelingStat; win?: ChartWindow }) {
   const tagged = stat.mix.reduce((n, m) => n + m.count, 0);
   return (
-    <div className="grid gap-3">
-      <p className="meta">
-        {stat.basis === "community"
-          ? `${plural(stat.drops, "public Drop")} by listeners · ${WINDOW_LABEL[win]} · ${stat.untagged} without a feeling`
-          : `Curated mood mix — the feelings of the ${plural(stat.drops, "starter pick")}, not of people on campus. Listener activity is just getting started.`}
-      </p>
-      <ul className="grid gap-2" aria-label={stat.basis === "community" ? "Shared feelings" : "Curated mood mix"}>
-        {stat.mix.map((m) => {
-          const pct = tagged ? Math.round((m.count / tagged) * 100) : 0;
-          return (
-            <li key={m.emotion} className="grid grid-cols-[96px_1fr_auto] items-center gap-2 text-[13px]">
-              <span>{emotionLabel(m.emotion)}</span>
-              <span className="h-2.5 overflow-hidden rounded-full bg-soft">
-                <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: emotionColor(m.emotion) }} />
-              </span>
-              <span className="mono text-[12px] text-muted">{pct}% · {m.count}</span>
-            </li>
-          );
-        })}
-      </ul>
-      {stat.untagged > 0 && <p className="meta">{plural(stat.untagged, stat.basis === "community" ? "Drop" : "pick")} without a feeling (not in the percentages).</p>}
-    </div>
+    <ul className="grid gap-2" aria-label="Shared feelings">
+      {stat.mix.map((m) => {
+        const pct = tagged ? Math.round((m.count / tagged) * 100) : 0;
+        return (
+          <li key={m.emotion} className="grid grid-cols-[96px_1fr_auto] items-center gap-2 text-[13px]">
+            <span>{emotionLabel(m.emotion)}</span>
+            <span className="h-2.5 overflow-hidden rounded-full bg-soft">
+              <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: emotionColor(m.emotion) }} />
+            </span>
+            <span className="mono text-[12px] text-muted">{pct}%</span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

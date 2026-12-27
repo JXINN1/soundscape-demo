@@ -126,7 +126,7 @@ function Settings() {
         <p>Soundscape&apos;s public map is one beta field: <b>KAIST</b>. You can browse, listen and pick up from anywhere — no location needed.</p>
         <ul className="ml-5 list-disc text-muted">
           <li>Private memories can be saved anywhere in the world. Public Drops can be left at any point inside the KAIST beta service area (an app-defined area, not the official campus boundary).</li>
-          <li><b>Soundscape Picks</b> are 50 real songs curated for 10 campus places to start the field. They are editorial suggestions — not anyone&apos;s visit, and they never count as listener activity.</li>
+          <li>Some songs on the map are selected by the Soundscape team for campus places. They never count toward listener rankings or credits.</li>
           <li>Lists like Trending or Most played count only real actions in Soundscape: different listeners&apos; pickups, and play starts reported by the official Spotify player.</li>
           {mode === "demo" && <li>Demo mode: the field&apos;s picks are built in, and every pickup, play and Drop stays in this browser only.</li>}
         </ul>

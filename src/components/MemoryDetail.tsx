@@ -20,7 +20,7 @@ import { BackButton, Button, EmotionPicker, EmotionTag, Icon, Notice, Panel, Pho
 import { memoryDepth } from "@/lib/mood/intensity";
 
 function provenance(m: Soundmark): string {
-  if (m.pickup) return m.collection === "sample" ? "Picked up from a fictional sample Drop" : m.pickup.contentSource === "curated" ? "Picked up from Soundscape Picks" : "Picked up from a public Drop";
+  if (m.pickup) return m.collection === "sample" ? "Picked up from a fictional sample Drop" : "Picked up from a public Drop";
   if (m.captureSource === "sample") return "Fictional sample memory";
   if (m.captureSource === "recognized") return "Recognized by AudD";
   if (m.captureSource === "later") return "Saved to identify later";
