@@ -81,5 +81,5 @@ export function savedIdFor(drop: PublicDrop, position: number, mine: Soundmark[]
 }
 
 export function provenanceLabel(d: PublicDrop): string {
-  return d.contentSource === "curated" ? "Soundscape Picks" : d.alias || "Anonymous listener";
+  return d.contentSource === "curated" ? "Soundscape" : d.alias || "Anonymous listener";
 }

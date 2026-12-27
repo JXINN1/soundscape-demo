@@ -80,20 +80,3 @@ describe("Preview board (preset, fictional)", () => {
     expect([...st.map.keys()].some((k) => /recogn|quota/i.test(k))).toBe(false);
   });
 });
-
-describe("live-site sample switch (NEXT_PUBLIC_RANKING_SAMPLE)", () => {
-  it("serves the labelled preview board and simulates redemption per account, in this browser only", async () => {
-    const mem = new Map<string, string>();
-    (globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
-    const { sampleBoard, sampleRedeem } = await import("@/lib/repo/sampleBoard");
-    const b = sampleBoard("week", "user-a", "jalen");
-    expect(b.source).toBe("preview");
-    expect(b.me?.displayName).toBe("jalen");
-    expect(b.wallet.balance).toBe(25);
-    expect(sampleRedeem("user-a", 5, "5 bonus recognitions").balance).toBe(20);
-    expect(sampleBoard("week", "user-a", "jalen").wallet.balance).toBe(20);
-    expect(sampleBoard("week", "user-b", "other").wallet.balance).toBe(25); // per account
-    expect(() => sampleRedeem("user-a", 99, "x")).toThrow(/Not enough credits/);
-    delete (globalThis as { localStorage?: unknown }).localStorage;
-  });
-});

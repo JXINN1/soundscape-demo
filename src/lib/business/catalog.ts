@@ -38,22 +38,22 @@ export const KEEPSAKES: Offer[] = [
 
 export const PARTNER_OFFERS: Offer[] = [
   {
-    id: "partner_featured",
-    audience: "partner",
-    name: "Featured Pick",
-    price: "₩49,000",
-    unit: "per month",
-    pitch: "Your café or venue curates the Soundscape Picks at its spot on the map, labelled as yours.",
-    includes: ["Up to 5 curated songs at your place", "'Picked by' label and link", "Monthly pickup report"],
-  },
-  {
     id: "partner_insights",
     audience: "partner",
     name: "Place Insights",
     price: "₩29,000",
     unit: "per month",
-    pitch: "Anonymous, aggregated music and mood trends around your place — what people keep, when and how it felt.",
-    includes: ["Feelings and top songs near you", "Pickups by hour and weekday", "Never individual listeners or their memories"],
+    pitch: "Know how your place feels. A monthly report on the moods, songs and hours people connect with around your spot — to set the playlist, plan events and time promotions.",
+    includes: ["Mood mix and top songs near you, month over month", "Busiest hours and weekdays for music moments", "Returning listeners and what brings them back", "Anonymous and aggregated — never individuals"],
+  },
+  {
+    id: "partner_featured",
+    audience: "partner",
+    name: "Featured Pick",
+    price: "₩49,000",
+    unit: "per month",
+    pitch: "Put your place on the music map. Your songs greet everyone who opens Soundscape nearby — with your name on them and one tap to find you.",
+    includes: ["Up to 5 songs labelled “Picked by” your place", "Highlighted pin and a song page with your note", "Optional sponsored rewards for top contributors", "Monthly pickup report"],
   },
   {
     id: "campus_event",
@@ -61,8 +61,8 @@ export const PARTNER_OFFERS: Offer[] = [
     name: "Campus & Event Field",
     price: "Custom",
     unit: "per event",
-    pitch: "A festival, open day or club week gets its own shared music field and a recap for everyone who came.",
-    includes: ["Event map with its own Picks", "Shared recap for attendees", "Aggregate report for organisers"],
+    pitch: "Festivals, open days and club weeks get their own music field — and every attendee leaves with a shared recap of the day.",
+    includes: ["Event map with your own Picks", "Shared recap and Wrapped-style cards for attendees", "Aggregate report for organisers"],
   },
 ];
 

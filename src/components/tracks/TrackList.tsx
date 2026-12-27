@@ -86,7 +86,7 @@ export function TrackRow({ entry, rank, metric, excerpt, selected, context, hide
           <EmotionDot emotion={entry.emotion} size={8} />
           <span>{emotionLabel(entry.emotion)}</span>
           {!hidePlace && <span>· {shortLabel(drop.place.name)}</span>}
-          <span>· {drop.contentSource === "curated" ? <span className="tag-quiet">Soundscape Picks</span> : provenanceLabel(drop)}</span>
+          {drop.contentSource !== "curated" && <span>· {provenanceLabel(drop)}</span>}
           {drop.kind === "playlist" && <span>· playlist {position + 1}/{drop.items.length}</span>}
           {context}
         </span>

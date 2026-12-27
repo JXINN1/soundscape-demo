@@ -109,7 +109,6 @@ export function TopContributorsCard() {
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
           <b className="text-[15.5px] tracking-[-0.01em]">Top Contributors</b>
-          {board?.source === "preview" && <span className="cb-preview-tag">Preview</span>}
           {fresh > 0 && <span className="cb-new" role="status">+{fresh} new {fresh === 1 ? "point" : "points"}</span>}
         </span>
         <span className="block truncate text-[12.5px] text-muted">
@@ -149,7 +148,6 @@ export function ContributorBoardPage() {
     <div className="cb-page">
       <div className="flex items-center justify-between gap-2">
         <BackButton onClick={back} label="Pick up" />
-        {board?.source === "preview" && <span className="cb-preview-tag" title="Fictional contributors shown in the Preview">Preview data · sample contributors</span>}
       </div>
 
       <header className="cb-hero">
@@ -206,7 +204,7 @@ export function ContributorBoardPage() {
                         <ContributorAvatar c={r} size={40} depth={r.rank <= 3 ? 4 : 3} />
                         <span className="min-w-0 flex-1 text-left">
                           <b className="block truncate text-[14.5px]">{nameOf(r)}{r.isMe && <span className="cb-you">You</span>}</b>
-                          <span className="block truncate text-[12px] text-muted">{plural(r.drops, "Drop")} · {plural(r.pickupsReceived, "pickup")} · {plural(r.collectors, "collector")}</span>
+                          <span className="block truncate text-[12px] text-muted">{plural(r.drops, "Drop")} · picked up {r.pickupsReceived}× · {plural(r.collectors, "listener")}</span>
                         </span>
                         <span className="text-right">
                           <b className="mono block text-[16px]">{r.points}</b>
@@ -218,7 +216,6 @@ export function ContributorBoardPage() {
                 </ol>
               )}
             </section>
-            {board.crewIncluded && <p className="meta">Includes a few starter entries while the beta grows — they never take credits; the top three listeners do.</p>}
             <PreviousWinners rows={board.previousWinners} period={period} />
           </div>
           <aside className="grid min-w-0 content-start gap-5">
@@ -282,7 +279,6 @@ function MyRank({ board }: { board: ContributorBoard }) {
           <h2 id="cb-me-h" className="mono text-[11px] uppercase tracking-[0.1em] text-muted">My rank</h2>
           <p className="text-[22px] font-semibold tracking-[-0.02em]">{me.rank ? `#${me.rank}` : "Not ranked yet"} <span className="text-[14px] font-normal text-muted">· {plural(me.points, "point")}</span></p>
         </div>
-        {board.simulated && <span className="cb-sim" title="In the Preview, sample listeners pick up your Drops">incl. sample listeners</span>}
       </div>
       <div className="cb-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Progress to the next rank">
         <span style={{ width: `${pct}%` }} />
@@ -295,9 +291,9 @@ function MyRank({ board }: { board: ContributorBoard }) {
       {board.crewIncluded && <ListenerRewardLine board={board} />}
       {board.period === "week" && <Milestones points={me.points} />}
       <dl className="cb-stats">
-        <div><dt>Drops</dt><dd>{me.drops}</dd></div>
-        <div><dt>Pickups</dt><dd>{me.pickupsReceived}</dd></div>
-        <div><dt>Collectors</dt><dd>{me.collectors}</dd></div>
+        <div><dt>My Drops</dt><dd>{me.drops}</dd></div>
+        <div><dt>Picked up</dt><dd>{me.pickupsReceived}</dd></div>
+        <div><dt>Listeners</dt><dd>{me.collectors}</dd></div>
       </dl>
     </section>
   );
@@ -379,7 +375,6 @@ function MyDrops({ drops, board }: { drops: DropPerformance[] | null; board: Con
           ))}
         </ul>
       )}
-      {drops?.some((d) => d.simulated) && <p className="meta">Preview: sample listeners pick up your Drops over the first minutes so you can watch points come in. Live, only real listeners count.</p>}
     </section>
   );
 }
@@ -390,13 +385,12 @@ function Wallet({ board, onWallet }: { board: ContributorBoard; onWallet: (w: Cr
   const { repo, toast } = useApp();
   const w = board.wallet;
   const [busy, setBusy] = useState<number | null>(null);
-  const preview = w.settlement === "preview";
   const redeem = async (credits: number) => {
     if (!repo) return;
     setBusy(credits);
     try {
       onWallet(await repo.redeemCredits(credits, `${credits} bonus ${credits === 1 ? "recognition" : "recognitions"}`));
-      toast(preview ? `Redeemed ${credits} C — Preview only, your real limits don't change.` : `+${credits} bonus song ${credits === 1 ? "recognition" : "recognitions"} — used after your daily limit.`);
+      toast(`+${credits} bonus song ${credits === 1 ? "recognition" : "recognitions"} — used after your daily limit.`);
     } catch (e) {
       toast(e instanceof RepoError ? e.message : "Couldn't redeem.");
     } finally {
@@ -430,7 +424,6 @@ function Wallet({ board, onWallet }: { board: ContributorBoard; onWallet: (w: Cr
               <b className="mono">{busy === n ? "…" : `${n} C`}</b>
             </button>
           ))}
-          {preview && <p className="text-[11.5px] opacity-70 min-[440px]:col-span-2 lg:col-span-2">Preview: redeeming is simulated — your real limits don&apos;t change.</p>}
         </div>
       )}
       <h3 className="mono mt-4 text-[11px] uppercase tracking-[0.1em] opacity-70">Reward history</h3>
@@ -524,7 +517,7 @@ function HowItWorks() {
       <summary>How points and credits work</summary>
       <ul>
         <li><b>1 point</b> each time another registered listener picks up one of your Drops (once per listener per Drop).</li>
-        <li>Your own pickups, picking up the same Drop again, guest sessions and Soundscape Picks don&apos;t count.</li>
+        <li>Your own pickups, picking up the same Drop again, guest sessions and songs selected by the Soundscape team don&apos;t count.</li>
         <li>Weeks start Monday 00:00; months and years follow the calendar — all in Asia/Seoul time.</li>
         <li>Points rank you; <b>credits</b> are rewards you can spend. They&apos;re separate.</li>
         <li>Credits arrive automatically after a period closes. Spend them on bonus song recognitions, used only after your own daily or monthly limit.</li>

@@ -54,7 +54,6 @@ export function InviteCard({ compact = false }: { compact?: boolean }) {
             <Button small onClick={() => void share()} disabled={busy}><Icon name="share" className="h-4 w-4" /> Share invite</Button>
             <span className="mono text-[12px] text-muted">{info.joined} joined · {info.rewarded} rewarded{info.rewarded >= info.maxRewarded ? " (max)" : ""}</span>
           </div>
-          {info.source === "preview" && <p className="meta">Preview: invites work between the accounts created in this browser.</p>}
         </>
       ) : (
         <p className="meta">Loading your link…</p>

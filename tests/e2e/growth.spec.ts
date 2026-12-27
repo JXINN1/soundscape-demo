@@ -88,7 +88,6 @@ test.describe("working ranking loop (Preview)", () => {
     const mine = page.getByRole("region", { name: "My Drops" }).or(page.locator("section[aria-labelledby='cb-mine-h']"));
     await expect(mine.getByRole("link", { name: /Pond at dusk/ })).toBeVisible();
     await expect(mine.locator(".cb-gain.is-on")).toHaveText(/^\+[2-5]/);
-    await expect(page.getByText("incl. sample listeners")).toBeVisible();
     const me = page.getByRole("button", { name: /\(you\), \d+ points/ });
     const label = (await me.getAttribute("aria-label"))!;
     const pts = Number(label.match(/(\d+) points/)![1]);
@@ -206,31 +205,85 @@ test.describe("Soundscape Wrapped", () => {
 });
 
 test.describe("keepsakes and partners", () => {
-  test("waitlist with real positions; partners page with place insights and offers", async ({ page }) => {
+  test("pre-order and waitlist with contact details and previews; cancel asks first; partners page", async ({ page }) => {
     await fresh(page, "/products");
     const album = page.getByRole("article", { name: "Printed Memory Album" });
     await expect(album).toContainText("₩19,900");
-    await expect(album).toContainText("Be the first on the waitlist.");
-    await album.getByRole("button", { name: "Join the waitlist" }).click();
-    await expect(album.getByRole("status")).toHaveText("You're #1 on the waitlist");
-    await expect(album).toContainText("1 person waiting");
-    await page.screenshot({ path: `${SHOTS}/67_keepsakes_390.png`, fullPage: true });
-    await page.reload();
-    await expect(page.getByRole("article", { name: "Printed Memory Album" }).getByRole("status")).toHaveText("You're #1 on the waitlist");
+    await expect(album).not.toContainText(/Pre-launch|#\d|waiting/);
+    await album.getByRole("button", { name: "Pre-order" }).click();
+    const sheet = page.getByRole("dialog", { name: /Printed Memory Album/ });
+    await expect(sheet.getByLabel(/Printed album preview/)).toBeVisible();
+    await sheet.getByRole("button", { name: "Place pre-order" }).click();
+    await expect(sheet.getByRole("alert")).toContainText("Enter a name");
+    await sheet.getByLabel("Your name").fill("Jiwoo Kim");
+    await sheet.getByLabel("Email or phone").fill("not-a-contact");
+    await sheet.getByRole("button", { name: "Place pre-order" }).click();
+    await expect(sheet.getByRole("alert")).toContainText("email address or a phone number");
+    await sheet.getByLabel("Email or phone").fill("010-1234-5678");
+    await page.screenshot({ path: `${SHOTS}/67_preorder_sheet_390.png` });
+    await sheet.getByRole("button", { name: "Place pre-order" }).click();
+    await expect(sheet.getByRole("status")).toContainText("Pre-order received");
+    await sheet.getByRole("button", { name: "Done" }).click();
+    await expect(album.getByRole("status")).toHaveText(/You're on the waitlist/);
+    // cancelling asks first; "Keep it" keeps it
+    await album.getByRole("button", { name: "Cancel pre-order" }).click();
+    const confirm = page.getByRole("dialog", { name: "Cancel your pre-order?" });
+    await confirm.getByRole("button", { name: "Keep it" }).click();
+    await expect(album.getByRole("status")).toHaveText(/You're on the waitlist/);
+    await album.getByRole("button", { name: "Cancel pre-order" }).click();
+    await page.getByRole("dialog", { name: "Cancel your pre-order?" }).getByRole("button", { name: "Cancel pre-order" }).click();
+    await expect(album.getByRole("button", { name: "Pre-order" })).toBeVisible();
 
+    // NFC tag: choose a style, join
+    const nfc = page.getByRole("article", { name: "NFC Memory Tag" });
+    await nfc.getByRole("button", { name: "Join the waitlist" }).click();
+    const ns = page.getByRole("dialog", { name: /NFC Memory Tag/ });
+    await ns.getByRole("radio", { name: /Card/ }).click();
+    await expect(ns.getByRole("radio", { name: /Card/ })).toHaveAttribute("aria-checked", "true");
+    await ns.getByRole("button", { name: "More" }).click();
+    await ns.getByLabel("Your name").fill("Jiwoo Kim");
+    await ns.getByLabel("Email or phone").fill("jiwoo@example.com");
+    await page.screenshot({ path: `${SHOTS}/68_nfc_sheet_390.png` });
+    await ns.getByRole("button", { name: "Join the waitlist" }).click();
+    await expect(ns.getByRole("status")).toContainText("You're on the waitlist");
+    await ns.getByRole("button", { name: "Done" }).click();
+    await page.reload();
+    await expect(page.getByRole("article", { name: "NFC Memory Tag" }).getByRole("status")).toHaveText(/You're on the waitlist/);
+
+    // partners
     await page.goto("/partners");
-    await expect(page.getByRole("heading", { level: 1, name: "Be part of the music people keep." })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "What a Place Insights report shows" })).toBeVisible();
-    await expect(page.getByRole("article", { name: /Example Place Insights report/ })).toContainText("Example data");
-    await expect(page.getByText(/insights unlock/)).toHaveCount(0);
-    const featured = page.getByRole("article", { name: "Featured Pick" });
-    await featured.getByRole("button", { name: "Register interest" }).click();
-    await expect(featured.getByRole("status")).toHaveText("Interest registered — we'll be in touch");
-    await expect(featured).not.toContainText(/waiting|#\d/); // no queue numbers on partner offers
+    await expect(page.getByRole("heading", { level: 1, name: "Turn the music people love into visits." })).toBeVisible();
+    const report = page.getByRole("article", { name: /Sample Place Insights report/ }).first();
+    await report.getByRole("tab", { name: "Time of day" }).click();
+    await expect(report.getByRole("table", { name: /weekday/ })).toBeVisible();
+    await report.getByRole("button", { name: "Last 3 months" }).click();
+    await expect(report).toContainText("512");
+    const fp = page.getByRole("article", { name: /Featured Pick preview/ }).first();
+    await fp.getByRole("tab", { name: "Song page" }).click();
+    await expect(fp).toContainText("Picked by Your café");
+    const plans = page.locator("#offers article.offer");
+    await expect(plans.nth(0)).toHaveAccessibleName("Place Insights");
+    await expect(plans.nth(1)).toHaveAccessibleName("Featured Pick");
+    await expect(page.locator("#offers")).not.toContainText(/Pre-launch|#\d/);
     await settle(page);
-    await page.screenshot({ path: `${SHOTS}/68_partners_390.png`, fullPage: true });
+    await page.screenshot({ path: `${SHOTS}/69_partners_390.png`, fullPage: true });
+    const featured = page.getByRole("article", { name: "Featured Pick" });
+    await featured.getByRole("button", { name: "Join the waitlist" }).click();
+    const fs = page.getByRole("dialog", { name: /Featured Pick/ });
+    await fs.getByLabel("Company or place name").fill("Café Lumen");
+    await expect(fs).toContainText("Picked by Café Lumen"); // the preview uses your name
+    await fs.getByLabel("Email or phone").fill("hello@cafelumen.kr");
+    await fs.getByRole("checkbox", { name: /sponsor/ }).check();
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.screenshot({ path: `${SHOTS}/69_partners_1440.png`, fullPage: true });
+    await page.screenshot({ path: `${SHOTS}/70_partner_sheet_1440.png` });
+    await fs.getByRole("button", { name: "Join the waitlist" }).click();
+    await expect(fs.getByRole("status")).toContainText("Café Lumen");
+    await fs.getByRole("button", { name: "Done" }).click();
+    await expect(featured.getByRole("status")).toHaveText(/You're on the waitlist/);
+    await featured.getByRole("button", { name: "Leave waitlist" }).click();
+    await page.getByRole("dialog", { name: "Leave waitlist?" }).getByRole("button", { name: "Leave waitlist" }).click();
+    await expect(featured.getByRole("button", { name: "Join the waitlist" })).toBeVisible();
+    await page.screenshot({ path: `${SHOTS}/71_partners_1440.png`, fullPage: true });
   });
 });
 
@@ -240,6 +293,6 @@ test.describe("desktop", () => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await expect(page.getByRole("button", { name: /^1st place: / })).toBeVisible();
     await settle(page);
-    await page.screenshot({ path: `${SHOTS}/70_ranking_v2_1440.png`, fullPage: true });
+    await page.screenshot({ path: `${SHOTS}/72_ranking_v2_1440.png`, fullPage: true });
   });
 });

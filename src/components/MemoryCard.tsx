@@ -20,7 +20,7 @@ export function placeText(m: Soundmark): string {
 }
 
 export function originText(m: Soundmark): string {
-  if (m.pickup) return `Picked up${m.pickup.contentSource === "curated" ? " · Soundscape Picks" : m.pickup.alias ? ` · ${m.pickup.alias}` : ""}${m.pickup.placeName ? ` · ${m.pickup.placeName.replace(/ · KAIST$/, "")}` : ""}${m.collection === "sample" ? " · sample" : ""}`;
+  if (m.pickup) return `Picked up${m.pickup.contentSource !== "curated" && m.pickup.alias ? ` · ${m.pickup.alias}` : ""}${m.pickup.placeName ? ` · ${m.pickup.placeName.replace(/ · KAIST$/, "")}` : ""}${m.collection === "sample" ? " · sample" : ""}`;
   if (m.captureSource === "later" || !m.track) return "Song not identified yet";
   if (m.captureSource === "sample") return "Sample memory";
   return "My moment";
