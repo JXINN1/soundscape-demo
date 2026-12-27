@@ -155,6 +155,8 @@ export interface Repository {
   fieldCharts(q: ChartsQuery): Promise<FieldCharts>;
   /** Contributor leaderboard for a calendar week / month / year (Asia/Seoul), with the listener's rank and wallet. */
   contributorBoard(fieldKey: string, period: BoardPeriod): Promise<ContributorBoard>;
+  /** Set (or clear with null) the name shown for me on the Top Contributors board. Returns the saved name. */
+  setContributorName(name: string | null): Promise<string | null>;
   /** Spend credits on bonus recognitions (1 C = 1). Live: real (0008). Preview: simulated in this browser. */
   redeemCredits(credits: number, label: string): Promise<CreditWallet>;
   /** My own community Drops with the points they earned in the period and in total. */

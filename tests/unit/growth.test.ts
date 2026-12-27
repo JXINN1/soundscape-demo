@@ -74,13 +74,17 @@ describe("Preview ranking simulation", () => {
     expect(previewRows("week", "me").find((r) => r.isMe)).toMatchObject({ rank: 7, points: 3 });
   });
   it("sample listeners' pickups move the listener up and re-rank everyone", () => {
-    const rows = previewRows("week", "me", { points: 4, drops: 1, pickupsReceived: 4, collectors: 4 });
+    // one Drop (+2) and two sample listeners picking it up (+6): 3 + 8 = 11 points, past #1 (9)
+    const boost = { points: 8, drops: 1, pickupsReceived: 2, collectors: 2, picked: 0 };
+    const rows = previewRows("week", "me", boost);
     const me = rows.find((r) => r.isMe)!;
-    expect(me).toMatchObject({ points: 7, rank: 2 }); // ties #2 on points (7), wins on collectors (7 vs 6)
+    expect(me).toMatchObject({ points: 11, rank: 1, drops: 2, pickupsReceived: 2, picked: 1 });
+    expect(me.drops * 2 + (me.picked ?? 0) + me.pickupsReceived * 3).toBe(me.points);
     expect(rows.map((r) => r.rank)).toEqual(rows.map((_, i) => i + 1));
-    expect(previewBoard("week", "me", previewWalletStart(NOW), NOW, { points: 4, drops: 1, pickupsReceived: 4, collectors: 4 }).rows[1].isMe).toBe(true);
-    // equal points AND collectors: the listener reached it last, so after the preset row
-    expect(previewRows("week", "me", { points: 4, drops: 1, pickupsReceived: 4, collectors: 3 }).find((r) => r.isMe)?.rank).toBe(3);
+    expect(previewBoard("week", "me", previewWalletStart(NOW), NOW, boost).rows[0].isMe).toBe(true);
+    // equal points: the starter entry keeps the place (same as the live board) — 7 ties #2, so #3; 8 passes it
+    expect(previewRows("week", "me", { points: 4, drops: 2, pickupsReceived: 0, collectors: 0 }).find((r) => r.isMe)?.rank).toBe(3);
+    expect(previewRows("week", "me", { points: 5, drops: 1, pickupsReceived: 1, collectors: 1 }).find((r) => r.isMe)?.rank).toBe(2);
   });
   it("weekly milestones: 10 points → 1 C, 30 points → 2 C more", () => {
     expect(milestoneProgress(0)).toMatchObject({ earned: 0, gap: 10 });

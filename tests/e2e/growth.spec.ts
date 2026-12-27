@@ -92,6 +92,13 @@ test.describe("working ranking loop (Preview)", () => {
     expect(Number(label.match(/^(\d+)/)![1])).toBeLessThan(7); // moved up from #7
     await expect(page.getByLabel("This week's milestones")).toContainText("+1 C secured");
     await expect(page.getByRole("heading", { name: "My Drops" })).toHaveCount(0);
+    // the breakdown adds up to the board's points; the board name follows the account and can be changed
+    await expect(page.locator(".cb-me")).toContainText(new RegExp(`= ${pts} pts this week`));
+    await page.getByRole("button", { name: "Change name" }).click();
+    await page.getByLabel(/Board name/).fill("pond.walker");
+    await page.getByRole("button", { name: "Save name" }).click();
+    await expect(page.locator(".cb-me")).toContainText(/Shown on the board as\s*pond\.walker/);
+    await expect(page.getByRole("button", { name: /^\d+\w\w: pond\.walker \(you\)/ })).toBeVisible();
     await settle(page);
     await page.screenshot({ path: `${SHOTS}/60_ranking_loop_390.png`, fullPage: true });
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  BOARD_PERIODS, INVITE_REWARD, milestoneProgress, PERIOD_REWARDS, periodLabel, pointsToNext, REDEEM_AMOUNTS, resetLabel, rewardFor,
+  BOARD_NAME_MAX, BOARD_PERIODS, boardNameProblem, INVITE_REWARD, milestoneProgress, PERIOD_REWARDS, periodLabel, pointsToNext, REDEEM_AMOUNTS, resetLabel, rewardFor,
   timeLeft, UPCOMING_REWARDS, WEEKLY_MILESTONES,
   type BoardContributor, type BoardPeriod, type ContributorBoard, type ContributorSong, type CreditWallet,
 } from "@/lib/discovery/contributors";
@@ -116,7 +116,7 @@ export function ContributorBoardPage() {
   const router = useRouter();
   const { log, account } = useApp();
   const [period, setPeriod] = useState<BoardPeriod>("week");
-  const { board, error, setBoard } = useContributorBoard(period);
+  const { board, error, setBoard, reload } = useContributorBoard(period);
   const [detail, setDetail] = useState<BoardContributor | null>(null);
 
   useEffect(() => log("place_opened", { from: "contributors" }), [log]);
@@ -170,7 +170,7 @@ export function ContributorBoardPage() {
               <span className="cb-pill">{timeLeft(board.end)}</span>
             </p>
             <Podium rows={board.rows.slice(0, 3)} period={period} onOpen={setDetail} />
-            <MyRank board={board} />
+            <MyRank board={board} onRenamed={() => void reload()} />
             <section aria-labelledby="cb-list-h" className="grid gap-2">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <h2 id="cb-list-h" className="cb-h2">Ranking</h2>
@@ -248,7 +248,7 @@ function Podium({ rows, period, onOpen }: { rows: BoardContributor[]; period: Bo
 
 /* ---------- my rank + weekly milestones ---------- */
 
-function MyRank({ board }: { board: ContributorBoard }) {
+function MyRank({ board, onRenamed }: { board: ContributorBoard; onRenamed: () => void }) {
   const me = board.me;
   if (!me) return <Notice tone="info">Sign in to see your rank and credits.</Notice>;
   const next = pointsToNext(board.rows, me);
@@ -263,6 +263,7 @@ function MyRank({ board }: { board: ContributorBoard }) {
           <p className="text-[22px] font-semibold tracking-[-0.02em]">{me.rank ? `#${me.rank}` : "Not ranked yet"} <span className="text-[14px] font-normal text-muted">· {plural(me.points, "point")}</span></p>
         </div>
       </div>
+      <BoardName current={me.displayName} onSaved={onRenamed} />
       <div className="cb-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Progress to the next rank">
         <span style={{ width: `${pct}%` }} />
       </div>
@@ -273,12 +274,87 @@ function MyRank({ board }: { board: ContributorBoard }) {
       </p>
       {board.crewIncluded && <ListenerRewardLine board={board} />}
       {board.period === "week" && <Milestones points={me.points} />}
-      <dl className="cb-stats">
-        <div><dt>My Drops</dt><dd>{me.drops}</dd></div>
-        <div><dt>Picked up</dt><dd>{me.pickupsReceived}</dd></div>
-        <div><dt>Listeners</dt><dd>{me.collectors}</dd></div>
-      </dl>
+      <PointsBreakdown me={me} period={board.period} />
     </section>
+  );
+}
+
+/** Where this period's points come from: Drops ×2 + songs picked up ×1 + listeners who picked up yours ×3. */
+function PointsBreakdown({ me, period }: { me: NonNullable<ContributorBoard["me"]>; period: BoardPeriod }) {
+  const picked = me.picked ?? Math.max(0, me.points - me.drops * 2 - me.pickupsReceived * 3);
+  const parts = [
+    { k: "Drops left", n: me.drops, x: 2 },
+    { k: "Songs I picked up", n: picked, x: 1 },
+    { k: "Picked up by others", n: me.pickupsReceived, x: 3 },
+  ];
+  const total = parts.reduce((s, p) => s + p.n * p.x, 0);
+  const span = period === "week" ? "this week" : period === "month" ? "this month" : "this year";
+  return (
+    <div className="grid gap-2">
+      <dl className="cb-stats">
+        {parts.map((p) => (
+          <div key={p.k}><dt>{p.k}</dt><dd>{p.n} <span className="cb-x">× {p.x}</span></dd></div>
+        ))}
+      </dl>
+      <p className="mono text-[12px] text-muted" aria-label={`Points ${span}`}>
+        {parts.map((p) => `${p.n}×${p.x}`).join(" + ")} = <b className="text-ink">{total} pts</b> {span}
+        {total !== me.points ? ` · board shows ${me.points}` : ""}
+      </p>
+    </div>
+  );
+}
+
+/** The name shown for me on the board — chosen here, the same in every period. */
+function BoardName({ current, onSaved }: { current: string | null; onSaved: () => void }) {
+  const { repo, account, toast } = useApp();
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!account) return null;
+  const open = () => {
+    setValue(account.username ?? current ?? "");
+    setError(null);
+    setEditing(true);
+  };
+  const save = async () => {
+    if (!repo) return;
+    const problem = boardNameProblem(value);
+    if (problem) return setError(problem);
+    setBusy(true);
+    setError(null);
+    try {
+      const saved = await repo.setContributorName(value.trim() || null);
+      setEditing(false);
+      toast(saved ? `You're now shown as ${saved}.` : "Board name cleared.");
+      onSaved();
+    } catch (e) {
+      setError(e instanceof RepoError ? e.message : "Couldn't save your board name. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (!editing) {
+    return (
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
+        <span className="text-muted">Shown on the board as</span>
+        <b>{current || "Anonymous listener"}</b>
+        <button type="button" className="cb-link" onClick={open}>Change name</button>
+      </p>
+    );
+  }
+  return (
+    <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+      <label className="grid gap-1 text-[13px]">
+        <span className="text-muted">Board name (up to {BOARD_NAME_MAX} characters, shown in every period)</span>
+        <input className="input" value={value} maxLength={BOARD_NAME_MAX} autoFocus onChange={(e) => { setValue(e.target.value); setError(null); }} aria-invalid={!!error} />
+      </label>
+      {error && <p className="text-[12.5px] text-danger" role="alert">{error}</p>}
+      <div className="flex gap-2">
+        <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save name"}</Button>
+        <Button type="button" variant="ghost" onClick={() => setEditing(false)} disabled={busy}>Cancel</Button>
+      </div>
+    </form>
   );
 }
 
