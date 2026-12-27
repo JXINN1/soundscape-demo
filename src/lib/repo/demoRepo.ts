@@ -729,14 +729,16 @@ export class DemoRepository implements Repository {
   private boost(period: BoardPeriod) {
     const { start, end } = periodBounds(period, this.now());
     const [a, b] = [Date.parse(start), Date.parse(end)];
-    let points = 0;
+    // same points as live (0009): Drop +2 · song picked up +1 · each listener who picks up your Drop +3
+    let received = 0;
     let drops = 0;
     for (const d of this.load().drops) {
       const created = Date.parse(d.createdAt);
-      if (created >= a && created < b) drops++;
-      points += this.simulatedPickupTimes(d).filter((t) => t >= a && t < b).length;
+      if (created >= a && created < b && d.status === "published") drops++;
+      received += this.simulatedPickupTimes(d).filter((t) => t >= a && t < b).length;
     }
-    return { points, drops, pickupsReceived: points, collectors: points };
+    const picked = this.load().soundmarks.filter((m) => m.pickup && Date.parse(m.createdAt) >= a && Date.parse(m.createdAt) < b).length;
+    return { points: drops * 2 + picked + received * 3, drops, pickupsReceived: received, collectors: received };
   }
 
   async contributorBoard(_fieldKey: string, period: BoardPeriod): Promise<ContributorBoard> {

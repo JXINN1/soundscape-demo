@@ -80,7 +80,7 @@ export function FieldDiscovery() {
       (order.get(a.placeRouteId) ?? 99) - (order.get(b.placeRouteId) ?? 99) || (a.drop.editorialOrder ?? 99) - (b.drop.editorialOrder ?? 99) || a.key.localeCompare(b.key));
   }, [scoped, field.places]);
   const needCharts = !qUrl.trim();
-  const { charts, error: chartError } = useCharts(needCharts ? { fieldKey: field.fieldKey, place: placeKey, window: list === "trending" ? "7d" : list === "picked" || list === "feeling" ? "all" : win } : null);
+  const { charts, error: chartError } = useCharts(needCharts ? { fieldKey: field.fieldKey, place: placeKey, window: list === "trending" ? "7d" : list === "dropped" ? win : "all" } : null);
   const def = LISTS.find((l) => l.id === list)!;
 
   return (
@@ -173,7 +173,7 @@ export function FieldDiscovery() {
           ) : (
             <ChartTracks
               rows={list === "trending" ? charts.trending : list === "picked" ? charts.mostPickedUp : list === "dropped" ? charts.mostDropped : list === "played" ? charts.mostPlayed : charts.mostOpened}
-              list={list} win={list === "trending" ? "7d" : list === "picked" ? "all" : win} place={!!placeKey} mood={mood} label={def.label} from={`chart_${list}`}
+              list={list} win={list === "trending" ? "7d" : list === "dropped" ? win : "all"} place={!!placeKey} mood={mood} label={def.label} from={`chart_${list}`}
               empty={
                 picks.length > 0 ? (
                   <div className="grid gap-2">

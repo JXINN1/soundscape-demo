@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { albumChrono, albumStats, buildAlbumHtml, featuredTracks } from "@/lib/album";
+import { albumChrono, albumStats, buildAlbumHtml, featuredTracks, memoryPlace } from "@/lib/album";
 import { monthRangeLabel } from "@/lib/domain/collections";
 import { memoryTitle } from "@/lib/domain/drops";
 import { formatDate } from "@/lib/domain/time";
@@ -376,7 +376,9 @@ export function AlbumBuilder() {
           title: title.trim() || "My Memory Album",
           subtitle: subtitle.trim() || null,
           coverUrl,
-          tracks: albumChrono(chosen).filter((m) => m.track).map((m) => ({ title: m.track!.title, artist: m.track!.artist, key: moodKey(m.emotion) })),
+          tracks: albumChrono(chosen).filter((m) => m.track).map((m) => ({ title: m.track!.title, artist: m.track!.artist, key: moodKey(m.emotion), place: memoryPlace(m), at: m.capturedAt })),
+          range: chosen.length ? albumRange(albumChrono(chosen)) : null,
+          stats: { songs: albumStats(chosen).songs, places: albumStats(chosen).places, memories: chosen.length },
         }}
         tone={dominantKey(chosen)}
       />

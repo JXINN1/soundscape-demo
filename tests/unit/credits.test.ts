@@ -46,6 +46,7 @@ describe("credits and invites (0008)", () => {
     // fixed dates: everything happened in the week of Dec 14 2026 (closed), settled on Dec 24 (month/year still open).
     // The automatic settlement in my_credit_wallet is held off (fresh settled_at) so the result never depends on today.
     await t.db.exec(`update public.pickup_facts set first_at = '2026-12-16T03:00:00Z';
+      update public.drops set created_at = '2026-12-16T02:00:00Z' where content_source = 'community';
       insert into public.credit_settlements (field_key, settled_at) values ('kaist', now());
       select public._settle_contributor_credits('kaist', '${AT}');`);
   }, 120_000);
@@ -56,15 +57,15 @@ describe("credits and invites (0008)", () => {
   it("settles a closed week once: top-three credits plus milestones; this week's points stay unpaid", async () => {
     const wa = await wallet(t, USER_A);
     expect(wa.settlement).toBe("live");
-    expect(wa.balance).toBe(11); // 1st place (10) + 3-point milestone (1)
+    expect(wa.balance).toBe(11); // 1st place (10) + 10-point milestone (1): Drop 2 + three listeners × 3 = 11 points
     expect(wa.history.map((h) => [h.source, h.credits])).toEqual(expect.arrayContaining([["rank", 10], ["milestone", 1]]));
     expect(wa.history.find((h) => h.source === "rank")?.label).toBe("Weekly · 1st place · week of Dec 14");
     expect(periodBounds("week", new Date("2026-12-16T03:00:00Z")).start).toBe("2026-12-13T15:00:00.000Z"); // Mon Dec 14 KST
-    expect((await wallet(t, USER_B)).balance).toBe(5); // 2nd place, no milestone
+    expect((await wallet(t, USER_B)).balance).toBe(5); // 2nd place (Drop 2 + picked up 1 + E's pickup 3 = 6), no milestone
     // forced re-settlement (and concurrent-style repeats) never pay twice
     await t.db.exec(`select public._settle_contributor_credits('kaist', '${AT}'); select public._settle_contributor_credits('kaist', '${AT}');`);
     expect((await wallet(t, USER_A)).balance).toBe(11);
-    expect((await t.rows(`select count(*)::int as n from public.credit_ledger`))[0]).toEqual({ n: 3 });
+    expect((await t.rows(`select count(*)::int as n from public.credit_ledger`))[0]).toEqual({ n: 4 }); // + E 3rd place
   });
 
   it("redeems into bonus recognitions; same request id is a no-op; balance and guests are enforced", async () => {

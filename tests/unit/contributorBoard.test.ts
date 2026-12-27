@@ -35,7 +35,7 @@ const pick = (t: TestDb, req: string, drop: string, positions: number[]) =>
 const board = (t: TestDb, period: string, at?: string) =>
   t.rpc<Board>(`select public.field_contributor_board('kaist', $1, $2::timestamptz) as r`, [period, at ?? null]);
 
-describe("field_contributor_board (0007)", () => {
+describe("field_contributor_board (0007 + 0009 activity points)", () => {
   let t: TestDb;
   let dropA = "";
   let dropB = "";
@@ -58,18 +58,21 @@ describe("field_contributor_board (0007)", () => {
     await t?.db.close();
   });
 
-  it("counts one point per other registered collector per Drop; ranks without a minimum", async () => {
+  it("activity points: +2 per Drop, +1 per song picked up, +3 per other registered listener who picks up your Drop", async () => {
     const b = await t.as(USER_C, () => board(t, "week"));
     expect(b.rows.map((r) => [r.rank, r.displayName, r.points, r.collectors, r.pickupsReceived, r.drops])).toEqual([
-      [1, "mina.k", 2, 2, 4, 1], // B (3 songs of one Drop) + C; A's self-pickup and the guest don't count
-      [2, "joon", 1, 1, 1, 1],
+      [1, "mina.k", 8, 2, 2, 1], // Drop +2 · B and C picked it up +3 +3 (self and guest don't count) — wins the tie on collectors
+      [2, "joon", 8, 1, 1, 1], // Drop +2 · picked up 3 songs +3 · E picked up their Drop +3
+      [3, null, 2, 0, 0, 0], // C: picked up a listener's song +1 and a map song +1
+      [4, null, 1, 0, 0, 0], // E: picked up one song +1
     ]);
     expect(b.rows[0].emotion).toBe("calm");
     expect(b.rows[0].contributorId).toMatch(/^c[0-9a-f]{10}$/); // opaque handle, never a user id
+    expect(b.rows[2].contributorId).toMatch(/^c[0-9a-f]{10}$/); // pickup-only listeners get a handle too
     expect(JSON.stringify(b)).not.toContain(USER_A);
-    // C has no Drops: their own line is still there, unranked
-    expect(b.me).toMatchObject({ rank: null, points: 0, isMe: true });
-    expect((await t.as(USER_B, () => board(t, "month"))).me).toMatchObject({ rank: 2, points: 1 });
+    expect(b.me).toMatchObject({ rank: 3, points: 2, isMe: true });
+    expect((await t.as(USER_B, () => board(t, "month"))).me).toMatchObject({ rank: 2, points: 8 });
+    expect((await t.as(USER_D, () => board(t, "month"))).rows.some((r) => r.points === 0)).toBe(false); // the guest never appears
     expect((await t.as(null, () => board(t, "year"))).me).toBeNull(); // signed out: board only
   });
 
@@ -87,10 +90,10 @@ describe("field_contributor_board (0007)", () => {
     // move all pickups into last week, then look at this week
     const now = new Date();
     const lastWeek = new Date(Date.parse(periodBounds("week", now).start) - 2 * 86400_000).toISOString();
-    await t.db.exec(`update public.pickup_facts set first_at = '${lastWeek}'`);
+    await t.db.exec(`update public.pickup_facts set first_at = '${lastWeek}'; update public.drops set created_at = '${lastWeek}' where content_source = 'community'`);
     const b = await t.as(USER_A, () => board(t, "week"));
     expect(b.rows).toEqual([]);
-    expect(b.previousWinners.map((w) => [w.rank, w.points])).toEqual([[1, 2], [2, 1]]);
+    expect(b.previousWinners.map((w) => [w.rank, w.points])).toEqual([[1, 8], [2, 8], [3, 2]]);
     expect(b.rewards).toContainEqual(expect.objectContaining({ kind: "pending", credits: 10, label: "Weekly · 1st place" }));
     const bB = await t.as(USER_B, () => board(t, "week"));
     expect(bB.rewards).toContainEqual(expect.objectContaining({ kind: "pending", credits: 5, label: "Weekly · 2nd place" }));

@@ -1,5 +1,21 @@
 # Changelog
 
+## activity points, original starter board, interactive keepsake previews — 2026-12-27
+
+- **Ranking counts every real action** (migration **0009**, apply with `db push`): +2 per Drop left, +1 per song picked
+  up, +3 per listener who picks up your Drop (registered accounts only). Pickup-only listeners now get a board handle.
+  Weekly milestones move to 10 → +1 C and 30 → +2 C. Settlement uses the same points, so past weeks still in the
+  8-week window can pay credits on the next wallet open.
+- Starter rows back to their original numbers (yearly #1 = 74). Real listeners rank among them by points.
+- "My Drops" section removed from the board; rules text and the 4-step strip updated to the new points.
+- Pick up: Most played / Most opened have no time filter; equal counts break differently (latest play first vs.
+  earliest open first), so the two lists don't mirror each other.
+- **Printed album pre-order:** an interactive flip-book — your rendered cover, title page with stats and mood mix,
+  tracklist with scan codes, a page per memory (date, place, feeling, scan to listen), back cover; tilt, page dots,
+  Matte / Gloss finish.
+- **NFC tag:** interactive tag studio — tilts with the pointer, sheen, six mood colours, engraving (14 chars), and
+  "Try a tap" (a phone slides in and opens your album). Style, colour, engraving and quantity are saved with the request.
+
 ## live polish: no setup labels, real ranking only, order sheets, partners v2 — 2026-12-27
 
 - **Pick up:** the "Soundscape Picks" list is gone (default list: Trending here). Seeded songs carry no badge or

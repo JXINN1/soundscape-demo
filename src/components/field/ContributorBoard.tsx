@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BOARD_PERIODS, INVITE_REWARD, milestoneProgress, PERIOD_REWARDS, periodLabel, pointsToNext, REDEEM_AMOUNTS, resetLabel, rewardFor,
   timeLeft, UPCOMING_REWARDS, WEEKLY_MILESTONES,
-  type BoardContributor, type BoardPeriod, type ContributorBoard, type ContributorSong, type CreditWallet, type DropPerformance,
+  type BoardContributor, type BoardPeriod, type ContributorBoard, type ContributorSong, type CreditWallet,
 } from "@/lib/discovery/contributors";
 import { emotionLabel } from "@/lib/domain/emotions";
 import { core, moodKey, type Depth } from "@/lib/mood/rules";
@@ -15,7 +15,7 @@ import { useApp } from "../AppProvider";
 import { InviteCard } from "../growth/InviteCard";
 import { Sheet } from "../Sheet";
 import { TrackList } from "../tracks/TrackList";
-import { BackButton, Button, ButtonLink, cx, Icon, Notice, Orb, SongArt, Spinner } from "../ui";
+import { BackButton, Button, cx, Icon, Notice, Orb, SongArt, Spinner } from "../ui";
 import { useField } from "./FieldData";
 import { goBack } from "./scrollMemory";
 
@@ -44,21 +44,6 @@ export function useContributorBoard(period: BoardPeriod) {
     void load();
   }, [load, period, account?.userId]);
   return { board, error, reload: load, setBoard };
-}
-
-function useMyDrops(period: BoardPeriod, refreshKey: unknown) {
-  const { repo, account } = useApp();
-  const field = useField();
-  const [drops, setDrops] = useState<DropPerformance[] | null>(null);
-  useEffect(() => {
-    if (!repo) return;
-    let live = true;
-    repo.myContributorDrops(field.fieldKey, period).then((d) => live && setDrops(d)).catch(() => live && setDrops([]));
-    return () => {
-      live = false;
-    };
-  }, [repo, field.fieldKey, period, account?.userId, refreshKey]);
-  return drops;
 }
 
 /** Weekly points the listener had when they last opened the ranking (per account, this browser). */
@@ -132,7 +117,6 @@ export function ContributorBoardPage() {
   const { log, account } = useApp();
   const [period, setPeriod] = useState<BoardPeriod>("week");
   const { board, error, setBoard } = useContributorBoard(period);
-  const myDrops = useMyDrops(period, board?.wallet.balance);
   const [detail, setDetail] = useState<BoardContributor | null>(null);
 
   useEffect(() => log("place_opened", { from: "contributors" }), [log]);
@@ -159,10 +143,10 @@ export function ContributorBoardPage() {
       </header>
 
       <ol className="cb-loop" aria-label="How it works">
-        <li><span><b>Drop</b> a song at a place</span></li>
-        <li><span>Others <b>pick it up</b> · 1 point each</span></li>
-        <li><span><b>Rank</b> & milestones</span></li>
-        <li><span><b>Credits</b> = extra song recognitions</span></li>
+        <li><span><b>Drop</b> a song at a place · +2</span></li>
+        <li><span><b>Pick up</b> songs you love · +1</span></li>
+        <li><span>Others pick up yours · <b>+3</b></span></li>
+        <li><span><b>Rank</b> & milestones → credits</span></li>
       </ol>
 
       <div className="cb-tabs" role="tablist" aria-label="Ranking period">
@@ -187,7 +171,6 @@ export function ContributorBoardPage() {
             </p>
             <Podium rows={board.rows.slice(0, 3)} period={period} onOpen={setDetail} />
             <MyRank board={board} />
-            <MyDrops drops={myDrops} board={board} />
             <section aria-labelledby="cb-list-h" className="grid gap-2">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <h2 id="cb-list-h" className="cb-h2">Ranking</h2>
@@ -286,7 +269,7 @@ function MyRank({ board }: { board: ContributorBoard }) {
       <p className="text-[13px]">
         {me.rank === 1 ? "You're leading this period — keep dropping songs people want to keep."
           : next ? <>{plural(next.gap, "more point")} to reach <b>#{next.target}</b>{!board.crewIncluded && next.target <= 3 ? ` and earn ${PERIOD_REWARDS[board.period][next.target - 1]} credits` : ""}.</>
-          : "Drop a song — when another listener picks it up you earn your first point."}
+          : "Drop a song or pick one up — every action on the map earns points."}
       </p>
       {board.crewIncluded && <ListenerRewardLine board={board} />}
       {board.period === "week" && <Milestones points={me.points} />}
@@ -341,44 +324,6 @@ function Milestones({ points }: { points: number }) {
   );
 }
 
-/* ---------- my Drops ---------- */
-
-function MyDrops({ drops, board }: { drops: DropPerformance[] | null; board: ContributorBoard }) {
-  const noun = BOARD_PERIODS.find((p) => p.id === board.period)!.noun;
-  const shown = (drops ?? []).filter((d) => d.status === "published" || d.periodPoints > 0).slice(0, 6);
-  return (
-    <section aria-labelledby="cb-mine-h" className="grid gap-2">
-      <div className="flex items-end justify-between gap-2">
-        <h2 id="cb-mine-h" className="cb-h2">My Drops</h2>
-        <ButtonLink href="/capture" small variant="secondary">Leave a Drop</ButtonLink>
-      </div>
-      {drops === null ? (
-        <p className="meta">Loading your Drops…</p>
-      ) : shown.length === 0 ? (
-        <div className="cb-empty-drop">
-          <Icon name="pin" className="h-5 w-5 shrink-0" />
-          <p className="text-[13px]">You haven&apos;t dropped a song yet. Capture a moment, then <b>Share as a Drop</b> — every listener who keeps it gives you a point.</p>
-        </div>
-      ) : (
-        <ul className="grid gap-1.5">
-          {shown.map((d) => (
-            <li key={d.dropId}>
-              <Link href={`/drop/${d.dropId}`} className="cb-mydrop" style={{ ["--tone" as string]: core(moodKey(d.emotion), 2) }}>
-                <Orb emotion={d.emotion} depth={3} size={36} />
-                <span className="min-w-0 flex-1">
-                  <b className="block truncate text-[14px]">{d.title}</b>
-                  <span className="block truncate text-[12px] text-muted">{d.placeName}{d.status === "withdrawn" ? " · withdrawn" : ""} · {plural(d.totalPoints, "point")} in total</span>
-                </span>
-                <span className={cx("cb-gain mono", d.periodPoints > 0 && "is-on")}>+{d.periodPoints}<span className="sr-only"> points this {noun}</span></span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
 /* ---------- wallet ---------- */
 
 function Wallet({ board, onWallet }: { board: ContributorBoard; onWallet: (w: CreditWallet) => void }) {
@@ -428,7 +373,7 @@ function Wallet({ board, onWallet }: { board: ContributorBoard; onWallet: (w: Cr
       )}
       <h3 className="mono mt-4 text-[11px] uppercase tracking-[0.1em] opacity-70">Reward history</h3>
       {w.history.length === 0 ? (
-        <p className="mt-1 text-[12.5px] opacity-80">No credits yet — reach 3 points this week, finish in the top three, or invite a friend.</p>
+        <p className="mt-1 text-[12.5px] opacity-80">No credits yet — reach 10 points this week, finish in the top three, or invite a friend.</p>
       ) : (
         <ul className="cb-history">
           {w.history.slice(0, 8).map((h) => (
@@ -516,8 +461,8 @@ function HowItWorks() {
     <details className="cb-how">
       <summary>How points and credits work</summary>
       <ul>
-        <li><b>1 point</b> each time another registered listener picks up one of your Drops (once per listener per Drop).</li>
-        <li>Your own pickups, picking up the same Drop again, guest sessions and songs selected by the Soundscape team don&apos;t count.</li>
+        <li><b>+2</b> for each Drop you leave on the map, <b>+1</b> for each song you pick up, <b>+3</b> each time another listener picks up one of your Drops (once per listener per Drop).</li>
+        <li>Picking up your own Drop, picking up the same song again and guest sessions don&apos;t count.</li>
         <li>Weeks start Monday 00:00; months and years follow the calendar — all in Asia/Seoul time.</li>
         <li>Points rank you; <b>credits</b> are rewards you can spend. They&apos;re separate.</li>
         <li>Credits arrive automatically after a period closes. Spend them on bonus song recognitions, used only after your own daily or monthly limit.</li>
