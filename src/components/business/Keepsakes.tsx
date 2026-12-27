@@ -8,7 +8,7 @@ import { RepoError } from "@/lib/repo/types";
 import { useApp } from "../AppProvider";
 import { Sheet } from "../Sheet";
 import { Button, cx, Icon } from "../ui";
-import { AlbumBookPreview, FeaturedPickPreview, InsightsReport, NFC_FORMS, NfcFormArt, type AlbumPreviewData, type NfcForm } from "./Previews";
+import { AlbumBookPreview, FeaturedPickPreview, InsightsReport, NFC_FORMS, NfcFormArt, NfcTagStudio, type AlbumPreviewData, type NfcForm } from "./Previews";
 
 /** Waitlist state (real in live mode; this browser only in the demo). */
 export function useWaitlist() {
@@ -114,6 +114,8 @@ export function OfferCard({ offer, state, onState, spec, album, tone = "calm", h
   const [form, setForm] = useState<NfcForm>("keyring");
   const [qty, setQty] = useState(1);
   const [sponsor, setSponsor] = useState(false);
+  const [nfcTone, setNfcTone] = useState<MoodKey>(tone);
+  const [engrave, setEngrave] = useState("");
 
   const submit = useCallback(async () => {
     if (!repo) return;
@@ -123,7 +125,7 @@ export function OfferCard({ offer, state, onState, spec, album, tone = "calm", h
     setBusy(true);
     try {
       const extra: Record<string, string | number | boolean> =
-        offer.id === "nfc_tag" ? { form, quantity: qty } : offer.id === "partner_featured" ? { sponsorRewards: sponsor } : {};
+        offer.id === "nfc_tag" ? { form, quantity: qty, color: nfcTone, engraving: engrave.trim().slice(0, 14) } : offer.id === "partner_featured" ? { sponsorRewards: sponsor } : {};
       const s = await repo.joinWaitlist(offer.id, c.note.trim() || null, { ...(spec ?? {}), ...extra, name: c.name.trim(), contact: c.contact.trim() });
       onState(s);
       setDone(true);
@@ -133,7 +135,7 @@ export function OfferCard({ offer, state, onState, spec, album, tone = "calm", h
     } finally {
       setBusy(false);
     }
-  }, [repo, c, offer.id, form, qty, sponsor, spec, onState, log, copy.preorder]);
+  }, [repo, c, offer.id, form, qty, sponsor, nfcTone, engrave, spec, onState, log, copy.preorder]);
 
   const cancel = async () => {
     if (!repo) return;
@@ -190,11 +192,11 @@ export function OfferCard({ offer, state, onState, spec, album, tone = "calm", h
               {offer.id === "printed_album" && <AlbumBookPreview album={album ?? null} />}
               {offer.id === "nfc_tag" && (
                 <div className="grid gap-3">
-                  <NfcFormArt form={form} tone={tone} selected />
+                  <NfcTagStudio form={form} tone={nfcTone} onTone={setNfcTone} label={engrave} onLabel={setEngrave} album={album} />
                   <div className="nfc-forms" role="radiogroup" aria-label="Tag style">
                     {NFC_FORMS.map((f) => (
                       <button key={f.id} type="button" role="radio" aria-checked={form === f.id} className={cx("nfc-form", form === f.id && "is-on")} onClick={() => setForm(f.id)}>
-                        <NfcFormArt form={f.id} tone={tone} />
+                        <NfcFormArt form={f.id} tone={nfcTone} label={engrave} />
                         <b>{f.label}</b>
                         <span>{f.blurb}</span>
                       </button>

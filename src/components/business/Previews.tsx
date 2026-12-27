@@ -259,37 +259,157 @@ export function SponsorPreview({ brand = "Your café" }: { brand?: string }) {
 }
 
 /* ======================================================================================
-   Keepsake previews — printed album mock-up and NFC tag forms
+   Keepsake previews — a flip-through printed album and an interactive NFC tag
    ====================================================================================== */
 
 export interface AlbumPreviewData {
   title: string;
   subtitle?: string | null;
   coverUrl?: string | null;
-  tracks: { title: string; artist: string; key: MoodKey }[];
+  range?: string | null;
+  stats?: { songs: number; places: number; memories: number };
+  tracks: { title: string; artist: string; key: MoodKey; place?: string | null; at?: string }[];
 }
 
-export function AlbumBookPreview({ album }: { album: AlbumPreviewData | null }) {
-  const a = album ?? { title: "Your Memory Album", subtitle: "Your songs, places and feelings", coverUrl: null, tracks: [] };
-  const key = a.tracks[0]?.key ?? "calm";
+const SAMPLE_TRACKS: AlbumPreviewData["tracks"] = PICKS.map(([title, artist, key], i) => ({ title, artist, key, place: ["Duck Pond", "Library", "Main Gate", "Café street"][i], at: new Date(2026, 8 + i, 3 + i * 5).toISOString() }));
+const fmtDate = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "");
+
+/** Tiny deterministic "scan to listen" code (decorative). */
+function QrMark({ seed, size = 34 }: { seed: string; size?: number }) {
+  let h = 2166136261;
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const cells: [number, number][] = [];
+  for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) {
+    const corner = (x < 2 && y < 2) || (x > 4 && y < 2) || (x < 2 && y > 4);
+    if (corner || ((h >>> ((x * 7 + y) % 31)) & 1)) cells.push([x, y]);
+  }
   return (
-    <div className="bk" aria-label={`Printed album preview: ${a.title}`}>
-      <div className="bk-book">
-        <div className="bk-cover" style={{ background: a.coverUrl ? undefined : `radial-gradient(120% 90% at 30% 20%, ${core(key, 1)}, ${core(key, 4)})` }}>
-          {a.coverUrl ? <img src={a.coverUrl} alt="" /> : <b>{a.title}</b>}
+    <svg viewBox="0 0 7 7" width={size} height={size} aria-hidden className="bk-qrm">
+      {cells.map(([x, y]) => <rect key={`${x}${y}`} x={x} y={y} width="1" height="1" fill="currentColor" />)}
+    </svg>
+  );
+}
+
+type Spread = { id: string; label: string; left: React.ReactNode; right: React.ReactNode };
+
+export function AlbumBookPreview({ album }: { album: AlbumPreviewData | null }) {
+  const a: AlbumPreviewData = album && album.tracks.length ? album : { title: album?.title ?? "My Memory Album", subtitle: album?.subtitle ?? "Songs, places and feelings", coverUrl: album?.coverUrl ?? null, range: album?.range ?? "Sep – Dec 2026", stats: album?.stats ?? { songs: 4, places: 4, memories: 4 }, tracks: SAMPLE_TRACKS };
+  const key = a.tracks[0]?.key ?? "calm";
+  const [page, setPage] = useState(0);
+  const [finish, setFinish] = useState<"matte" | "gloss">("matte");
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const pages = Math.max(24, Math.ceil((a.tracks.length * 2 + 8) / 4) * 4);
+  const mix = useMemo(() => {
+    const n = new Map<MoodKey, number>();
+    for (const t of a.tracks) n.set(t.key, (n.get(t.key) ?? 0) + 1);
+    return [...n.entries()].sort((x, y) => y[1] - x[1]);
+  }, [a.tracks]);
+
+  const cover = (
+    <div className={cx("bk2-cover", finish === "gloss" && "is-gloss")} style={{ ["--bk-a" as string]: core(key, 1), ["--bk-b" as string]: core(key, 4) }}>
+      {a.coverUrl ? <img src={a.coverUrl} alt="" /> : (
+        <>
+          <span className="bk2-cover-art" />
+          <span className="bk2-cover-band"><b>{a.title}</b>{a.range && <span>{a.range}</span>}</span>
+        </>
+      )}
+    </div>
+  );
+  const spreads: Spread[] = [
+    {
+      id: "intro", label: "Title page & tracklist",
+      left: (
+        <div className="bk2-pg bk2-title" style={{ ["--bk-b" as string]: core(key, 2) }}>
+          <span className="bk2-eyebrow">soundscape · memory album</span>
+          <b className="bk2-h">{a.title}</b>
+          {a.subtitle && <span className="bk2-sub">{a.subtitle}</span>}
+          {a.stats && <span className="bk2-stats"><b>{a.stats.memories}</b> memories · <b>{a.stats.songs}</b> songs · <b>{a.stats.places}</b> places</span>}
+          <span className="bk2-mix">{mix.map(([k, n]) => <i key={k} style={{ flexGrow: n, background: core(k, 4) }} />)}</span>
         </div>
-        <div className="bk-spine" style={{ background: core(key, 4) }} />
+      ),
+      right: (
+        <div className="bk2-pg">
+          <span className="bk2-eyebrow">Tracklist</span>
+          <ol className="bk2-tl">
+            {a.tracks.slice(0, 8).map((t, i) => (
+              <li key={i}><span className="mono">{String(i + 1).padStart(2, "0")}</span><i style={{ background: core(t.key, 4) }} /><span className="min-w-0 flex-1 truncate">{t.title}<em> · {t.artist}</em></span><QrMark seed={t.title + t.artist} size={16} /></li>
+            ))}
+          </ol>
+          {a.tracks.length > 8 && <span className="bk2-more">+ {a.tracks.length - 8} more</span>}
+        </div>
+      ),
+    },
+    ...a.tracks.slice(0, 4).map((t, i) => ({
+      id: `m${i}`, label: `Memory ${i + 1}: ${t.title}`,
+      left: (
+        <div className="bk2-pg bk2-art" style={{ ["--bk-a" as string]: core(t.key, 1), ["--bk-b" as string]: core(t.key, 4) }}>
+          <span className="bk2-orb" />
+          <span className="bk2-num mono">{String(i + 1).padStart(2, "0")}</span>
+        </div>
+      ),
+      right: (
+        <div className="bk2-pg bk2-mem">
+          <span className="bk2-eyebrow">{fmtDate(t.at)}{t.place ? ` · ${t.place}` : ""}</span>
+          <b className="bk2-h">{t.title}</b>
+          <span className="bk2-sub">{t.artist}</span>
+          <span className="bk2-chip"><i style={{ background: core(t.key, 4) }} />{MOOD_LABEL[t.key]}</span>
+          <span className="bk2-scan"><QrMark seed={t.title + t.artist} />Scan to listen</span>
+        </div>
+      ),
+    })),
+    {
+      id: "back", label: "Back cover",
+      left: (
+        <div className="bk2-pg bk2-colophon">
+          <span className="bk2-eyebrow">Every place has a soundtrack.</span>
+          <span className="bk2-sub">Printed from your Soundscape Archive · {pages} pages · lay-flat binding</span>
+        </div>
+      ),
+      right: (
+        <div className="bk2-pg bk2-back" style={{ ["--bk-a" as string]: core(key, 2), ["--bk-b" as string]: core(key, 4) }}>
+          <b>soundscape.</b>
+          <span className="bk2-mix">{mix.map(([k, n]) => <i key={k} style={{ flexGrow: n, background: core(k, 4) }} />)}</span>
+        </div>
+      ),
+    },
+  ];
+  const total = spreads.length + 1;
+  const go = (d: number) => setPage((p) => Math.max(0, Math.min(total - 1, p + d)));
+  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setTilt({ x: ((e.clientY - r.top) / r.height - 0.5) * -10, y: ((e.clientX - r.left) / r.width - 0.5) * 14 });
+  };
+  const spread = page > 0 ? spreads[page - 1] : null;
+  return (
+    <div className="bk2" aria-label={`Printed album preview: ${a.title}`}>
+      <div className="bk2-stage" onPointerMove={onMove} onPointerLeave={() => setTilt({ x: 0, y: 0 })}>
+        <div className="bk2-obj" style={{ transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y + (page === 0 ? -18 : 0)}deg)` }} key={page}>
+          {page === 0 ? (
+            <div className="bk2-closed">
+              <span className="bk2-spine" style={{ background: core(key, 4) }} />
+              {cover}
+              <span className="bk2-pages" />
+            </div>
+          ) : (
+            <div className={cx("bk2-open", finish === "gloss" && "is-gloss")} role="group" aria-label={spread!.label}>
+              <div className="bk2-half is-left">{spread!.left}</div>
+              <div className="bk2-half is-right">{spread!.right}</div>
+            </div>
+          )}
+        </div>
       </div>
-      <div className="bk-page">
-        <p className="mono text-[10px] uppercase tracking-[0.12em] text-muted">Tracklist</p>
-        <b className="block truncate text-[14px]">{a.title}</b>
-        {a.subtitle && <span className="block truncate text-[11.5px] text-muted">{a.subtitle}</span>}
-        <ol className="bk-tracks">
-          {(a.tracks.length ? a.tracks : PICKS.map(([t, ar, k]) => ({ title: t, artist: ar, key: k }))).slice(0, 6).map((t, i) => (
-            <li key={i}><span className="mono">{String(i + 1).padStart(2, "0")}</span><span className="ir-dot" style={{ background: core(t.key, 4) }} /><span className="min-w-0 flex-1 truncate">{t.title} <span className="text-muted">· {t.artist}</span></span><span className="bk-qr" aria-hidden /></li>
-          ))}
-        </ol>
-        <span className="text-[10.5px] text-muted">Scan any code to listen · {Math.max(24, Math.ceil(((a.tracks.length || 6) * 2 + 8) / 4) * 4)} pages</span>
+      <div className="bk2-ctrl">
+        <button type="button" className="bk2-btn" onClick={() => go(-1)} disabled={page === 0} aria-label="Previous page"><Icon name="back" className="h-4 w-4" /></button>
+        <div className="bk2-dots" role="tablist" aria-label="Pages">
+          {Array.from({ length: total }, (_, i) => <button key={i} type="button" role="tab" aria-selected={page === i} aria-label={i === 0 ? "Cover" : spreads[i - 1].label} onClick={() => setPage(i)} />)}
+        </div>
+        <button type="button" className="bk2-btn" onClick={() => go(1)} disabled={page === total - 1} aria-label="Next page"><Icon name="chevron" className="h-4 w-4" /></button>
+      </div>
+      <div className="bk2-opts">
+        <span className="text-[12px] text-muted">{page === 0 ? "Cover" : spread!.label} · {pages} pages · 21 × 21 cm</span>
+        <div className="bk2-seg" role="radiogroup" aria-label="Cover finish">
+          {(["matte", "gloss"] as const).map((f) => <button key={f} type="button" role="radio" aria-checked={finish === f} onClick={() => setFinish(f)}>{f === "matte" ? "Matte" : "Gloss"}</button>)}
+        </div>
       </div>
     </div>
   );
@@ -301,9 +421,12 @@ export const NFC_FORMS: { id: NfcForm; label: string; blurb: string }[] = [
   { id: "card", label: "Card", blurb: "Credit-card size — slips into a wallet, frame or gift." },
   { id: "sticker", label: "Sticker", blurb: "Round 30 mm sticker — for a phone case, notebook or album." },
 ];
+export const NFC_TONES: MoodKey[] = ["calm", "nostalgic", "happy", "romantic", "excited", "sad"];
 
-export function NfcFormArt({ form, tone = "calm", selected }: { form: NfcForm; tone?: MoodKey; selected?: boolean }) {
+/** Static art of a tag style (used for the style picker). */
+export function NfcFormArt({ form, tone = "calm", selected, label }: { form: NfcForm; tone?: MoodKey; selected?: boolean; label?: string }) {
   const g = `nfc-${form}-${tone}`;
+  const text = (label ?? "").slice(0, 14);
   return (
     <svg viewBox="0 0 120 90" className={cx("nfc-art", selected && "is-on")} aria-hidden>
       <defs><radialGradient id={g} cx="0.35" cy="0.3" r="0.9"><stop offset="0" stopColor={core(tone, 1)} /><stop offset="1" stopColor={core(tone, 4)} /></radialGradient></defs>
@@ -312,17 +435,71 @@ export function NfcFormArt({ form, tone = "calm", selected }: { form: NfcForm; t
         <rect x="42" y="26" width="46" height="54" rx="12" fill={`url(#${g})`} />
         <circle cx="65" cy="36" r="4" fill="rgba(255,255,255,0.7)" />
         <path d="M56 58 q9 -10 18 0 M59 64 q6 -6 12 0" stroke="#fff" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+        {text && <text x="65" y="76" textAnchor="middle" fontSize="5.5" fill="#fff" fontFamily="monospace">{text}</text>}
       </>)}
       {form === "card" && (<>
         <rect x="14" y="18" width="92" height="58" rx="8" fill={`url(#${g})`} />
         <text x="22" y="34" fontSize="8" fill="#fff" fontFamily="monospace">soundscape.</text>
+        {text && <text x="22" y="68" fontSize="6.5" fill="#fff" fontFamily="monospace">{text}</text>}
         <path d="M80 54 q7 -8 14 0 M83 59 q4 -4 8 0" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" />
       </>)}
       {form === "sticker" && (<>
         <circle cx="60" cy="45" r="32" fill={`url(#${g})`} />
         <circle cx="60" cy="45" r="32" fill="none" stroke="rgba(255,255,255,0.6)" strokeWidth="2" strokeDasharray="3 4" />
-        <path d="M50 48 q10 -12 20 0 M54 54 q6 -6 12 0" stroke="#fff" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+        <path d="M50 44 q10 -12 20 0 M54 50 q6 -6 12 0" stroke="#fff" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+        {text && <text x="60" y="66" textAnchor="middle" fontSize="5.5" fill="#fff" fontFamily="monospace">{text}</text>}
       </>)}
     </svg>
+  );
+}
+
+/** Big interactive tag: tilts with the pointer, glossy sheen, engraving, and a "tap with a phone" demo. */
+export function NfcTagStudio({ form, tone, onTone, label, onLabel, album }: {
+  form: NfcForm; tone: MoodKey; onTone: (t: MoodKey) => void; label: string; onLabel: (s: string) => void; album?: AlbumPreviewData | null;
+}) {
+  const [tilt, setTilt] = useState({ x: 0, y: 0, gx: 50, gy: 30 });
+  const [tap, setTap] = useState(false);
+  const songs = (album && album.tracks.length ? album.tracks : SAMPLE_TRACKS).slice(0, 3);
+  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+    setTilt({ x: (py - 0.5) * -22, y: (px - 0.5) * 26, gx: px * 100, gy: py * 100 });
+  };
+  const tryTap = () => {
+    setTap(false);
+    requestAnimationFrame(() => setTap(true));
+  };
+  return (
+    <div className="nfc2">
+      <div className="nfc2-stage" onPointerMove={onMove} onPointerLeave={() => setTilt({ x: 0, y: 0, gx: 50, gy: 30 })}>
+        <div className={cx("nfc2-tag", `is-${form}`, tap && "is-tapped")} style={{ transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`, ["--nf-a" as string]: core(tone, 1), ["--nf-b" as string]: core(tone, 4), ["--gx" as string]: `${tilt.gx}%`, ["--gy" as string]: `${tilt.gy}%` }}>
+          {form === "keyring" && <span className="nfc2-ring" />}
+          <span className="nfc2-face">
+            <span className="nfc2-brand">soundscape.</span>
+            <span className="nfc2-waves" aria-hidden><i /><i /><i /></span>
+            <span className="nfc2-label">{label.trim() || (album?.title ?? "tap to listen")}</span>
+          </span>
+          <span className="nfc2-sheen" />
+        </div>
+        <div className={cx("nfc2-phone", tap && "is-on")} aria-hidden={!tap} onAnimationEnd={() => undefined}>
+          <span className="nfc2-notch" />
+          <span className="nfc2-screen">
+            <span className="nfc2-open">Opening on Soundscape…</span>
+            <b className="block truncate">{album?.title ?? "My Memory Album"}</b>
+            {songs.map((t, i) => <span key={i} className="nfc2-song"><i style={{ background: core(t.key, 4) }} />{t.title}</span>)}
+          </span>
+        </div>
+      </div>
+      <div className="nfc2-ctl">
+        <div className="nfc2-tones" role="radiogroup" aria-label="Colour">
+          {NFC_TONES.map((t) => <button key={t} type="button" role="radio" aria-checked={tone === t} aria-label={MOOD_LABEL[t]} style={{ background: `radial-gradient(circle at 35% 30%, ${core(t, 1)}, ${core(t, 4)})` }} onClick={() => onTone(t)} />)}
+        </div>
+        <button type="button" className="nfc2-try" onClick={tryTap}><Icon name="music" className="h-4 w-4" /> Try a tap</button>
+      </div>
+      <label className="nfc2-eng">
+        <span className="text-[12.5px] font-semibold">Engraving <span className="font-normal text-muted">(optional, 14 characters)</span></span>
+        <input className="input" value={label} maxLength={14} placeholder="e.g. our first winter" onChange={(e) => onLabel(e.target.value)} />
+      </label>
+    </div>
   );
 }

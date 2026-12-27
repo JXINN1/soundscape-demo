@@ -2284,3 +2284,99 @@ dialog.sheet::backdrop {
 .pt-faq details { padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); }
 .pt-faq summary { cursor: pointer; font-weight: 650; font-size: 14.5px; }
 .pt-faq p { margin-top: 8px; font-size: 13.5px; color: var(--muted); }
+
+/* ---------- printed album flip-book ---------- */
+.bk2 { display: grid; gap: 12px; padding: 16px; border-radius: 22px; background: radial-gradient(90% 80% at 50% 30%, var(--surface), var(--soft)); }
+.bk2-stage { display: grid; place-items: center; min-height: 300px; perspective: 1400px; touch-action: pan-y; }
+.bk2-obj { display: grid; place-items: center; width: 100%; transform-style: preserve-3d; transition: transform 240ms var(--ease); animation: bk2-in 520ms var(--ease) both; }
+@keyframes bk2-in { from { opacity: 0; transform: rotateY(-50deg) translateX(40px); } }
+.bk2-closed { position: relative; width: min(62vw, 250px); aspect-ratio: 1; transform-style: preserve-3d; }
+.bk2-spine { position: absolute; left: -12px; top: 0; bottom: 0; width: 14px; border-radius: 4px 0 0 4px; transform: rotateY(-70deg); transform-origin: right; filter: brightness(0.75); }
+.bk2-pages { position: absolute; right: -6px; top: 4px; bottom: 4px; width: 8px; background: repeating-linear-gradient(90deg, #f3eee6 0 1px, #ddd5c9 1px 2px); border-radius: 0 2px 2px 0; transform: translateZ(-4px); }
+.bk2-cover { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 3px 8px 8px 3px; background: radial-gradient(120% 100% at 25% 20%, var(--bk-a), var(--bk-b)); box-shadow: 0 26px 46px rgba(0,0,0,0.28), inset 6px 0 10px rgba(0,0,0,0.18); }
+.bk2-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.bk2-cover-art { position: absolute; inset: 18%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.75), transparent 55%), radial-gradient(circle, var(--bk-a), var(--bk-b)); filter: blur(2px); }
+.bk2-cover-band { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 2px; padding: 12px 14px; background: linear-gradient(transparent, rgba(0,0,0,0.55)); color: #fff; }
+.bk2-cover-band b { font-size: 17px; line-height: 1.1; letter-spacing: -0.02em; }
+.bk2-cover-band span { font-family: var(--font-mono), ui-monospace, monospace; font-size: 10px; opacity: 0.85; }
+.is-gloss::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.38) 45%, transparent 58%); mix-blend-mode: screen; }
+.bk2-open { position: relative; display: grid; grid-template-columns: 1fr 1fr; width: 100%; max-width: 460px; aspect-ratio: 2 / 1; border-radius: 6px; background: #fbf8f2; box-shadow: 0 26px 46px rgba(0,0,0,0.22); overflow: hidden; }
+.bk2-open::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 26px; transform: translateX(-50%); background: linear-gradient(90deg, transparent, rgba(0,0,0,0.12) 45%, rgba(0,0,0,0.18) 50%, rgba(0,0,0,0.12) 55%, transparent); z-index: 2; pointer-events: none; }
+.bk2-half { position: relative; overflow: hidden; color: #1a1714; }
+.bk2-pg { height: 100%; display: flex; flex-direction: column; gap: 4px; padding: 14px; font-size: 11px; }
+.bk2-eyebrow { font-family: var(--font-mono), ui-monospace, monospace; font-size: 8.5px; letter-spacing: 0.12em; text-transform: uppercase; color: #8a8178; }
+.bk2-h { font-size: 17px; line-height: 1.05; letter-spacing: -0.03em; }
+.bk2-sub { font-size: 10.5px; color: #6e665e; }
+.bk2-stats { margin-top: auto; font-size: 10px; color: #6e665e; }
+.bk2-title { background: radial-gradient(90% 70% at 80% 0%, var(--bk-b), transparent 70%); }
+.bk2-mix { display: flex; gap: 2px; height: 6px; margin-top: 6px; }
+.bk2-mix i { flex-basis: 0; border-radius: 3px; }
+.bk2-tl { display: grid; gap: 4px; margin-top: 4px; }
+.bk2-tl li { display: flex; align-items: center; gap: 5px; font-size: 10px; }
+.bk2-tl li > i { width: 6px; height: 6px; border-radius: 50%; flex: 0 0 auto; }
+.bk2-tl em { font-style: normal; color: #8a8178; }
+.bk2-more { margin-top: auto; font-size: 9.5px; color: #8a8178; }
+.bk2-art { position: relative; background: radial-gradient(120% 100% at 30% 25%, var(--bk-a), var(--bk-b)); }
+.bk2-orb { position: absolute; left: 50%; top: 46%; width: 64%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.8), transparent 50%), radial-gradient(circle, var(--bk-a), var(--bk-b)); box-shadow: 0 0 40px rgba(255,255,255,0.35); animation: bk2-float 5s ease-in-out infinite; }
+@keyframes bk2-float { 50% { transform: translateY(-4px) scale(1.03); } }
+.bk2-num { position: absolute; left: 12px; bottom: 10px; font-size: 22px; font-weight: 700; color: rgba(255,255,255,0.9); }
+.bk2-mem .bk2-h { margin-top: 8px; }
+.bk2-chip { display: inline-flex; align-self: flex-start; align-items: center; gap: 5px; margin-top: 6px; padding: 2px 8px; border-radius: 999px; background: #efe9df; font-size: 10px; }
+.bk2-chip i { width: 7px; height: 7px; border-radius: 50%; }
+.bk2-scan { display: flex; align-items: center; gap: 8px; margin-top: auto; font-size: 9.5px; color: #6e665e; }
+.bk-qrm { color: #1a1714; flex: 0 0 auto; }
+.bk2-colophon { justify-content: flex-end; }
+.bk2-back { justify-content: center; align-items: center; background: radial-gradient(100% 100% at 50% 40%, var(--bk-a), var(--bk-b)); color: #fff; }
+.bk2-back b { font-family: var(--font-mono), ui-monospace, monospace; font-size: 15px; }
+.bk2-back .bk2-mix { width: 60%; }
+.bk2-ctrl { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.bk2-btn { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); }
+.bk2-btn:disabled { opacity: 0.35; }
+.bk2-dots { display: flex; gap: 6px; }
+.bk2-dots button { width: 8px; height: 8px; border-radius: 50%; background: color-mix(in oklab, var(--ink) 20%, transparent); transition: width var(--dur) var(--ease); }
+.bk2-dots button[aria-selected="true"] { width: 22px; border-radius: 4px; background: var(--ink); }
+.bk2-opts { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.bk2-seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--soft); }
+.bk2-seg button { min-height: 28px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.bk2-seg button[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+
+/* ---------- NFC tag studio ---------- */
+.nfc2 { display: grid; gap: 12px; padding: 16px; border-radius: 22px; background: radial-gradient(90% 80% at 50% 30%, var(--surface), var(--soft)); }
+.nfc2-stage { position: relative; display: grid; place-items: center; min-height: 240px; perspective: 900px; overflow: hidden; border-radius: 16px; touch-action: pan-y; }
+.nfc2-tag { position: relative; transform-style: preserve-3d; transition: transform 120ms linear; filter: drop-shadow(0 22px 26px rgba(0,0,0,0.25)); }
+.nfc2-face { position: relative; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; padding: 14px; color: #fff; background: radial-gradient(120% 100% at 25% 15%, var(--nf-a), var(--nf-b)); }
+.nfc2-tag.is-card .nfc2-face { width: 230px; height: 146px; border-radius: 14px; }
+.nfc2-tag.is-keyring .nfc2-face { width: 128px; height: 160px; border-radius: 26px; }
+.nfc2-tag.is-sticker .nfc2-face { width: 170px; height: 170px; border-radius: 50%; align-items: center; justify-content: center; gap: 6px; text-align: center; }
+.nfc2-ring { position: absolute; left: 50%; top: -34px; width: 40px; height: 40px; transform: translateX(-50%); border-radius: 50%; border: 4px solid #a8a29b; }
+.nfc2-brand { font-family: var(--font-mono), ui-monospace, monospace; font-size: 12px; font-weight: 700; }
+.nfc2-label { font-family: var(--font-mono), ui-monospace, monospace; font-size: 11px; opacity: 0.92; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nfc2-waves { position: relative; display: block; width: 34px; height: 24px; align-self: flex-end; }
+.nfc2-tag.is-sticker .nfc2-waves { align-self: center; }
+.nfc2-waves i { position: absolute; left: 50%; bottom: 0; border: 2.5px solid rgba(255,255,255,0.9); border-color: rgba(255,255,255,0.9) transparent transparent transparent; border-radius: 50%; transform: translateX(-50%); }
+.nfc2-waves i:nth-child(1) { width: 10px; height: 10px; }
+.nfc2-waves i:nth-child(2) { width: 20px; height: 20px; }
+.nfc2-waves i:nth-child(3) { width: 30px; height: 30px; }
+.nfc2-tag.is-tapped .nfc2-waves i { animation: nfc2-wave 900ms ease-out 2; }
+.nfc2-waves i:nth-child(2) { animation-delay: 120ms !important; }
+.nfc2-waves i:nth-child(3) { animation-delay: 240ms !important; }
+@keyframes nfc2-wave { 0% { opacity: 1; } 50% { opacity: 0.2; } 100% { opacity: 1; } }
+.nfc2-sheen { position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: radial-gradient(circle at var(--gx) var(--gy), rgba(255,255,255,0.45), transparent 45%); mix-blend-mode: screen; }
+.nfc2-tag.is-card .nfc2-sheen { border-radius: 14px; }
+.nfc2-tag.is-keyring .nfc2-sheen { border-radius: 26px; }
+.nfc2-tag.is-sticker .nfc2-sheen { border-radius: 50%; }
+.nfc2-phone { position: absolute; right: -150px; bottom: 10px; width: 120px; height: 210px; padding: 8px; border-radius: 22px; background: #141210; box-shadow: 0 16px 30px rgba(0,0,0,0.35); transition: right 600ms var(--ease); }
+.nfc2-phone.is-on { right: 14px; }
+.nfc2-notch { display: block; width: 34px; height: 5px; margin: 0 auto 6px; border-radius: 3px; background: #2b2520; }
+.nfc2-screen { display: grid; gap: 5px; height: calc(100% - 12px); padding: 8px; border-radius: 14px; background: #fbf4ec; color: #141210; font-size: 10px; align-content: start; }
+.nfc2-open { font-family: var(--font-mono), ui-monospace, monospace; font-size: 8px; color: #8a8178; }
+.nfc2-phone.is-on .nfc2-screen > * { animation: wr-in 400ms var(--ease) both; animation-delay: 500ms; }
+.nfc2-song { display: flex; align-items: center; gap: 5px; padding: 4px 5px; border-radius: 7px; background: #efe7dc; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.nfc2-song i { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
+.nfc2-ctl { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.nfc2-tones { display: flex; gap: 8px; }
+.nfc2-tones button { width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255,255,255,0.6); }
+.nfc2-tones button[aria-checked="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+.nfc2-try { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 14px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 12.5px; font-weight: 650; }
+.nfc2-eng { display: grid; gap: 6px; }
+@media (prefers-reduced-motion: reduce) { .bk2-obj, .bk2-orb, .nfc2-tag.is-tapped .nfc2-waves i { animation: none; } .nfc2-phone { transition: none; } }

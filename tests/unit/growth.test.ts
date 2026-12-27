@@ -82,36 +82,36 @@ describe("Preview ranking simulation", () => {
     // equal points AND collectors: the listener reached it last, so after the preset row
     expect(previewRows("week", "me", { points: 4, drops: 1, pickupsReceived: 4, collectors: 3 }).find((r) => r.isMe)?.rank).toBe(3);
   });
-  it("weekly milestones: 3 points → 1 C, 10 points → 2 C more", () => {
-    expect(milestoneProgress(0)).toMatchObject({ earned: 0, gap: 3 });
-    expect(milestoneProgress(3)).toMatchObject({ earned: 1, gap: 7 });
-    expect(milestoneProgress(12)).toMatchObject({ earned: 3, next: null, gap: 0 });
+  it("weekly milestones: 10 points → 1 C, 30 points → 2 C more", () => {
+    expect(milestoneProgress(0)).toMatchObject({ earned: 0, gap: 10 });
+    expect(milestoneProgress(10)).toMatchObject({ earned: 1, gap: 20 });
+    expect(milestoneProgress(31)).toMatchObject({ earned: 3, next: null, gap: 0 });
   });
 });
 
 describe("starter entries on the live board", () => {
   const real = (id: string, points: number, collectors = points) =>
     ({ rank: 0, contributorId: id, displayName: id, points, drops: 1, pickupsReceived: points, collectors, emotion: null });
-  it("keeps 12 fixed, beta-sized starter rows; a listener passes one only by beating its points", async () => {
+  it("keeps the 12 fixed starter rows (yearly #1 at 74); a listener passes one only by beating its points", async () => {
     const { crewRows, mergeCrew, rewardFor } = await import("@/lib/discovery/contributors");
     const crew = crewRows("year");
     expect(crew).toHaveLength(12);
     expect(crew.every((r) => r.crew)).toBe(true);
-    expect(crew.at(-1)).toMatchObject({ displayName: "seoyeon.sings", points: 2 });
-    expect(crew[0].points).toBeLessThanOrEqual(21);
-    expect(crew.every((r) => r.pickupsReceived >= r.points && r.points >= r.collectors)).toBe(true);
+    expect(crew.at(-1)).toMatchObject({ displayName: "seoyeon.sings", points: 6 });
+    expect(crew[0]).toMatchObject({ displayName: "nightowl_e9", points: 74 });
 
-    // 2 points ties seoyeon → stays below her (13th); 3 points passes her (12th)
-    let m = mergeCrew("year", [real("me", 2)], { contributorId: "me", points: 2, rank: 1 });
+    // 6 points ties seoyeon → stays below her (13th); 7 points passes her (12th); 44 points (e.g. 7 Drops + 30 pickups) → 6th
+    let m = mergeCrew("year", [real("me", 6)], { contributorId: "me", points: 6, rank: 1 });
     expect(m.me).toMatchObject({ rank: 13, rewardRank: 1 });
-    m = mergeCrew("year", [real("me", 3)], { contributorId: "me", points: 3, rank: 1 });
+    m = mergeCrew("year", [real("me", 7)], { contributorId: "me", points: 7, rank: 1 });
     expect(m.me).toMatchObject({ rank: 12, rewardRank: 1 });
+    expect(mergeCrew("year", [real("me", 44, 0)], { contributorId: "me", points: 44, rank: 1 }).me).toMatchObject({ rank: 6 }); // ties #5 (44) → just below
+    expect(mergeCrew("year", [real("me", 45, 0)], { contributorId: "me", points: 45, rank: 1 }).me).toMatchObject({ rank: 5 });
     expect(m.rows[12]).toMatchObject({ displayName: "seoyeon.sings", rank: 13 });
-    expect(m.rows.find((r) => r.displayName === "n3.cooldown")?.points).toBe(3); // ties stay with the starter entry
     expect(m.rows.find((r) => r.isMe)).toMatchObject({ crew: false, rank: 12 });
 
     // credits follow the place among real listeners; Crew never earns
-    m = mergeCrew("year", [real("a", 30), real("b", 10), real("c", 3), real("d", 2)], { contributorId: "c", points: 3, rank: 3 });
+    m = mergeCrew("year", [real("a", 80), real("b", 20), real("c", 3), real("d", 2)], { contributorId: "c", points: 3, rank: 3 });
     expect(m.rows[0]).toMatchObject({ contributorId: "a", rank: 1, rewardRank: 1 });
     expect(rewardFor(m.rows[0], "year")).toBe(100);
     expect(rewardFor(m.rows[1], "year")).toBeNull(); // starter entry

@@ -16,8 +16,8 @@ export const LISTS: { id: ListId; label: string; windowed: boolean; definition: 
   { id: "picked", label: "Most picked up", windowed: false, definition: "The same count over all time." },
   { id: "dropped", label: "Most dropped", windowed: true, definition: "Different listeners who left the song at a place (one per listener and place). Reposts don't count." },
   { id: "feeling", label: "Top shared feeling", windowed: false, definition: "The feelings shared with songs on the KAIST map." },
-  { id: "played", label: "Most played in Soundscape", windowed: true, definition: "In-app play starts reported by the official Spotify player (one per listener, song and day). Not completed listens or Spotify-wide plays." },
-  { id: "opened", label: "Most opened on Spotify", windowed: true, definition: "Opens of the song's Spotify link from Soundscape (one per listener, song and day). Kept separate from plays." },
+  { id: "played", label: "Most played in Soundscape", windowed: false, definition: "Songs started most in the Soundscape player — the latest plays first among equals." },
+  { id: "opened", label: "Most opened on Spotify", windowed: false, definition: "Songs people opened most on Spotify from Soundscape — the longest-loved first among equals." },
 ];
 
 export const WINDOW_LABEL: Record<ChartWindow, string> = { "7d": "7 days", "30d": "30 days", all: "all time" };
@@ -33,7 +33,9 @@ export function ChartTracks({ rows, list, win, place, mood, label, empty, from }
 }) {
   const { entries } = useField();
   const byKey = useMemo(() => new Map(entries.map((e) => [e.key, e])), [entries]);
-  const shown = rows
+  // equal counts: plays show the most recent first, Spotify opens the earliest (longest-loved) first
+  const ordered = list === "opened" ? [...rows].sort((a, b) => b.value - a.value || a.latestAt.localeCompare(b.latestAt)) : rows;
+  const shown = ordered
     .filter((r) => !mood || r.item.emotion === mood)
     .map((r) => ({ r, e: byKey.get(`${r.item.dropId}:${r.item.position}`) }))
     .filter((x): x is { r: ChartRow; e: TrackEntry } => !!x.e);

@@ -55,9 +55,11 @@ export interface BoardContributor {
 
 /** Weekly milestone credits for everyone (cumulative): reach the points, earn the credits when the week closes. */
 export const WEEKLY_MILESTONES: { points: number; credits: number }[] = [
-  { points: 3, credits: 1 },
-  { points: 10, credits: 2 },
+  { points: 10, credits: 1 },
+  { points: 30, credits: 2 },
 ];
+/** Activity points (migration 0009): what each real action is worth on the board. */
+export const POINTS = { drop: 2, pickup: 1, pickedUp: 3 } as const;
 /** Credits each side gets when an invited friend saves their first memory. */
 export const INVITE_REWARD = 2;
 export const REDEEM_AMOUNTS = [1, 3, 5, 10] as const;
@@ -219,19 +221,10 @@ export function rewardFor(r: Pick<BoardContributor, "crew" | "rewardRank" | "ran
 /** On by default in live mode; NEXT_PUBLIC_RANKING_CREW=0 shows real listeners only. */
 export const CREW_ENABLED = process.env.NEXT_PUBLIC_RANKING_CREW !== "0";
 
-/**
- * Starter entries on the live board: modest, beta-sized numbers so the first real listeners pass them quickly.
- * [contributor index, points, drops, pickups received, collectors] — pickups ≥ points ≥ collectors.
- */
-const CREW_TABLES: Record<BoardPeriod, [number, number, number, number, number][]> = {
-  week: [[3, 5, 2, 6, 5], [0, 4, 2, 5, 4], [4, 4, 2, 4, 4], [1, 3, 1, 4, 3], [7, 3, 2, 3, 3], [2, 2, 1, 3, 2], [5, 2, 1, 2, 2], [9, 2, 1, 2, 2], [6, 1, 1, 1, 1], [11, 1, 1, 1, 1], [8, 1, 1, 1, 1], [10, 1, 1, 1, 1]],
-  month: [[0, 12, 4, 15, 10], [1, 10, 4, 12, 9], [3, 9, 3, 11, 8], [2, 7, 3, 8, 6], [4, 6, 3, 7, 5], [5, 5, 2, 6, 5], [7, 4, 2, 5, 4], [6, 4, 2, 4, 4], [9, 3, 2, 3, 3], [8, 2, 1, 2, 2], [11, 2, 1, 2, 2], [10, 1, 1, 1, 1]],
-  year: [[1, 21, 7, 26, 15], [0, 18, 6, 22, 13], [2, 15, 6, 18, 12], [5, 13, 5, 15, 10], [3, 11, 5, 13, 9], [4, 9, 4, 10, 8], [7, 8, 4, 9, 7], [6, 6, 3, 7, 5], [9, 5, 3, 5, 4], [8, 4, 2, 4, 4], [11, 3, 2, 3, 3], [10, 2, 1, 2, 2]],
-};
-
 /** The starter entries' fixed numbers for a period. */
 export function crewRows(period: BoardPeriod): BoardContributor[] {
-  return CREW_TABLES[period]
+  return PREVIEW_TABLES[period]
+    .filter(([i]) => i >= 0)
     .map(([i, points, drops, pickupsReceived, collectors]) => {
       const f = PREVIEW_CONTRIBUTORS[i];
       return { rank: 0, contributorId: f.id, displayName: f.alias, points, drops, pickupsReceived, collectors, emotion: f.emotion, crew: true, rewardRank: null };

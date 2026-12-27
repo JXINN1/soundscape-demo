@@ -60,8 +60,8 @@ test.describe("working ranking loop (Preview)", () => {
     await fresh(page);
     await expect(page.getByRole("button", { name: /^7th: .*\(you\), 3 points/ })).toBeVisible();
     await expect(page.getByRole("list", { name: "How it works" })).toBeVisible();
-    await expect(page.getByLabel("This week's milestones")).toContainText("+1 C secured"); // 3 points
-    await expect(page.getByText(/You haven.t dropped a song yet/)).toBeVisible();
+    await expect(page.getByLabel("This week's milestones")).toContainText("none yet"); // 3 points, first milestone at 10
+    await expect(page.getByRole("list", { name: "How it works" })).toContainText("+2");
 
     // leave a Drop from a fresh memory
     await saveMemory(page, "Holocene", "Bon Iver");
@@ -83,17 +83,15 @@ test.describe("working ranking loop (Preview)", () => {
     });
     await page.goto("/explore/pickup");
     const card = page.getByRole("link", { name: /Top Contributors/ });
-    await expect(card).toContainText(/\+\d new points?/); // since the last visit
+    await expect(card).toContainText(/\+\d+ new points?/); // since the last visit
     await card.click();
-    const mine = page.getByRole("region", { name: "My Drops" }).or(page.locator("section[aria-labelledby='cb-mine-h']"));
-    await expect(mine.getByRole("link", { name: /Pond at dusk/ })).toBeVisible();
-    await expect(mine.locator(".cb-gain.is-on")).toHaveText(/^\+[2-5]/);
     const me = page.getByRole("button", { name: /\(you\), \d+ points/ });
     const label = (await me.getAttribute("aria-label"))!;
     const pts = Number(label.match(/(\d+) points/)![1]);
-    expect(pts).toBeGreaterThanOrEqual(5);
+    expect(pts).toBeGreaterThanOrEqual(11); // 3 + Drop 2 + sample listeners 2–5 × 3
     expect(Number(label.match(/^(\d+)/)![1])).toBeLessThan(7); // moved up from #7
     await expect(page.getByLabel("This week's milestones")).toContainText("+1 C secured");
+    await expect(page.getByRole("heading", { name: "My Drops" })).toHaveCount(0);
     await settle(page);
     await page.screenshot({ path: `${SHOTS}/60_ranking_loop_390.png`, fullPage: true });
 
