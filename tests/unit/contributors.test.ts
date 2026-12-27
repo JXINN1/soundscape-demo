@@ -46,9 +46,16 @@ describe("Preview board (preset, fictional)", () => {
       b.rows.forEach((r, i) => {
         expect(r.rank).toBe(i + 1);
         if (i) expect(r.points).toBeLessThanOrEqual(b.rows[i - 1].points);
-        expect(r.pickupsReceived).toBeGreaterThanOrEqual(r.points);
         expect(r.collectors).toBeLessThanOrEqual(r.points);
         expect(r.drops).toBeGreaterThan(0);
+        if (r.isMe) {
+          // your own line follows the points rule exactly: Drops ×2 + songs picked up ×1 + received ×3
+          expect(r.picked).toBeGreaterThanOrEqual(0);
+          expect(r.drops * 2 + (r.picked ?? 0) + r.pickupsReceived * 3).toBe(r.points);
+          expect(r.collectors).toBeLessThanOrEqual(r.pickupsReceived);
+        } else {
+          expect(r.pickupsReceived).toBeGreaterThanOrEqual(r.points);
+        }
       });
       expect(b.me?.displayName).toBe("mina");
       return b.rows.slice(0, 3).map((r) => r.contributorId).join();

@@ -1,5 +1,17 @@
 # Changelog
 
+## board names and points breakdown — 2026-12-27
+
+- **Your own board name** (migration **0010**, apply with `db push`): "Change name" on My rank sets the name shown in
+  every period (1–24 characters, unique ignoring case, starter names refused, registered accounts only). Before, the
+  board showed the alias typed on your latest Drop — and the Drop sheet remembered that alias per browser, not per
+  account, so a name typed under one account could appear on another's Drops. The alias is now remembered per account.
+  Login IDs are never published automatically; the name field is only pre-filled with yours.
+- **Points breakdown** on My rank: Drops left ×2 + songs I picked up ×1 + picked up by others ×3 = the period's
+  points, the same numbers the database ranks by. The Drops count on the board now counts published Drops only (as
+  points always did).
+- Preview: your starting line follows the same rule; ties go to the starter entry, as on the live board.
+
 ## activity points, original starter board, interactive keepsake previews — 2026-12-27
 
 - **Ranking counts every real action** (migration **0009**, apply with `db push`): +2 per Drop left, +1 per song picked

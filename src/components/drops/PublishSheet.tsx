@@ -14,7 +14,8 @@ import { Sheet } from "../Sheet";
 import { Button, cx, EmotionTag, Icon, Notice, SongArt } from "../ui";
 import { memoryDepth } from "@/lib/mood/intensity";
 
-const ALIAS_KEY = "soundscape.publicAlias";
+/** The public name last used on a Drop — remembered per account, so one browser never carries a name across accounts. */
+const aliasKey = (user: string | null | undefined) => `soundscape.publicAlias:${user ?? "guest"}`;
 
 /**
  * Save Soundmark → Choose Share → Select public fields → Preview → Publish.
@@ -35,7 +36,8 @@ export function PublishSheet({
   onClose: () => void;
   onPublished?: (d: PublicDrop) => void;
 }) {
-  const { repo, data, ensureSession, log, toast, resolvePhoto } = useApp();
+  const { repo, data, ensureSession, log, toast, resolvePhoto, account } = useApp();
+  const user = account?.userId;
   const [kind, setKind] = useState<DropKind>("moment");
   const [title, setTitle] = useState("");
   const [context, setContext] = useState<DropContext>("heard_here");
@@ -74,11 +76,11 @@ export function PublishSheet({
     setPlaceName(""); // the person's own name for the spot (optional) — no preset campus names
     setPlaceChoice(anchor ? "named" : "pin");
     try {
-      setAlias(localStorage.getItem(ALIAS_KEY) ?? "");
+      setAlias(localStorage.getItem(aliasKey(user)) ?? "");
     } catch {
       /* ignore */
     }
-  }, [open, source, anchor]);
+  }, [open, source, anchor, user]);
 
   if (!source) return null;
 
@@ -119,7 +121,7 @@ export function PublishSheet({
         sourceSoundmarkId: source.id, photo,
       });
       try {
-        localStorage.setItem(ALIAS_KEY, alias.trim());
+        localStorage.setItem(aliasKey(user), alias.trim());
       } catch {
         /* ignore */
       }

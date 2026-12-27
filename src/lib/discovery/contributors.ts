@@ -40,8 +40,10 @@ export interface BoardContributor {
   points: number;
   /** Drops the contributor published in the period */
   drops: number;
-  /** songs of their Drops saved by others in the period (a playlist Drop can give several) */
+  /** listeners who picked up one of their Drops, counted once per listener per Drop (+3 each) */
   pickupsReceived: number;
+  /** songs they picked up themselves in the period (+1 each); live lines from 0010 and the Preview's own line */
+  picked?: number;
   /** different listeners who picked up their Drops in the period */
   collectors: number;
   /** most common feeling of their public Drops — drives the mood avatar */
@@ -248,6 +250,16 @@ export function mergeCrew<M extends { contributorId: string; points: number; ran
   return { rows, me: me ? { ...me, rank: mine ? mine.rank : null, rewardRank: mine?.rewardRank ?? null } : null };
 }
 
+/** Board names: 1–24 characters, spaces collapsed; starter names are kept for the starter entries. */
+export const BOARD_NAME_MAX = 24;
+export function boardNameProblem(raw: string): string | null {
+  const name = raw.trim().replace(/\s+/g, " ");
+  if (!name) return null;
+  if (name.length > BOARD_NAME_MAX) return `Up to ${BOARD_NAME_MAX} characters.`;
+  if (PREVIEW_CONTRIBUTORS.some((f) => f.alias.toLowerCase() === name.toLowerCase())) return "That name is already on the board.";
+  return null;
+}
+
 /* ---------- Preview (demo mode): preset leaderboard ---------- */
 
 interface Fixture {
@@ -305,15 +317,15 @@ export const PREVIEW_ME_ID = "cpvYOU00000";
 const PREVIEW_TABLES: Record<BoardPeriod, [number, number, number, number, number][]> = {
   week: [
     [3, 9, 3, 11, 7], [0, 7, 2, 8, 6], [4, 6, 3, 6, 5], [1, 5, 2, 6, 5], [7, 4, 2, 5, 4], [2, 4, 1, 4, 4],
-    [-1, 3, 2, 3, 3], [5, 3, 2, 3, 3], [9, 2, 1, 2, 2], [6, 2, 1, 2, 2], [10, 1, 1, 1, 1], [8, 1, 1, 1, 1], [11, 1, 1, 1, 1],
+    [-1, 3, 1, 0, 0], [5, 3, 2, 3, 3], [9, 2, 1, 2, 2], [6, 2, 1, 2, 2], [10, 1, 1, 1, 1], [8, 1, 1, 1, 1], [11, 1, 1, 1, 1],
   ],
   month: [
     [0, 28, 7, 33, 19], [1, 24, 6, 27, 17], [3, 19, 6, 23, 14], [2, 17, 5, 19, 13], [4, 15, 5, 17, 11], [5, 12, 4, 14, 10],
-    [7, 11, 4, 12, 9], [6, 9, 3, 10, 8], [-1, 8, 3, 9, 7], [9, 7, 3, 7, 6], [8, 5, 2, 5, 5], [11, 4, 2, 4, 4], [10, 2, 1, 2, 2],
+    [7, 11, 4, 12, 9], [6, 9, 3, 10, 8], [-1, 8, 2, 1, 1], [9, 7, 3, 7, 6], [8, 5, 2, 5, 5], [11, 4, 2, 4, 4], [10, 2, 1, 2, 2],
   ],
   year: [
     [1, 74, 19, 86, 41], [0, 66, 17, 79, 38], [2, 58, 16, 64, 33], [5, 51, 14, 57, 30], [3, 44, 13, 50, 27], [4, 39, 12, 43, 24],
-    [7, 33, 10, 36, 21], [6, 27, 9, 30, 18], [9, 21, 8, 23, 15], [8, 18, 7, 19, 13], [-1, 14, 6, 15, 11], [11, 11, 5, 12, 9], [10, 6, 3, 6, 5],
+    [7, 33, 10, 36, 21], [6, 27, 9, 30, 18], [9, 21, 8, 23, 15], [8, 18, 7, 19, 13], [-1, 14, 3, 2, 2], [11, 11, 5, 12, 9], [10, 6, 3, 6, 5],
   ],
 };
 
@@ -325,8 +337,8 @@ const PREVIEW_PREVIOUS: Record<BoardPeriod, [number, number][]> = {
 };
 
 /** The listener's own additions in the Preview: simulated sample listeners picking up their Drops. */
-export interface PreviewBoost { points: number; drops: number; pickupsReceived: number; collectors: number }
-const NO_BOOST: PreviewBoost = { points: 0, drops: 0, pickupsReceived: 0, collectors: 0 };
+export interface PreviewBoost { points: number; drops: number; pickupsReceived: number; collectors: number; picked?: number }
+const NO_BOOST: PreviewBoost = { points: 0, drops: 0, pickupsReceived: 0, collectors: 0, picked: 0 };
 
 export function previewRows(period: BoardPeriod, myName: string, boost: PreviewBoost = NO_BOOST): BoardContributor[] {
   const rows = PREVIEW_TABLES[period].map(([i, points, drops, pickupsReceived, collectors], idx) => {
@@ -339,13 +351,16 @@ export function previewRows(period: BoardPeriod, myName: string, boost: PreviewB
       drops: f ? drops : drops + boost.drops,
       pickupsReceived: f ? pickupsReceived : pickupsReceived + boost.pickupsReceived,
       collectors: f ? collectors : collectors + boost.collectors,
+      // your own starting line follows the points rule: Drops ×2 + songs picked up ×1 + received ×3
+      ...(f ? {} : { picked: points - drops * 2 - pickupsReceived * 3 + (boost.picked ?? 0) }),
       emotion: f ? f.emotion : ("calm" as const),
       isMe: !f,
       // ties keep the preset order; once the listener's own points move them, they reached it last
       order: !f && boost.points > 0 ? Number.MAX_SAFE_INTEGER : idx,
     };
   });
-  rows.sort((a, b) => b.points - a.points || b.collectors - a.collectors || a.order - b.order);
+  // ties: the preset order (as on the live board, where ties stay with the starter entry)
+  rows.sort((a, b) => b.points - a.points || a.order - b.order);
   return rows.map(({ order: _o, ...r }, k) => ({ ...r, rank: k + 1 }));
 }
 

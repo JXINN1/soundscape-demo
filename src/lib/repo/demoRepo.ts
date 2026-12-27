@@ -9,7 +9,7 @@ import type {
 } from "@/lib/domain/types";
 import { computeCharts, seoulDay, type ChartsQuery, type FieldCharts, type RankDrop } from "@/lib/discovery/rankings";
 import {
-  INVITE_REWARD, milestoneProgress, periodBounds, previewBoard, previewWalletStart,
+  INVITE_REWARD, boardNameProblem, milestoneProgress, periodBounds, previewBoard, previewWalletStart,
   type BoardPeriod, type ContributorBoard, type CreditWallet, type DropPerformance, type InviteAcceptStatus, type InviteInfo,
 } from "@/lib/discovery/contributors";
 import { withOffline, type WaitlistProduct, type WaitlistState } from "@/lib/business/catalog";
@@ -738,15 +738,34 @@ export class DemoRepository implements Repository {
       received += this.simulatedPickupTimes(d).filter((t) => t >= a && t < b).length;
     }
     const picked = this.load().soundmarks.filter((m) => m.pickup && Date.parse(m.createdAt) >= a && Date.parse(m.createdAt) < b).length;
-    return { points: drops * 2 + picked + received * 3, drops, pickupsReceived: received, collectors: received };
+    return { points: drops * 2 + picked + received * 3, drops, pickupsReceived: received, collectors: received, picked };
   }
 
   async contributorBoard(_fieldKey: string, period: BoardPeriod): Promise<ContributorBoard> {
     this.claimDemoInvites();
     const boost = this.boost(period);
-    const board = previewBoard(period, this.currentUsername() ?? "you", this.wallet(), this.now(), boost);
+    const board = previewBoard(period, this.boardName(), this.wallet(), this.now(), boost);
     const week = period === "week" ? board.me?.points ?? 0 : previewBoard("week", "you", this.wallet(), this.now(), this.boost("week")).me?.points ?? 0;
     return { ...board, simulated: boost.points > 0, wallet: { ...board.wallet, pending: milestoneProgress(week).earned } };
+  }
+
+  private boardNameKey(user = this.currentUsername()) {
+    return `soundscape.demo.boardName:${user ?? "guest"}`;
+  }
+  private boardName(): string {
+    try {
+      return this.storage.getItem(this.boardNameKey()) || this.currentUsername() || "you";
+    } catch {
+      return this.currentUsername() || "you";
+    }
+  }
+  async setContributorName(name: string | null): Promise<string | null> {
+    if (!this.currentUsername()) throw new RepoError("account_required", "Sign in to your study account to choose a board name.");
+    const clean = (name ?? "").trim().replace(/\s+/g, " ");
+    const problem = boardNameProblem(clean);
+    if (problem) throw new RepoError(problem.startsWith("Up to") ? "name_too_long" : "name_taken", problem);
+    this.storage.setItem(this.boardNameKey(), clean); // empty → back to the account name
+    return clean || null;
   }
 
   /** Simulated: credits become bonus recognitions in this browser's preview wallet — no real limit changes. */

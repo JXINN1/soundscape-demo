@@ -1528,6 +1528,9 @@ dialog.sheet::backdrop {
 .cb-stats > div { padding: 8px 10px; border-radius: 12px; background: var(--soft); }
 .cb-stats dt { font-family: var(--font-mono), ui-monospace, monospace; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .cb-stats dd { font-size: 18px; font-weight: 650; letter-spacing: -0.02em; }
+.cb-x { font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+.cb-link { font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; color: var(--ink); }
+.cb-link:hover { opacity: 0.75; }
 /* list */
 .cb-list { display: grid; gap: 2px; }
 .cb-row {

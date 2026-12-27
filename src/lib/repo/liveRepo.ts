@@ -546,6 +546,19 @@ export class LiveRepository implements Repository {
     return liveWallet(data);
   }
 
+  /** set_contributor_name (0010): unique ignoring case, 1–24 characters, registered accounts only. */
+  async setContributorName(name: string | null): Promise<string | null> {
+    const { data, error } = await this.sb.rpc("set_contributor_name", { p_name: name });
+    if (error) {
+      const m = error.message ?? "";
+      if (m.includes("name_taken")) fail("name_taken", "That name is already on the board — try another.", error);
+      if (m.includes("name_too_long")) fail("name_too_long", "Up to 24 characters.", error);
+      if (m.includes("account_required") || m.includes("not_signed_in")) fail("account_required", "Sign in to your study account to choose a board name.", error);
+      fail("save_failed", "Couldn't save your board name. Try again.", error);
+    }
+    return (data as string | null) ?? null;
+  }
+
   async redeemCredits(credits: number): Promise<CreditWallet> {
     const { data, error } = await this.sb.rpc("redeem_credits", { p_credits: credits, p_request_id: crypto.randomUUID() });
     if (error) fail("redeem_failed", "Couldn't redeem your credits. Try again.", error);
